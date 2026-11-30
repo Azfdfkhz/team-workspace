@@ -57,10 +57,12 @@ export const idParam = (v: string) => { const r = uuid.safeParse(v); if (!r.succ
 /** Translate Postgres/RPC/RLS errors into stable API errors. */
 export function dbError(e: { message: string; code?: string }): never {
   const m = e.message ?? '';
-  if (e.code === '42501' || /row-level security|permission denied|Not allowed|Only the Leader|cannot review your own/i.test(m)) throw new ApiError(403, 'forbidden', 'Anda tidak memiliki izin untuk tindakan ini.');
+  // Urutan penting: pesan konflik/validasi yang spesifik dicek SEBELUM pola izin yang umum,
+  // karena "Transition x -> y is not allowed" juga cocok dengan /not allowed/i (bug sebelumnya: salah jadi 403).
+  if (/^Transition |cannot be (submitted|changed)|not awaiting review|already|duplicate|unique/i.test(m) || e.code === '23505') throw new ApiError(409, 'conflict', m);
+  if (e.code === '42501' || /row-level security|permission denied|^Not allowed|Only the Leader|Members may only|cannot review your own/i.test(m)) throw new ApiError(403, 'forbidden', 'Anda tidak memiliki izin untuk tindakan ini.');
   if (/not found/i.test(m)) throw new ApiError(404, 'not_found', 'Data tidak ditemukan atau tidak dapat diakses.');
-  if (/Transition|cannot be submitted|not awaiting review|already|duplicate|unique/i.test(m) || e.code === '23505') throw new ApiError(409, 'conflict', m);
-  if (/Use submit_for_review|empty|Feedback is required|must be|must belong|Assignee/i.test(m) || e.code === '23514' || e.code === '23503') throw new ApiError(422, 'validation', m);
+  if (/Use submit_for_review|empty|required|too long|Feedback is required|must be|must belong|Assignee/i.test(m) || e.code === '23514' || e.code === '23503') throw new ApiError(422, 'validation', m);
   throw new ApiError(500, 'server', 'Operasi gagal. Coba lagi.');
 }
 export const must = <T,>(r: { data: T | null; error: { message: string; code?: string } | null }): T => { if (r.error) dbError(r.error); return r.data as T; };

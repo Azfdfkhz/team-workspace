@@ -10,6 +10,15 @@ describe('desktop dbError mapping', () => {
     expect(code('Transition todo -> completed is not allowed')).toBe('conflict');
     expect(code('Submission is empty')).toBe('validation');
     expect(code('boom')).toBe('server');
+    // Regresi 0005: pesan konflik tidak boleh tertelan pola "Not allowed".
+    expect(code('Task is archived and cannot be changed')).toBe('conflict');
+    expect(code('Task is already archived')).toBe('conflict');
+    expect(code('Task is completed and assignees cannot be changed')).toBe('conflict');
+    expect(code('Not allowed')).toBe('forbidden');
+    expect(code('Members may only start work on assigned tasks')).toBe('forbidden');
+    expect(code('Title is required')).toBe('validation');
+    expect(code('Comment is empty')).toBe('validation');
+    expect(code('Comment not found')).toBe('not_found');
   });
 });
 describe('upload helpers', () => {

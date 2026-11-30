@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireMember } from '@/lib/auth/session';
 import { unseal } from '@/lib/google/seal';
+import { inputToIso } from '@/lib/datetime';
 
 const MAX = 10 * 1024 * 1024;
 const TYPES: Record<string, string[]> = {
@@ -24,9 +25,50 @@ export async function toggleItem(id: string, itemId: string, value: boolean) {
   const { sb } = await requireMember(); done(id, (await sb.from('task_checklist_items').update({ done: value }).eq('id', itemId)).error);
 }
 export async function addComment(id: string, fd: FormData) {
-  const { sb, user, member } = await requireMember();
+  const { sb } = await requireMember();
   const body = String(fd.get('body') ?? '').trim(); if (!body) return back(id, 'Komentar kosong');
-  done(id, (await sb.from('task_comments').insert({ workspace_id: member.workspace_id, task_id: id, author_id: user.id, body })).error);
+  done(id, (await sb.rpc('add_comment', { p_task: id, p_body: body })).error);
+}
+export async function editComment(id: string, commentId: string, fd: FormData) {
+  const { sb } = await requireMember();
+  done(id, (await sb.rpc('edit_comment', { p_comment: commentId, p_body: String(fd.get('body') ?? '') })).error);
+}
+export async function deleteComment(id: string, commentId: string) {
+  const { sb } = await requireMember(); done(id, (await sb.rpc('delete_comment', { p_comment: commentId })).error);
+}
+
+// ---- Edit tugas, assignee, arsip, checklist (migration 0005; otorisasi dicek di database) ----
+const editSchema = z.object({
+  title: z.string().trim().min(1, 'Judul wajib diisi').max(200, 'Judul maksimal 200 karakter'),
+  description: z.string().max(10000, 'Deskripsi terlalu panjang').optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']),
+  project: z.string().uuid().optional(),
+});
+export async function updateTask(id: string, fd: FormData) {
+  const p = editSchema.safeParse({ title: fd.get('title'), description: String(fd.get('description') ?? ''), priority: fd.get('priority'), project: fd.get('project') || undefined });
+  if (!p.success) return back(id, p.error.issues[0].message);
+  const rawDue = String(fd.get('due') ?? '').trim(); const due = inputToIso(rawDue);
+  if (rawDue && !due) return back(id, 'Format deadline tidak valid');
+  const { sb } = await requireMember();
+  done(id, (await sb.rpc('update_task', { p_task: id, p_title: p.data.title, p_description: p.data.description ?? null, p_priority: p.data.priority, p_due: due, p_project: p.data.project ?? null })).error);
+}
+export async function setAssignees(id: string, fd: FormData) {
+  const ids = fd.getAll('assignees').map(String);
+  if (!ids.every((x) => z.string().uuid().safeParse(x).success)) return back(id, 'Assignee tidak valid');
+  const { sb } = await requireMember(); done(id, (await sb.rpc('set_task_assignees', { p_task: id, p_assignees: ids })).error);
+}
+export async function setArchived(id: string, archived: boolean) {
+  const { sb } = await requireMember(); done(id, (await sb.rpc('set_task_archived', { p_task: id, p_archived: archived })).error);
+}
+export async function addItem(id: string, fd: FormData) {
+  const { sb } = await requireMember(); const title = String(fd.get('title') ?? '').trim(); if (!title) return back(id, 'Judul checklist kosong');
+  done(id, (await sb.rpc('add_checklist_item', { p_task: id, p_title: title })).error);
+}
+export async function renameItem(id: string, itemId: string, fd: FormData) {
+  const { sb } = await requireMember(); done(id, (await sb.rpc('rename_checklist_item', { p_item: itemId, p_title: String(fd.get('title') ?? '') })).error);
+}
+export async function deleteItem(id: string, itemId: string) {
+  const { sb } = await requireMember(); done(id, (await sb.rpc('delete_checklist_item', { p_item: itemId })).error);
 }
 export async function review(id: string, submissionId: string, fd: FormData) {
   const { sb } = await requireMember();

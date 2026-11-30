@@ -1,0 +1,34 @@
+import { STATUS } from '@/components/ui';
+/** Mengubah baris activity_logs menjadi kalimat yang mudah dibaca. Data tetap dari database; ini hanya pelabelan. */
+export function describeActivity(l: { event_type: string; metadata?: any }, taskTitle?: string | null): string {
+  const t = taskTitle ? `“${taskTitle}”` : 'sebuah tugas';
+  switch (l.event_type) {
+    case 'task.created': return `membuat tugas ${t}`;
+    case 'task.updated': return `memperbarui ${t}`;
+    case 'task.assigned': return `mengubah penugasan ${t}`;
+    case 'task.status_changed': return `mengubah status ${t} menjadi ${STATUS[l.metadata?.to]?.label ?? l.metadata?.to ?? '—'}`;
+    case 'task.archived': return `mengarsipkan ${t}`;
+    case 'task.restored': return `mengembalikan ${t} dari arsip`;
+    case 'submission.created': return `mengirim hasil untuk ${t}`;
+    case 'review.approved': return `menyetujui ${t}`;
+    case 'review.revision_requested': return `meminta revisi ${t}`;
+    case 'comment.added': return `mengomentari ${t}`;
+    case 'workspace.ownership_transferred': return 'memindahkan kepemilikan workspace';
+    default: return l.event_type;
+  }
+}
+export function ago(iso: string, now = Date.now()): string {
+  const s = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000));
+  if (s < 60) return 'baru saja';
+  if (s < 3600) return `${Math.floor(s / 60)} mnt lalu`;
+  if (s < 86400) return `${Math.floor(s / 3600)} jam lalu`;
+  if (s < 172800) return 'Kemarin';
+  return `${Math.floor(s / 86400)} hari lalu`;
+}
+export const initials = (n?: string | null) => (n ?? '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
+const COLORS = ['#4f6fe0', '#2f8f5f', '#e8863a', '#8b5cf6', '#e0527a', '#14a3b8'];
+/** Warna tetap per id (project/orang) agar konsisten di sidebar, daftar, dan kalender. */
+export function colorFor(id?: string | null): string {
+  let h = 0; for (const ch of id ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return COLORS[h % COLORS.length];
+}

@@ -13,27 +13,34 @@
 /* 1) Tema terang = bawaan */
 :root {
   color-scheme: light;
-  --canvas: 246 244 238; /* #f6f4ee */
-  --surface: 253 252 249; /* #fdfcf9 */
-  --sunken: 241 238 229; /* #f1eee5 */
-  --ink: 42 51 46; /* #2a332e */
-  --muted: 98 109 102; /* #626d66 */
-  --line: 228 224 213; /* #e4e0d5 */
-  --line-strong: 211 206 192; /* #d3cec0 */
-  --primary: 58 115 96; /* #3a7360 */
-  --primary-hover: 47 95 79; /* #2f5f4f */
-  --primary-press: 38 78 65; /* #264e41 */
-  --primary-light: 227 238 232; /* #e3eee8 */
-  --on-primary: 255 255 255; /* #ffffff */
-  --ok: 53 116 83; /* #357453 */
-  --warn: 143 93 18; /* #8f5d12 */
-  --bad: 172 67 58; /* #ac433a */
-  --ok-soft: 232 242 235; /* #e8f2eb */
-  --warn-soft: 249 240 221; /* #f9f0dd */
-  --bad-soft: 249 233 229; /* #f9e9e5 */
-  --bad-line: 235 207 201; /* #ebcfc9 */
-  --neutral-soft: 239 236 227; /* #efece3 */
-  --skeleton: 220 216 203; /* #dcd8cb */
+  --canvas: 240 243 241;
+  --surface: 255 255 255;
+  --sunken: 238 243 240;
+  --ink: 18 51 43;
+  --muted: 104 120 113;
+  --line: 230 235 232;
+  --line-strong: 205 215 210;
+  --primary: 30 132 102;
+  --primary-hover: 24 112 87;
+  --primary-press: 19 92 71;
+  --primary-light: 214 240 228;
+  --on-primary: 255 255 255;
+  --ok: 47 143 95;
+  --warn: 179 107 0;
+  --bad: 208 57 47;
+  --ok-soft: 224 244 233;
+  --warn-soft: 252 238 214;
+  --bad-soft: 252 229 226;
+  --bad-line: 244 200 195;
+  --neutral-soft: 236 241 238;
+  --skeleton: 218 226 222;
+  --art-1: 197 235 221;
+  --art-2: 163 222 199;
+  --art-3: 112 196 163;
+  --art-4: 63 161 126;
+  --art-5: 27 76 62;
+  --art-6: 43 125 101;
+  --art-sun: 232 247 240;
 }
 
 /* 2) Tema gelap otomatis jika perangkat memakai mode gelap,
@@ -62,6 +69,13 @@
     --bad-line: 90 47 43; /* #5a2f2b */
     --neutral-soft: 37 46 42; /* #252e2a */
     --skeleton: 45 56 51; /* #2d3833 */
+    --art-1: 24 52 44;
+    --art-2: 30 66 55;
+    --art-3: 38 84 70;
+    --art-4: 47 104 87;
+    --art-5: 12 30 25;
+    --art-6: 31 77 63;
+    --art-sun: 44 78 66;
   }
 }
 
@@ -89,7 +103,14 @@
   --bad-line: 90 47 43; /* #5a2f2b */
   --neutral-soft: 37 46 42; /* #252e2a */
   --skeleton: 45 56 51; /* #2d3833 */
-}
+    --art-1: 24 52 44;
+    --art-2: 30 66 55;
+    --art-3: 38 84 70;
+    --art-4: 47 104 87;
+    --art-5: 12 30 25;
+    --art-6: 31 77 63;
+    --art-sun: 44 78 66;
+  }
 
 * { -webkit-tap-highlight-color: transparent; }
 html { background: rgb(var(--canvas)); }
@@ -104,10 +125,9 @@ body { @apply bg-canvas text-ink antialiased; font-feature-settings: "ss01" on; 
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-surface p-5;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+    @apply rounded-3xl border border-line bg-surface p-5;
   }
-  .card-flat { @apply rounded-2xl border border-line bg-surface p-5; }
+  .card-flat { @apply rounded-3xl border border-line bg-surface p-5; }
   .btn {
     @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink transition duration-150 hover:bg-sunken hover:border-line-strong active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary;
   }

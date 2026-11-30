@@ -2,21 +2,27 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireMember, isMgr } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
-import { PageHeader, Empty } from '@/components/ui';
+import { PageHeader, Empty, ErrorBanner } from '@/components/ui';
 async function add(fd: FormData) {
   'use server';
   const sb = createClient(); const { data: { user } } = await sb.auth.getUser();
-  const { data: m } = await sb.from('workspace_members').select('workspace_id').eq('user_id', user!.id).eq('status', 'active').single();
-  const name = String(fd.get('name') ?? '').trim(); if (!name) redirect('/projects');
-  await sb.from('projects').insert({ workspace_id: m!.workspace_id, name, description: String(fd.get('description') ?? '') || null, created_by: user!.id });
+  if (!user) redirect('/login');
+  const { data: m, error: me } = await sb.from('workspace_members').select('workspace_id').eq('user_id', user.id).eq('status', 'active').maybeSingle();
+  if (me || !m) redirect(`/projects?error=${encodeURIComponent('Gagal membaca keanggotaan workspace.')}`);
+  const name = String(fd.get('name') ?? '').trim();
+  if (!name) redirect(`/projects?error=${encodeURIComponent('Nama project wajib diisi.')}`);
+  if (name.length > 120) redirect(`/projects?error=${encodeURIComponent('Nama project maksimal 120 karakter.')}`);
+  const { error } = await sb.from('projects').insert({ workspace_id: m.workspace_id, name, description: String(fd.get('description') ?? '').trim() || null, created_by: user.id });
+  if (error) redirect(`/projects?error=${encodeURIComponent(error.code === '42501' ? 'Anda tidak memiliki izin untuk membuat project.' : 'Project gagal disimpan. Coba lagi.')}`);
   revalidatePath('/projects');
 }
-export default async function Projects() {
+export default async function Projects({ searchParams }: { searchParams: { error?: string } }) {
   const { sb, member } = await requireMember();
   const { data } = await sb.from('projects').select('id,name,description,tasks(status)').order('name');
   return (
     <>
       <PageHeader title="Projects" />
+      <ErrorBanner msg={searchParams.error} />
       {isMgr(member.role) && <form action={add} className="card mb-4 flex flex-wrap gap-2"><label className="sr-only" htmlFor="name">Nama project</label>
         <input id="name" name="name" required placeholder="Nama project" className="input max-w-xs" /><label className="sr-only" htmlFor="description">Deskripsi</label>
         <input id="description" name="description" placeholder="Deskripsi (opsional)" className="input max-w-sm" /><button className="btn btn-primary">Tambah</button></form>}

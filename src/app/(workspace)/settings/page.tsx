@@ -8,9 +8,16 @@ import ThemeToggle from '@/components/ThemeToggle';
 import { signOut } from '../actions';
 async function save(fd: FormData) {
   'use server';
-  const sb = createClient(); const { data: w } = await sb.from('workspaces').select('id').single();
-  await sb.from('workspaces').update({ name: String(fd.get('name')), description: String(fd.get('description') ?? ''), updated_at: new Date().toISOString() }).eq('id', w!.id);
+  const name = String(fd.get('name') ?? '').trim();
+  if (!name) redirect(`/settings?error=${encodeURIComponent('Nama workspace wajib diisi.')}`);
+  if (name.length > 120) redirect(`/settings?error=${encodeURIComponent('Nama workspace maksimal 120 karakter.')}`);
+  const sb = createClient(); const { data: w, error: re } = await sb.from('workspaces').select('id').single();
+  if (re || !w) redirect(`/settings?error=${encodeURIComponent('Workspace tidak ditemukan.')}`);
+  const { data: upd, error } = await sb.from('workspaces').update({ name, description: String(fd.get('description') ?? '').trim(), updated_at: new Date().toISOString() }).eq('id', w.id).select('id');
+  // RLS yang menolak update tidak menghasilkan error, hanya 0 baris -> harus dianggap gagal.
+  if (error || !upd?.length) redirect(`/settings?error=${encodeURIComponent('Pengaturan gagal disimpan. Hanya Leader yang dapat mengubahnya.')}`);
   revalidatePath('/settings');
+  redirect('/settings?saved=1');
 }
 async function disconnectDrive() {
   'use server';
@@ -19,7 +26,7 @@ async function disconnectDrive() {
   redirect('/settings?drive=disconnected');
 }
 type DriveRow = { connected: boolean; account_email: string | null; connected_at: string | null };
-export default async function Settings({ searchParams }: { searchParams: { error?: string; drive?: string } }) {
+export default async function Settings({ searchParams }: { searchParams: { error?: string; drive?: string; saved?: string } }) {
   const { sb, member } = await requireMember();
   // Semua anggota boleh membuka Settings (untuk memilih tema), tetapi
   // pengaturan workspace dan Google Drive hanya tampil untuk Leader.
@@ -31,7 +38,7 @@ export default async function Settings({ searchParams }: { searchParams: { error
   ]);
   const drive = (ds as DriveRow[] | null)?.[0];
   const missing = missingConfig();
-  const notice = searchParams.drive === 'connected' ? 'Google Drive berhasil terhubung.'
+  const notice = searchParams.saved === '1' ? 'Pengaturan workspace disimpan.' : searchParams.drive === 'connected' ? 'Google Drive berhasil terhubung.'
     : searchParams.drive === 'disconnected' ? 'Koneksi Google Drive diputus. File yang sudah ada di Drive tidak dihapus.' : null;
   return (
     <>

@@ -20,3 +20,11 @@ export async function requireMember() {
   if (!c.member) redirect('/');
   return c as typeof c & { member: any };
 }
+
+/** Nama tampilan pengguna (untuk sapaan & avatar). Dipakai bersama layout dan page lewat cache(). */
+export const getProfile = cache(async () => {
+  const { sb, user } = await getCtx();
+  const { data } = await sb.from('profiles').select('display_name').eq('id', user.id).maybeSingle();
+  const name = (data?.display_name as string | undefined) || user.email?.split('@')[0] || 'Pengguna';
+  return { name };
+});
