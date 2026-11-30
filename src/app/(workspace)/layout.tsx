@@ -9,7 +9,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
     return (
       <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6 py-10">
         <div>
-          <span className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-white">T</span>
+          <span className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-on-primary">T</span>
           <h1 className="text-2xl font-semibold tracking-tight">Buat workspace</h1>
           <p className="mt-2 text-sm leading-6 text-muted">Anda belum bergabung dengan workspace. Buat ruang kerja baru atau buka tautan undangan.</p>
         </div>
@@ -29,7 +29,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
     ...(isMgr(r) ? [{ href: '/team', label: 'Team', icon: '👥' }] : []),
     { href: '/activity', label: 'Activity', icon: '📊' },
     { href: '/notifications', label: 'Notifikasi', icon: '🔔' },
-    ...(r === 'leader' ? [{ href: '/settings', label: 'Settings', icon: '⚙️' }] : []),
+    { href: '/settings', label: 'Settings', icon: '⚙️' },
   ];
   const mobile = [
     { href: '/', label: 'Home', icon: '🏠' }, { href: '/my-tasks', label: 'Tasks', icon: '✅' },

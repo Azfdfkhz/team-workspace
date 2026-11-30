@@ -5,7 +5,7 @@ import { signOut } from '../actions';
 export default async function More() {
   const { member, user } = await requireMember();
   const links = [['/projects', 'Projects'], ['/calendar', 'Calendar'], ['/activity', 'Activity'],
-    ...(isMgr(member.role) ? [['/tasks', 'All Tasks'], ['/team', 'Team']] : []), ...(member.role === 'leader' ? [['/settings', 'Settings']] : [])];
+    ...(isMgr(member.role) ? [['/tasks', 'All Tasks'], ['/team', 'Team']] : []), ['/settings', 'Settings']];
   return (
     <>
       <PageHeader title="Lainnya" sub={user.email ?? ''} />

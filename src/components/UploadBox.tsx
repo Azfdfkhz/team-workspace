@@ -1,0 +1,118 @@
+'use client';
+// Kotak upload file untuk form "Submit untuk review": semua jenis file, ukuran berapa pun.
+// File langsung diunggah ke Google Drive begitu dipilih (dengan bar progres); tombol Submit
+// hanya mengirim "bukti upload"-nya, bukan isi file.
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useFormStatus } from 'react-dom';
+import { removeFromDrive, uploadToDrive } from '@/lib/upload-client';
+
+// ── Penghitung kecil yang dipakai bersama FileUploader dan SubmitButton: berapa file sedang diunggah ──
+let sedangUnggah = 0;
+const pendengar = new Set<() => void>();
+const ubah = (d: number) => { sedangUnggah += d; pendengar.forEach((f) => f()); };
+const langganan = (f: () => void) => { pendengar.add(f); return () => { pendengar.delete(f); }; };
+const useSibuk = () => useSyncExternalStore(langganan, () => sedangUnggah, () => 0) > 0;
+
+type Item = {
+  key: string; file: File; status: 'antri' | 'unggah' | 'selesai' | 'gagal';
+  sent: number; receipt?: string; error?: string; ctrl: AbortController;
+};
+
+const ukuran = (n: number) => n < 1024 ** 2 ? `${Math.max(1, Math.round(n / 1024))} KB` : n < 1024 ** 3 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${(n / 1024 ** 3).toFixed(2)} GB`;
+
+export function FileUploader({ taskId }: { taskId: string }) {
+  const [items, setItems] = useState<Item[]>([]);
+  const ref = useRef<Item[]>([]);               // salinan terbaru (dipakai di dalam proses async)
+  const antrian = useRef<Promise<void>>(Promise.resolve());   // file diunggah satu per satu
+  const sibuk = useSibuk();
+
+  const set = (key: string, patch: Partial<Item>) => {
+    ref.current = ref.current.map((i) => (i.key === key ? { ...i, ...patch } : i));
+    setItems(ref.current);
+  };
+
+  const unggah = (it: Item) => {
+    antrian.current = antrian.current.then(async () => {
+      if (it.ctrl.signal.aborted) return;
+      ubah(1); set(it.key, { status: 'unggah' });
+      try {
+        const receipt = await uploadToDrive(it.file, { taskId, signal: it.ctrl.signal, onProgress: (sent) => set(it.key, { sent }) });
+        set(it.key, { status: 'selesai', receipt, sent: it.file.size });
+      } catch (e) {
+        if (!it.ctrl.signal.aborted) set(it.key, { status: 'gagal', error: e instanceof Error ? e.message : 'Upload gagal.' });
+      } finally { ubah(-1); }
+    });
+  };
+
+  const pilih = (list: FileList | null) => {
+    if (!list?.length) return;
+    const baru: Item[] = Array.from(list).map((file) => ({ key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, status: 'antri', sent: 0, ctrl: new AbortController() }));
+    ref.current = [...ref.current, ...baru]; setItems(ref.current);
+    baru.forEach(unggah);
+  };
+
+  const hapus = async (it: Item) => {
+    it.ctrl.abort();
+    if (it.status === 'selesai' && it.receipt) { try { await removeFromDrive(it.receipt); } catch { /* biarkan: file tetap di folder tugas */ } }
+    ref.current = ref.current.filter((i) => i.key !== it.key); setItems(ref.current);
+  };
+
+  // Peringatan bila halaman ditutup saat upload masih berjalan.
+  useEffect(() => {
+    if (!sibuk) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [sibuk]);
+  // Keluar dari halaman: hentikan upload yang masih jalan.
+  useEffect(() => () => ref.current.forEach((i) => i.ctrl.abort()), []);
+
+  return (
+    <div className="space-y-2">
+      {/* input TANPA atribut name: isi file tidak ikut terkirim bersama form */}
+      <input type="file" multiple className="input py-2" aria-label="Pilih file" onChange={(e) => { pilih(e.target.files); e.target.value = ''; }} />
+      {items.length > 0 && (
+        <ul className="space-y-2">
+          {items.map((it) => {
+            const pct = it.file.size ? Math.min(100, Math.round((it.sent / it.file.size) * 100)) : 100;
+            return (
+              <li key={it.key} className="rounded-xl border border-line bg-sunken p-3 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{it.file.name}</p>
+                    <p className={`text-xs ${it.status === 'gagal' ? 'text-bad' : it.status === 'selesai' ? 'text-ok' : 'text-muted'}`}>
+                      {it.status === 'antri' && `Menunggu giliran · ${ukuran(it.file.size)}`}
+                      {it.status === 'unggah' && `Mengunggah… ${pct}% · ${ukuran(it.sent)} dari ${ukuran(it.file.size)}`}
+                      {it.status === 'selesai' && `Tersimpan di Google Drive · ${ukuran(it.file.size)}`}
+                      {it.status === 'gagal' && (it.error ?? 'Upload gagal.')}
+                    </p>
+                  </div>
+                  <button type="button" className="btn btn-sm shrink-0" onClick={() => hapus(it)}>
+                    {it.status === 'unggah' || it.status === 'antri' ? 'Batal' : 'Hapus'}
+                  </button>
+                </div>
+                {(it.status === 'unggah' || it.status === 'antri') && (
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-skeleton" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${pct}%` }} />
+                  </div>
+                )}
+                {it.status === 'selesai' && it.receipt && <input type="hidden" name="receipt" value={it.receipt} />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Tombol Submit: nonaktif selama ada file yang masih diunggah (juga mencegah Submit lewat tombol Enter). */
+export function SubmitButton({ label }: { label: string }) {
+  const sibuk = useSibuk();
+  const { pending } = useFormStatus();
+  return (
+    <button className="btn btn-primary" disabled={sibuk || pending}>
+      {sibuk ? 'Menunggu upload selesai…' : pending ? 'Mengirim…' : label}
+    </button>
+  );
+}

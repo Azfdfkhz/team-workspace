@@ -4,14 +4,17 @@ import type { ReactNode } from 'react';
 export const arr = <T,>(x: T | T[] | null | undefined): T[] =>
   x == null ? [] : Array.isArray(x) ? x : [x];
 
+// "cls" = warna lencana, "dot" = warna titik kecil di dalamnya.
+// Nama warna (neutral-soft, ok-soft, dst.) didefinisikan di globals.css
+// sehingga otomatis ikut berubah di mode gelap.
 export const STATUS: Record<string, { label: string; cls: string; dot: string }> = {
-  not_started: { label: 'Belum mulai',  cls: 'bg-slate-100 text-slate-600',   dot: 'bg-slate-400' },
-  todo:        { label: 'To do',         cls: 'bg-slate-100 text-slate-700',   dot: 'bg-slate-500' },
+  not_started: { label: 'Belum mulai',  cls: 'bg-neutral-soft text-muted',    dot: 'bg-muted' },
+  todo:        { label: 'To do',         cls: 'bg-neutral-soft text-ink',      dot: 'bg-muted' },
   in_progress: { label: 'Dikerjakan',    cls: 'bg-primary-light text-primary', dot: 'bg-primary' },
-  in_review:   { label: 'Direview',      cls: 'bg-amber-50 text-warn',         dot: 'bg-warn' },
-  revision:    { label: 'Revisi',        cls: 'bg-red-50 text-bad',            dot: 'bg-bad' },
-  completed:   { label: 'Selesai',       cls: 'bg-emerald-50 text-ok',         dot: 'bg-ok' },
-  cancelled:   { label: 'Dibatalkan',    cls: 'bg-slate-100 text-muted',       dot: 'bg-slate-300' },
+  in_review:   { label: 'Direview',      cls: 'bg-warn-soft text-warn',        dot: 'bg-warn' },
+  revision:    { label: 'Revisi',        cls: 'bg-bad-soft text-bad',          dot: 'bg-bad' },
+  completed:   { label: 'Selesai',       cls: 'bg-ok-soft text-ok',            dot: 'bg-ok' },
+  cancelled:   { label: 'Dibatalkan',    cls: 'bg-neutral-soft text-muted',    dot: 'bg-line-strong' },
 };
 
 export const PRIORITY: Record<string, string> = {
@@ -19,7 +22,7 @@ export const PRIORITY: Record<string, string> = {
 };
 
 export const PRIORITY_CLS: Record<string, string> = {
-  low:    'text-slate-500',
+  low:    'text-muted',
   medium: 'text-primary',
   high:   'text-warn',
   urgent: 'text-bad font-semibold',
@@ -43,8 +46,8 @@ export const isOverdue = (t: any) =>
 export const StatusBadge = ({ s }: { s: string }) => {
   const st = STATUS[s];
   return (
-    <span className={`badge ${st?.cls ?? 'bg-slate-100 text-slate-600'}`}>
-      <span className={`inline-block h-1.5 w-1.5 rounded-full ${st?.dot ?? 'bg-slate-400'}`} />
+    <span className={`badge ${st?.cls ?? 'bg-neutral-soft text-muted'}`}>
+      <span className={`inline-block h-1.5 w-1.5 rounded-full ${st?.dot ?? 'bg-muted'}`} />
       {st?.label ?? s}
     </span>
   );
@@ -71,7 +74,7 @@ export const PageHeader = ({
 
 /* ── Empty state ───────────────────────────────────────── */
 export const Empty = ({ children, icon }: { children: ReactNode; icon?: string }) => (
-  <div className="card flex flex-col items-center gap-2 border-dashed bg-[#fbfcfa] py-14 text-center">
+  <div className="card flex flex-col items-center gap-2 border-dashed bg-sunken py-14 text-center">
     {icon && <span className="text-3xl" aria-hidden>{icon}</span>}
     <p className="text-sm text-muted">{children}</p>
   </div>
@@ -82,7 +85,7 @@ export const ErrorBanner = ({ msg }: { msg?: string }) =>
   msg ? (
     <div
       role="alert"
-      className="mb-4 flex items-start gap-2 rounded-xl border border-[#f0d8d4] bg-[#fff8f6] p-3 text-sm text-bad"
+      className="mb-4 flex items-start gap-2 rounded-xl border border-bad-line bg-bad-soft p-3 text-sm text-bad"
     >
       <span aria-hidden className="mt-0.5 shrink-0">⚠</span>
       <span>{msg}</span>
@@ -99,7 +102,7 @@ export function TaskRow({ t }: { t: any }) {
   return (
     <Link
       href={`/tasks/${t.id}`}
-      className="card flex flex-wrap items-center justify-between gap-3 transition-colors hover:border-[#cbd9d0] hover:bg-[#fcfdfb]"
+      className="card flex flex-wrap items-center justify-between gap-3 transition-colors hover:border-line-strong hover:bg-sunken"
     >
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium text-ink">{t.title}</p>
@@ -112,7 +115,7 @@ export function TaskRow({ t }: { t: any }) {
         {t.due_at && (
           <span
             className={`rounded-md px-2 py-0.5 ${
-              overdue ? 'bg-red-50 font-medium text-bad' : 'bg-canvas text-muted'
+              overdue ? 'bg-bad-soft font-medium text-bad' : 'bg-sunken text-muted'
             }`}
           >
             {overdue ? '⏰ Terlambat · ' : ''}{fmt(t.due_at)}

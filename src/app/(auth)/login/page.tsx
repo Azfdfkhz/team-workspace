@@ -127,7 +127,7 @@ export default function Login() {
     <main className="flex min-h-screen items-center justify-center bg-canvas p-6">
       <div className="w-full max-w-sm space-y-5">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-2xl font-bold text-white shadow">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-2xl font-bold text-on-primary shadow">
             T
           </div>
           <h1 className="text-2xl font-bold text-ink">Team Workspace</h1>
@@ -135,12 +135,12 @@ export default function Login() {
         </div>
 
         {err && (
-          <div role="alert" className="rounded-xl border border-bad/30 bg-red-50 p-3 text-sm text-bad">
+          <div role="alert" className="rounded-xl border border-bad/30 bg-bad-soft p-3 text-sm text-bad">
             {err}
           </div>
         )}
         {info && (
-          <div role="status" className="rounded-xl border border-ok/30 bg-emerald-50 p-3 text-sm text-ok">
+          <div role="status" className="rounded-xl border border-ok/30 bg-ok-soft p-3 text-sm text-ok">
             {info}
           </div>
         )}
@@ -170,12 +170,12 @@ export default function Login() {
         </div>
 
         {/* Mode switch */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-white p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1">
           <button
             type="button"
             onClick={() => { setMode('otp'); setErr(''); setInfo(''); }}
             className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${
-              mode === 'otp' ? 'bg-primary text-white' : 'text-muted hover:text-ink'
+              mode === 'otp' ? 'bg-primary text-on-primary' : 'text-muted hover:text-ink'
             }`}
           >
             Tautan / Kode OTP
@@ -184,7 +184,7 @@ export default function Login() {
             type="button"
             onClick={() => { setMode('password'); setErr(''); setInfo(''); }}
             className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${
-              mode === 'password' ? 'bg-primary text-white' : 'text-muted hover:text-ink'
+              mode === 'password' ? 'bg-primary text-on-primary' : 'text-muted hover:text-ink'
             }`}
           >
             Password

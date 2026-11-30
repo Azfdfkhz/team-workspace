@@ -8,7 +8,7 @@ export default async function Files({ searchParams }: { searchParams: { q?: stri
     .order('created_at', { ascending: false }).limit(200);
   const rows = (data ?? []).flatMap((a: any) => arr<any>(a.attachment_versions).map((v) => ({ a, v })))
     .filter(({ v }) => !searchParams.q || (v.file_name ?? '').toLowerCase().includes(searchParams.q.toLowerCase()));
-  const link = async (v: any) => v.storage_path ? (await sb.storage.from('task-files').createSignedUrl(v.storage_path, 300)).data?.signedUrl : v.external_url;
+  const link = async (v: any) => v.provider_file_id ? `/api/files/${v.id}` : v.storage_path ? (await sb.storage.from('task-files').createSignedUrl(v.storage_path, 300)).data?.signedUrl : v.external_url;
   const urls = await Promise.all(rows.map(({ v }) => link(v)));
   return (
     <>
