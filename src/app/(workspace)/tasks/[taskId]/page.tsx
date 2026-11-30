@@ -2,20 +2,25 @@ import { notFound } from 'next/navigation';
 import { requireMember, isMgr } from '@/lib/auth/session';
 import { PageHeader, StatusBadge, ErrorBanner, Preview, PRIORITY, fmt, arr, isOverdue } from '@/components/ui';
 import { whyTransitionBlocked, type TaskStatus, type Role } from '@/lib/permissions/task-status';
+import { FileUploader, SubmitButton } from '@/components/UploadBox';
 import { setStatus, toggleItem, addComment, submit, review } from './actions';
+import DriveFolderLink from '@/components/DriveFolderLink';
 
 export default async function TaskDetail({ params, searchParams }: { params: { taskId: string }; searchParams: { error?: string } }) {
   const { sb, user, member } = await requireMember();
   const id = params.taskId; const role = member.role as Role; const mgr = isMgr(role);
   const { data: t } = await sb.from('tasks').select('*, projects(name), task_assignees(user_id,profiles(display_name))').eq('id', id).maybeSingle();
   if (!t) notFound();   // RLS hides tasks the user may not see (AC-05)
-  const [{ data: items }, { data: comments }, { data: subs }] = await Promise.all([
+  const [{ data: items }, { data: comments }, { data: subs }, { data: ds }] = await Promise.all([
     sb.from('task_checklist_items').select('*').eq('task_id', id).order('position'),
     sb.from('task_comments').select('*, profiles:author_id(display_name)').eq('task_id', id).order('created_at'),
     sb.from('task_submissions').select('*, profiles:submitted_by(display_name), task_reviews(*, profiles:reviewer_id(display_name)), submission_attachments(attachment_versions(*))')
       .eq('task_id', id).order('submission_number', { ascending: false }),
+    sb.rpc('drive_status'),   // apakah Google Drive sudah terhubung?
   ]);
-  const signed = async (v: any) => v.storage_path ? (await sb.storage.from('task-files').createSignedUrl(v.storage_path, 300)).data?.signedUrl : v.external_url;
+
+  const driveReady = !!(ds as { connected: boolean }[] | null)?.[0]?.connected;
+  const signed = async (v: any) => v.provider_file_id ? `/api/files/${v.id}` : v.storage_path ? (await sb.storage.from('task-files').createSignedUrl(v.storage_path, 300)).data?.signedUrl : v.external_url;
   const isAssignee = arr<any>(t.task_assignees).some((a) => a.user_id === user.id);
   const canSubmit = (isAssignee || mgr) && ['in_progress', 'revision'].includes(t.status);
   const doneCount = (items ?? []).filter((i: any) => i.done).length;
@@ -47,10 +52,12 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             <form action={submit.bind(null, id)} className="card space-y-3">
               <h2 className="text-sm font-semibold">Submit untuk review</h2>
               <div><label className="label" htmlFor="message">Catatan</label><textarea id="message" name="message" rows={2} className="input py-2" /></div>
-              <div><label className="label" htmlFor="files">File (PDF, gambar, txt/md, docx, xlsx, pptx · maks 10 MB)</label><input id="files" name="files" type="file" multiple className="input py-2" /></div>
+                {driveReady
+                ? <div className="space-y-2"><span className="label">File (semua jenis, ukuran berapa pun · disimpan di Google Drive)</span><FileUploader taskId={id} /><DriveFolderLink taskId={id} /></div>
+                : <div><label className="label" htmlFor="files">File (PDF, gambar, txt/md, docx, xlsx, pptx · maks 10 MB). Hubungkan Google Drive di Settings untuk semua jenis & ukuran.</label><input id="files" name="files" type="file" multiple className="input py-2" /></div>}
               <div><label className="label" htmlFor="text">Teks</label><textarea id="text" name="text" rows={2} className="input py-2" /></div>
               <div><label className="label" htmlFor="link">Link (desain / eksternal)</label><input id="link" name="link" type="url" placeholder="https://" className="input" /></div>
-              <button className="btn btn-primary">Submit for review</button>
+              <SubmitButton label="Submit for review" />
             </form>)}
 
           <section><h2 className="mb-2 text-sm font-semibold">Submission & review</h2>
@@ -62,7 +69,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                   {vs.map((v: any, i: number) => <div key={v.id} className="space-y-1">
                     <p className="text-xs text-muted">{v.file_name} · versi {v.version_number}</p>
                     {v.text_content ? <p className="whitespace-pre-wrap rounded bg-canvas p-2 text-sm">{v.text_content}</p> : <Preview url={urls[i]} mime={v.mime_type} name={v.file_name} />}</div>)}
-                  {rv && <p className={`rounded p-2 text-sm ${rv.decision === 'approved' ? 'bg-emerald-50 text-ok' : 'bg-red-50 text-bad'}`}>
+                  {rv && <p className={`rounded p-2 text-sm ${rv.decision === 'approved' ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
                     {rv.decision === 'approved' ? 'Disetujui' : 'Revisi diminta'} oleh {rv.profiles?.display_name} · {fmt(rv.reviewed_at)}{rv.feedback && <><br />{rv.feedback}</>}</p>}
                   {mgr && pending?.id === s.id && t.status === 'in_review' && s.submitted_by !== user.id && (
                     <form action={review.bind(null, id, s.id)} className="space-y-2 border-t border-line pt-2">

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireMember } from '@/lib/auth/session';
+import { unseal } from '@/lib/google/seal';
 
 const MAX = 10 * 1024 * 1024;
 const TYPES: Record<string, string[]> = {
@@ -34,29 +35,52 @@ export async function review(id: string, submissionId: string, fd: FormData) {
 export async function submit(id: string, fd: FormData) {
   const { sb, user, member } = await requireMember();
   const ws = member.workspace_id as string; const versions: string[] = [];
-  const addVersion = async (source: string, v: Record<string, unknown>) => {
+  // Mengembalikan pesan error (atau null bila sukses).
+  const addVersion = async (source: string, v: Record<string, unknown>): Promise<string | null> => {
     const a = await sb.from('task_attachments').insert({ workspace_id: ws, task_id: id, uploaded_by: user.id, source_type: source }).select('id').single();
-    if (a.error) return back(id, a.error.message);
+    if (a.error) return a.error.message;
     const r = await sb.from('attachment_versions').insert({ workspace_id: ws, attachment_id: a.data.id, version_number: 1, created_by: user.id, ...v }).select('id').single();
-    if (r.error) return back(id, r.error.message);
+    if (r.error) return r.error.message;
     versions.push(r.data.id);
+    return null;
   };
-  for (const f of fd.getAll('files') as File[]) {
-    if (!f.size) continue;
+
+  // 1) Periksa semuanya dulu, sebelum ada yang dicatat.
+  // a) File besar yang SUDAH terunggah ke Google Drive dari browser: dibuktikan lewat "bukti upload" bersegel.
+  //    Bukti hanya diterima kalau milik pengguna ini dan untuk tugas ini, jadi ID file tidak bisa dikarang.
+  const receipts: { fid: string; n: string; m: string; s: number }[] = [];
+  for (const raw of fd.getAll('receipt').map(String).filter(Boolean)) {
+    const r = unseal(raw, 'receipt');
+    if (!r || r.uid !== user.id || r.tid !== id) return back(id, 'Bukti upload tidak valid atau sudah kedaluwarsa. Ulangi upload file.');
+    receipts.push({ fid: String(r.fid), n: String(r.n), m: String(r.m), s: Number(r.s) });
+  }
+  // b) File kecil lewat form biasa (hanya dipakai bila Google Drive belum terhubung) -> Supabase Storage.
+  const files = (fd.getAll('files') as File[]).filter((f) => f.size);
+  for (const f of files) {
     const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
-    if (f.size > MAX) return back(id, `${f.name}: melebihi 10 MB`);
-    if (!TYPES[ext]?.includes(f.type)) return back(id, `${f.name}: tipe file tidak diizinkan`);
+    if (f.size > MAX) return back(id, `${f.name}: melebihi 10 MB. Hubungkan Google Drive (Settings) untuk file besar.`);
+    if (!TYPES[ext]?.includes(f.type)) return back(id, `${f.name}: tipe file tidak diizinkan. Hubungkan Google Drive (Settings) untuk semua jenis file.`);
+  }
+  const link = String(fd.get('link') ?? '').trim();
+  if (link && !z.string().url().regex(/^https?:\/\//).safeParse(link).success) return back(id, 'URL tidak valid');
+
+  // 2) Catat ke database.
+  for (const r of receipts) {
+    const err = await addVersion('google_drive', { provider_file_id: r.fid, file_name: r.n, mime_type: r.m, file_size: r.s });
+    if (err) return back(id, err);
+  }
+  for (const f of files) {
     const path = `${ws}/${id}/${randomUUID()}-${f.name.replace(/[^\w.\-]/g, '_')}`;
     const up = await sb.storage.from('task-files').upload(path, f, { contentType: f.type });
     if (up.error) return back(id, `Upload gagal: ${up.error.message}`);
-    await addVersion('supabase', { storage_path: path, file_name: f.name, mime_type: f.type, file_size: f.size });
+    const err = await addVersion('supabase', { storage_path: path, file_name: f.name, mime_type: f.type, file_size: f.size });
+    if (err) return back(id, err);
   }
   const text = String(fd.get('text') ?? '').trim();
-  if (text) await addVersion('text', { text_content: text, file_name: 'Teks' });
-  const link = String(fd.get('link') ?? '').trim();
+  if (text) { const err = await addVersion('text', { text_content: text, file_name: 'Teks' }); if (err) return back(id, err); }
   if (link) {
-    if (!z.string().url().regex(/^https?:\/\//).safeParse(link).success) return back(id, 'URL tidak valid');
-    await addVersion('external_link', { external_url: link, file_name: link });
+    const err = await addVersion('external_link', { external_url: link, file_name: link });
+    if (err) return back(id, err);
   }
   done(id, (await sb.rpc('submit_for_review', { p_task: id, p_message: String(fd.get('message') ?? ''), p_versions: versions })).error);
 }

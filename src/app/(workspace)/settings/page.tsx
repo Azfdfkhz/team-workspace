@@ -2,7 +2,9 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireMember } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
-import { PageHeader } from '@/components/ui';
+import { PageHeader, ErrorBanner, fmt } from '@/components/ui';
+import { missingConfig } from '@/lib/google/oauth';
+import ThemeToggle from '@/components/ThemeToggle';
 import { signOut } from '../actions';
 async function save(fd: FormData) {
   'use server';
@@ -10,18 +12,66 @@ async function save(fd: FormData) {
   await sb.from('workspaces').update({ name: String(fd.get('name')), description: String(fd.get('description') ?? ''), updated_at: new Date().toISOString() }).eq('id', w!.id);
   revalidatePath('/settings');
 }
-export default async function Settings() {
+async function disconnectDrive() {
+  'use server';
+  const { error } = await createClient().rpc('disconnect_drive');   // hanya Leader (dicek di database)
+  if (error) redirect(`/settings?error=${encodeURIComponent(error.message)}`);
+  redirect('/settings?drive=disconnected');
+}
+type DriveRow = { connected: boolean; account_email: string | null; connected_at: string | null };
+export default async function Settings({ searchParams }: { searchParams: { error?: string; drive?: string } }) {
   const { sb, member } = await requireMember();
-  if (member.role !== 'leader') redirect('/');
-  const { data: w } = await sb.from('workspaces').select('name,description,timezone').single();
+  // Semua anggota boleh membuka Settings (untuk memilih tema), tetapi
+  // pengaturan workspace dan Google Drive hanya tampil untuk Leader.
+  const isLeader = member.role === 'leader';
+  // Dua pertanyaan ke Supabase dijalankan BERSAMAAN (bukan antri satu per satu).
+  const [{ data: w }, { data: ds, error: driveErr }] = await Promise.all([
+    isLeader ? sb.from('workspaces').select('name,description,timezone').single() : Promise.resolve({ data: null }),
+    isLeader ? sb.rpc('drive_status') : Promise.resolve({ data: null, error: null }),
+  ]);
+  const drive = (ds as DriveRow[] | null)?.[0];
+  const missing = missingConfig();
+  const notice = searchParams.drive === 'connected' ? 'Google Drive berhasil terhubung.'
+    : searchParams.drive === 'disconnected' ? 'Koneksi Google Drive diputus. File yang sudah ada di Drive tidak dihapus.' : null;
   return (
     <>
-      <PageHeader title="Settings" sub={`Zona waktu: ${w?.timezone}`} />
+      <PageHeader title="Settings" sub={isLeader ? `Zona waktu: ${w?.timezone}` : 'Pengaturan tampilan'} />
+      <ErrorBanner msg={searchParams.error} />
+      {notice && <div role="status" className="mb-4 max-w-lg rounded-xl border border-primary/30 bg-primary-light p-3 text-sm text-primary">{notice}</div>}
+      <section className="card mb-4 max-w-lg space-y-3" aria-labelledby="tema-title">
+        <h2 id="tema-title">Tampilan</h2>
+        <p className="text-sm text-muted">Pilih tema terang atau gelap. &quot;Otomatis&quot; mengikuti pengaturan perangkatmu. Pilihan ini hanya berlaku di browser ini.</p>
+        <ThemeToggle />
+      </section>
+      {isLeader && (<>
       <form action={save} className="card max-w-lg space-y-3">
         <div><label className="label" htmlFor="name">Nama workspace</label><input id="name" name="name" defaultValue={w?.name} required className="input" /></div>
         <div><label className="label" htmlFor="description">Deskripsi</label><textarea id="description" name="description" defaultValue={w?.description ?? ''} rows={3} className="input py-2" /></div>
         <button className="btn btn-primary">Simpan</button></form>
-      <p className="mt-4 max-w-lg text-sm text-muted">Integrasi Google Drive belum tersedia di versi ini.</p>
+      <section className="card mt-4 max-w-lg space-y-3" aria-labelledby="drive-title">
+        <h2 id="drive-title">Google Drive</h2>
+        {driveErr ? (
+          <p className="text-sm text-muted">Fitur Drive belum aktif di database (migration 0004 belum diterapkan).</p>
+        ) : drive?.connected ? (
+          <>
+            <p className="text-sm"><span className="font-medium text-ok">● Terhubung</span> sebagai <b>{drive.account_email}</b>
+              <span className="text-muted"> · sejak {fmt(drive.connected_at)}</span></p>
+            <p className="text-sm text-muted">File hasil kerja tim disimpan di folder Drive akun ini.</p>
+            <div className="flex flex-wrap gap-2">
+              <a className="btn" href="/api/google/connect">Ganti akun Google</a>
+              <form action={disconnectDrive}><button className="btn btn-danger">Putuskan koneksi</button></form>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted">Belum terhubung. Hubungkan satu akun Google agar semua file hasil kerja tim disimpan di Drive.
+              Folder &quot;Team Workspace&quot; dibuat otomatis, dan aplikasi hanya bisa menyentuh file yang ia buat sendiri.</p>
+            {missing.length > 0 && <p className="text-sm text-bad">Belum bisa dihubungkan. Isi dulu di .env.local: {missing.join(', ')}</p>}
+            {missing.length === 0 && <a className="btn btn-primary" href="/api/google/connect">Hubungkan Google Drive</a>}
+          </>
+        )}
+      </section>
+      </>)}
       <form action={signOut} className="mt-4"><button className="btn">Keluar</button></form>
     </>
   );

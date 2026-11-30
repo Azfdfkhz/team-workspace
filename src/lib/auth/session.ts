@@ -1,8 +1,11 @@
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 export const isMgr = (r?: string) => r === 'leader' || r === 'management';
-/** Authenticated context. Authorization itself is enforced by RLS/RPCs; this only shapes the UI. */
-export async function getCtx() {
+/** Authenticated context. Authorization itself is enforced by RLS/RPCs; this only shapes the UI.
+ *  cache(): dalam SATU permintaan halaman, layout dan page memanggil fungsi ini bersamaan;
+ *  dengan cache() pengecekan ke Supabase hanya dijalankan sekali, hasilnya dipakai bersama. */
+export const getCtx = cache(async () => {
   const sb = createClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect('/login');
@@ -11,7 +14,7 @@ export async function getCtx() {
   // Do not mistake a failed query (e.g. missing grants) for "no workspace yet".
   if (error) throw new Error(`Gagal membaca keanggotaan workspace: ${error.message}`);
   return { sb, user, member: member as any };
-}
+});
 export async function requireMember() {
   const c = await getCtx();
   if (!c.member) redirect('/');
