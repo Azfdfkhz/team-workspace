@@ -3,6 +3,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 // /api/desktop authenticates itself with a Bearer token (no cookies), so the cookie redirect must not apply to it.
 const PUBLIC = ['/login', '/auth', '/invite', '/api/desktop'];
 export async function middleware(req: NextRequest) {
+  // Bila Supabase mengembalikan ?code=... ke halaman lain (mis. Redirect URL belum didaftarkan), teruskan ke /auth/callback
+  // supaya login Google tetap selesai, bukan dibuang ke halaman login.
+  const kode = req.nextUrl.searchParams.get('code');
+  if (kode && req.nextUrl.pathname === '/') return NextResponse.redirect(new URL(`/auth/callback?code=${encodeURIComponent(kode)}`, req.url));
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
@@ -20,4 +24,3 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
-

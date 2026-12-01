@@ -3,7 +3,7 @@ import { PageHeader, TaskRow, Empty } from '@/components/ui';
 export default async function MyTasks() {
   const { sb, user } = await requireMember();
   const { data } = await sb.from('task_assignees')
-    .select('tasks!inner(id,title,status,priority,due_at,archived_at,task_assignees(profiles(display_name)))').eq('user_id', user.id);
+    .select('tasks!inner(id,title,status,priority,due_at,archived_at,task_assignees(profiles!user_id(display_name)))').eq('user_id', user.id);
   const tasks = (data ?? []).map((r: any) => r.tasks).filter((t: any) => t && !t.archived_at)
     .sort((a: any, b: any) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9'));
   const open = tasks.filter((t: any) => !['completed', 'cancelled'].includes(t.status));
