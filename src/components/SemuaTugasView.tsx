@@ -1,0 +1,76 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import Icon from '@/components/Icon';
+import Avatar from '@/components/Avatar';
+import TugasRow from '@/components/TugasRow';
+import { ErrorBanner, StatusBadge } from '@/components/ui';
+import { dueDay, type Tugas } from '@/lib/tugas';
+
+export type KartuTugas = Tugas & { pic: string[] };
+export type Chip = { label: string; href: string; active: boolean };
+export type Kolom = { status: string; statuses: string[] };
+
+const chipCls = (on: boolean) => `inline-flex h-8 items-center whitespace-nowrap rounded-full px-4 text-xs transition-colors ${on ? 'bg-primary-soft font-semibold text-primary-dark' : 'bg-sunken font-medium text-ink/70 hover:text-ink'}`;
+
+function Kartu({ t }: { t: KartuTugas }) {
+  const meta = [t.project_name, t.due_at ? dueDay(t.due_at) : null].filter(Boolean).join(' · ');
+  return (
+    <li>
+      <Link href={`/tasks/${t.id}`} className="block rounded-2xl bg-surface p-3.5 shadow-card transition-shadow hover:shadow-[0_2px_4px_rgb(22_48_43/0.06),0_10px_24px_rgb(22_48_43/0.08)]">
+        <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink">{t.title}</p>
+        {meta && <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-faint">
+          <span className="truncate">{meta}</span></p>}
+        {t.pic.length > 0 && <div className="mt-3 flex -space-x-2">
+          {t.pic.slice(0, 3).map((n, i) => <Avatar key={i} name={n} size="sm" className="ring-2 ring-surface" />)}
+          {t.pic.length > 3 && <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-sunken text-[10px] font-semibold text-muted ring-2 ring-surface">+{t.pic.length - 3}</span>}
+        </div>}
+      </Link>
+    </li>
+  );
+}
+
+/** Tampilan "Semua Tugas": kartu judul + chip + papan 5 kolom (atau daftar). Panel filter lengkap dikirim sebagai `panel`. */
+export default function SemuaTugasView({ total, chips, panel, view, tugas, kolom, error }: {
+  total: number; chips: Chip[]; panel: ReactNode; view: 'board' | 'list'; tugas: KartuTugas[]; kolom: Kolom[]; error?: string;
+}) {
+  return (
+    <>
+      <ErrorBanner msg={error} />
+      <section className="rounded-3xl bg-surface p-5 shadow-card sm:px-8 sm:py-6" aria-labelledby="judul">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 id="judul" className="text-2xl font-bold leading-7 tracking-[-0.03em] text-ink">Semua Tugas</h1>
+            <p className="mt-1.5 text-xs text-faint">{total} tugas</p>
+          </div>
+          <nav aria-label="Filter cepat" className="relative flex flex-wrap items-center gap-2">
+            {chips.map((c) => <Link key={c.label} href={c.href} aria-current={c.active ? 'true' : undefined} className={chipCls(c.active)}>{c.label}</Link>)}
+            <details className="group">
+              <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-medium text-ink hover:bg-sunken [&::-webkit-details-marker]:hidden">
+                <Icon name="filter" className="h-4 w-4" />Filter</summary>
+              <div className="absolute right-0 top-10 z-10 w-[min(92vw,680px)] rounded-3xl border border-line bg-surface p-5 shadow-[0_12px_40px_rgb(22_48_43/0.14)]">{panel}</div>
+            </details>
+          </nav>
+        </div>
+      </section>
+
+      {!tugas.length ? (
+        <p className="mt-4 rounded-3xl bg-surface py-16 text-center text-sm text-muted shadow-card">Tidak ada tugas yang cocok.</p>
+      ) : view === 'list' ? (
+        <section className="mt-4 rounded-3xl bg-surface px-5 py-2 shadow-card sm:px-8" aria-label="Daftar tugas">
+          <ul>{tugas.map((t) => <TugasRow key={t.id} t={t} kembali="/tasks" />)}</ul>
+        </section>
+      ) : (
+        <div className="mt-4 flex items-start gap-3 overflow-x-auto pb-2">
+          {kolom.map((k) => {
+            const isi = tugas.filter((t) => k.statuses.includes(t.status));
+            return (
+              <section key={k.status} aria-label={k.status} className="min-w-[170px] flex-1 basis-0 rounded-3xl bg-sunken p-3">
+                <div className="mb-3 flex items-center justify-between px-1.5 pt-1"><StatusBadge s={k.status} /><span className="text-xs font-medium text-muted">{isi.length}</span></div>
+                <ul className="space-y-3">{isi.map((t) => <Kartu key={t.id} t={t} />)}</ul>
+              </section>);
+          })}
+        </div>
+      )}
+    </>
+  );
+}

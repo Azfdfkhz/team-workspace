@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 /* ════════════════════════════════════════════════════════
-   WARNA TEMA (palet "Sage Hangat")
+   WARNA TEMA — "Foundations — Teamspace" (sage-green, kartu membulat)
    Setiap warna disimpan sebagai tiga angka R G B, supaya Tailwind
-   tetap bisa membuat variasi transparan (mis. bg-skeleton/60).
+   tetap bisa membuat variasi transparan (mis. bg-primary/20).
    Nama warna dipakai di tailwind.config.ts.
    Untuk mengganti warna: ubah angka di sini saja.
    ════════════════════════════════════════════════════════ */
@@ -13,27 +13,42 @@
 /* 1) Tema terang = bawaan */
 :root {
   color-scheme: light;
-  --canvas: 240 243 241;
-  --surface: 255 255 255;
-  --sunken: 238 243 240;
-  --ink: 18 51 43;
-  --muted: 104 120 113;
-  --line: 230 235 232;
-  --line-strong: 205 215 210;
-  --primary: 30 132 102;
-  --primary-hover: 24 112 87;
-  --primary-press: 19 92 71;
-  --primary-light: 214 240 228;
-  --on-primary: 255 255 255;
-  --ok: 47 143 95;
-  --warn: 179 107 0;
-  --bad: 208 57 47;
-  --ok-soft: 224 244 233;
-  --warn-soft: 252 238 214;
-  --bad-soft: 252 229 226;
+  /* — Foundations (sesuai gambar palet) — */
+  --canvas: 241 243 240;          /* #F1F3F0 */
+  --surface: 255 255 255;         /* #FFFFFF */
+  --sunken: 245 246 244;          /* #F5F6F4 */
+  --line: 230 233 229;            /* #E6E9E5 */
+  --ink: 22 48 43;                /* #16302B */
+  --muted: 107 123 117;           /* #6B7B75 */
+  --primary: 31 138 112;          /* #1F8A70 */
+  --primary-dark: 20 89 74;       /* #14594A */
+  --primary-soft: 221 243 234;    /* #DDF3EA */
+  --forest: 29 75 64;             /* #1D4B40 */
+  --hero-a: 191 235 221;          /* #BFEBDD */
+  --hero-b: 232 248 240;          /* #E8F8F0 */
+  --on-primary: 255 255 255;      /* #FFFFFF */
+  --ok: 46 139 87;                /* #2E8B57 */
+  --ok-soft: 225 243 232;         /* #E1F3E8 */
+  --warn: 185 116 15;             /* #B9740F */
+  --warn-soft: 251 239 214;       /* #FBEFD6 */
+  --bad: 200 72 62;               /* #C8483E */
+  --bad-soft: 251 230 227;        /* #FBE6E3 */
+  --info: 76 111 224;             /* #4C6FE0 */
+  --info-soft: 228 234 252;       /* #E4EAFC */
+  /* — Tambahan yang terukur dari desain halaman — */
+  --primary-deep: 29 115 90;      /* #1D735A  tombol utama */
+  --faint: 148 163 184;           /* #94A3B8  label bagian, placeholder, subjudul */
+  --peach: 254 215 170;           /* #FED7AA  avatar pojok kanan atas */
+  --peach-ink: 154 52 18;         /* #9A3412 */
+  /* — Nama lama (dipakai halaman lain) — nilainya ikut palet baru — */
+  --primary-hover: 20 89 74;
+  --primary-press: 29 75 64;
+  --primary-light: 221 243 234;
+  --line-strong: 208 214 209;
   --bad-line: 244 200 195;
-  --neutral-soft: 236 241 238;
-  --skeleton: 218 226 222;
+  --neutral-soft: 245 246 244;
+  --skeleton: 224 229 225;
+  /* — Ilustrasi (HeroArt) — */
   --art-1: 197 235 221;
   --art-2: 163 222 199;
   --art-3: 112 196 163;
@@ -48,77 +63,101 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --canvas: 20 26 23; /* #141a17 */
-    --surface: 27 35 32; /* #1b2320 */
-    --sunken: 34 43 39; /* #222b27 */
-    --ink: 230 235 231; /* #e6ebe7 */
-    --muted: 154 165 158; /* #9aa59e */
-    --line: 42 53 48; /* #2a3530 */
-    --line-strong: 58 71 64; /* #3a4740 */
-    --primary: 109 181 155; /* #6db59b */
-    --primary-hover: 133 196 172; /* #85c4ac */
-    --primary-press: 155 208 186; /* #9bd0ba */
-    --primary-light: 31 47 41; /* #1f2f29 */
-    --on-primary: 15 26 21; /* #0f1a15 */
-    --ok: 111 191 148; /* #6fbf94 */
-    --warn: 217 161 78; /* #d9a14e */
-    --bad: 226 135 125; /* #e2877d */
-    --ok-soft: 30 47 38; /* #1e2f26 */
-    --warn-soft: 51 41 26; /* #33291a */
-    --bad-soft: 53 33 31; /* #35211f */
-    --bad-line: 90 47 43; /* #5a2f2b */
-    --neutral-soft: 37 46 42; /* #252e2a */
-    --skeleton: 45 56 51; /* #2d3833 */
-    --art-1: 24 52 44;
-    --art-2: 30 66 55;
-    --art-3: 38 84 70;
-    --art-4: 47 104 87;
-    --art-5: 12 30 25;
-    --art-6: 31 77 63;
-    --art-sun: 44 78 66;
+    /* Mode gelap disusun dari warna-warna palet Foundations: ink (#16302B), forest (#1D4B40),
+       primary-dark (#14594A), primary (#1F8A70), hero-a (#BFEBDD) dan canvas (#F1F3F0). */
+    --canvas: 15 33 29;               /* #0F211D  ink yang digelapkan */
+    --surface: 22 48 43;              /* #16302B  = ink */
+    --sunken: 27 60 52;               /* #1B3C34  antara ink dan forest */
+    --line: 29 75 64;                 /* #1D4B40  = forest */
+    --ink: 241 243 240;               /* #F1F3F0  = canvas terang */
+    --muted: 160 184 175;             /* #A0B8AF  muted terang */
+    --primary: 31 138 112;            /* #1F8A70  = primary */
+    --primary-dark: 191 235 221;      /* #BFEBDD  = hero-a (teks menu aktif) */
+    --primary-soft: 20 89 74;         /* #14594A  = primary-dark (latar menu aktif) */
+    --forest: 29 75 64;               /* #1D4B40 */
+    --hero-a: 29 75 64;               /* #1D4B40 */
+    --hero-b: 20 89 74;               /* #14594A */
+    --on-primary: 255 255 255;
+    --ok: 80 186 126;
+    --ok-soft: 24 66 50;
+    --warn: 224 164 70;
+    --warn-soft: 66 52 24;
+    --bad: 232 124 112;
+    --bad-soft: 70 36 34;
+    --info: 138 160 240;
+    --info-soft: 32 46 92;
+    --primary-deep: 31 138 112;       /* tombol utama */
+    --faint: 128 160 150;
+    --peach: 254 215 170;
+    --peach-ink: 154 52 18;
+    --primary-hover: 29 75 64;
+    --primary-press: 29 75 64;
+    --primary-light: 20 89 74;
+    --line-strong: 40 100 85;
+    --bad-line: 110 52 48;
+    --neutral-soft: 27 60 52;
+    --skeleton: 33 70 61;
+    --art-1: 29 75 64;
+    --art-2: 20 89 74;
+    --art-3: 31 110 90;
+    --art-4: 31 138 112;
+    --art-5: 15 33 29;
+    --art-6: 24 100 80;
+    --art-sun: 191 235 221;
   }
 }
 
 /* 3) Tema gelap jika pengguna memilih "Gelap" secara manual. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --canvas: 20 26 23; /* #141a17 */
-  --surface: 27 35 32; /* #1b2320 */
-  --sunken: 34 43 39; /* #222b27 */
-  --ink: 230 235 231; /* #e6ebe7 */
-  --muted: 154 165 158; /* #9aa59e */
-  --line: 42 53 48; /* #2a3530 */
-  --line-strong: 58 71 64; /* #3a4740 */
-  --primary: 109 181 155; /* #6db59b */
-  --primary-hover: 133 196 172; /* #85c4ac */
-  --primary-press: 155 208 186; /* #9bd0ba */
-  --primary-light: 31 47 41; /* #1f2f29 */
-  --on-primary: 15 26 21; /* #0f1a15 */
-  --ok: 111 191 148; /* #6fbf94 */
-  --warn: 217 161 78; /* #d9a14e */
-  --bad: 226 135 125; /* #e2877d */
-  --ok-soft: 30 47 38; /* #1e2f26 */
-  --warn-soft: 51 41 26; /* #33291a */
-  --bad-soft: 53 33 31; /* #35211f */
-  --bad-line: 90 47 43; /* #5a2f2b */
-  --neutral-soft: 37 46 42; /* #252e2a */
-  --skeleton: 45 56 51; /* #2d3833 */
-    --art-1: 24 52 44;
-    --art-2: 30 66 55;
-    --art-3: 38 84 70;
-    --art-4: 47 104 87;
-    --art-5: 12 30 25;
-    --art-6: 31 77 63;
-    --art-sun: 44 78 66;
-  }
+  --canvas: 15 33 29;
+  --surface: 22 48 43;
+  --sunken: 27 60 52;
+  --line: 29 75 64;
+  --ink: 241 243 240;
+  --muted: 160 184 175;
+  --primary: 31 138 112;
+  --primary-dark: 191 235 221;
+  --primary-soft: 20 89 74;
+  --forest: 29 75 64;
+  --hero-a: 29 75 64;
+  --hero-b: 20 89 74;
+  --on-primary: 255 255 255;
+  --ok: 80 186 126;
+  --ok-soft: 24 66 50;
+  --warn: 224 164 70;
+  --warn-soft: 66 52 24;
+  --bad: 232 124 112;
+  --bad-soft: 70 36 34;
+  --info: 138 160 240;
+  --info-soft: 32 46 92;
+  --primary-deep: 31 138 112;
+  --faint: 128 160 150;
+  --peach: 254 215 170;
+  --peach-ink: 154 52 18;
+  --primary-hover: 29 75 64;
+  --primary-press: 29 75 64;
+  --primary-light: 20 89 74;
+  --line-strong: 40 100 85;
+  --bad-line: 110 52 48;
+  --neutral-soft: 27 60 52;
+  --skeleton: 33 70 61;
+  --art-1: 29 75 64;
+  --art-2: 20 89 74;
+  --art-3: 31 110 90;
+  --art-4: 31 138 112;
+  --art-5: 15 33 29;
+  --art-6: 24 100 80;
+  --art-sun: 191 235 221;
+}
 
 * { -webkit-tap-highlight-color: transparent; }
 html { background: rgb(var(--canvas)); }
-body { @apply bg-canvas text-ink antialiased; font-feature-settings: "ss01" on; }
+body { @apply bg-canvas text-sm text-ink antialiased; }
 ::selection { background: rgb(var(--primary) / 0.22); }
 
 @layer base {
-  h1,h2,h3,h4 { letter-spacing: -0.035em; }
+  h1,h2,h3,h4 { letter-spacing: -0.02em; }
   button,a,input,select,textarea { outline-offset: 3px; }
   a { text-decoration: none; }
 }
@@ -131,8 +170,8 @@ body { @apply bg-canvas text-ink antialiased; font-feature-settings: "ss01" on; 
   .btn {
     @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink transition duration-150 hover:bg-sunken hover:border-line-strong active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary;
   }
-  .btn-primary {
-    @apply border-primary bg-primary text-on-primary hover:bg-primary-hover hover:border-primary-hover active:bg-primary-press;
+    .btn-primary {
+    @apply border-primary-deep bg-primary-deep text-on-primary hover:border-forest hover:bg-forest active:bg-forest;
   }
   .btn-danger { @apply border-bad-line bg-bad-soft text-bad hover:border-bad hover:bg-bad-soft; }
   .btn-sm { @apply min-h-8 rounded-lg px-3 text-xs; }
@@ -143,7 +182,7 @@ body { @apply bg-canvas text-ink antialiased; font-feature-settings: "ss01" on; 
   textarea.input { @apply py-3; }
   select.input { @apply pr-8; }
   .label { @apply mb-1.5 block text-xs font-medium tracking-wide text-muted; }
-  .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium; }
+  .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium; }
   .divider { @apply border-t border-line; }
   main { min-width: 0; }
   .card h2 { @apply text-base font-semibold; }
