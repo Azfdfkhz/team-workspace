@@ -5,7 +5,9 @@ import { createClient } from '@/lib/supabase/server';
 import { PageHeader, ErrorBanner, fmt } from '@/components/ui';
 import { missingConfig } from '@/lib/google/oauth';
 import ThemeToggle from '@/components/ThemeToggle';
+import BukaTutorial from '@/components/BukaTutorial';
 import { signOut } from '../actions';
+
 async function save(fd: FormData) {
   'use server';
   const name = String(fd.get('name') ?? '').trim();
@@ -50,6 +52,12 @@ export default async function Settings({ searchParams }: { searchParams: { error
         <p className="text-sm text-muted">Pilih tema terang atau gelap. &quot;Otomatis&quot; mengikuti pengaturan perangkatmu. Pilihan ini hanya berlaku di browser ini.</p>
         <ThemeToggle />
       </section>
+            <section className="card mb-4 max-w-lg space-y-3" aria-labelledby="tutorial-title">
+        <h2 id="tutorial-title">Tutorial</h2>
+        <p className="text-sm text-muted">Lihat lagi panduan singkat yang menyorot tiap menu dan menjelaskan fungsinya.</p>
+        <BukaTutorial />
+      </section>
+      
       {isLeader && (<>
       <form action={save} className="card max-w-lg space-y-3">
         <div><label className="label" htmlFor="name">Nama workspace</label><input id="name" name="name" defaultValue={w?.name} required className="input" /></div>

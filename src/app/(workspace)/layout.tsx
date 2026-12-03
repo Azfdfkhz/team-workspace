@@ -1,11 +1,12 @@
 import { getCtx, getProfile, isMgr } from '@/lib/auth/session';
-import { signOut } from './actions';
+import { signOut, tandaiTutorialSelesai } from './actions';
 import TopBar from '@/components/TopBar';
 import Icon from '@/components/Icon';
 import { colorFor, initials as ini } from '@/lib/activity';
 import { MEMBER_LIHAT_SEMUA_TUGAS } from '@/lib/fitur';
 import Nav from '@/components/Nav';
 import SetupForm from '@/components/SetupForm';
+import Tutorial from '@/components/Tutorial';
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const { member, sb, user } = await getCtx();
@@ -53,6 +54,8 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         <TopBar unread={unreadQ.count ?? 0} initials={ini(name)} canCreate={mgr} />
         {children}
       </main>
+            {/* Tutorial sorot: otomatis sekali untuk pengguna yang belum melihatnya; dibuka lagi lewat Pengaturan. */}
+      <Tutorial peran={mgr ? 'mgr' : 'member'} otomatis={!user.user_metadata?.tutorial_selesai} kunci={user.id} selesai={tandaiTutorialSelesai} />
     </div>
   );
 }
