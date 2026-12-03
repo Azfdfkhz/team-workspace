@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApiError, ctx, dbError, json, must, parseBody, route } from '@/lib/desktop/http';
+import { syncTaskToSheet, warningOf } from '@/lib/documents/task-sync';
 export const dynamic = 'force-dynamic';
 
 export const POST = route(async (req) => {
@@ -25,5 +26,6 @@ export const POST = route(async (req) => {
   // submit_for_review locks the task row and flips status -> a repeated click cannot create a second submission.
   const { data, error } = await c.sb.rpc('submit_for_review', { p_task: b.task_id, p_message: b.message ?? '', p_versions: ids });
   if (error) dbError(error);
-  return json({ submission_id: data }, 201);
+  const sheet_warning = warningOf(await syncTaskToSheet(c.sb, b.task_id, ['status', 'link']));   // status Direview + link file terbaru
+  return json({ submission_id: data, sheet_warning }, 201);
 });

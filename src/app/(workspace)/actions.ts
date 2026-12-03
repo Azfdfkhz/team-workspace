@@ -2,6 +2,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { syncTaskToSheet, warningOf } from '@/lib/documents/task-sync';
 export type SetupState = { error: string };
 export async function createWorkspace(_prev: SetupState, fd: FormData): Promise<SetupState> {
   const name = String(fd.get('name') ?? '').trim();
@@ -20,7 +21,10 @@ export async function markAllRead() {
 /** Tombol "Mulai" di daftar tugas: ubah status ke Dikerjakan lewat RPC (hak akses dicek di database). */
 export async function mulaiTugas(id: string, kembali: string) {
   const balik = kembali === '/tasks' ? '/tasks' : '/my-tasks';   // hanya dua halaman ini yang boleh jadi tujuan
-  const { error } = await createClient().rpc('change_task_status', { p_task: id, p_to: 'in_progress' });
+  const sb = createClient();
+  const { error } = await sb.rpc('change_task_status', { p_task: id, p_to: 'in_progress' });
   if (error) redirect(`${balik}?error=${encodeURIComponent(error.message)}`);
   revalidatePath('/my-tasks'); revalidatePath('/tasks'); revalidatePath('/');
+  const w = warningOf(await syncTaskToSheet(sb, id, ['status']));   // tugas yang ditautkan ke Spreadsheet: status ikut diperbarui
+  if (w) redirect(`${balik}?error=${encodeURIComponent(`Status tersimpan, tetapi Spreadsheet belum diperbarui: ${w}`)}`);
 }

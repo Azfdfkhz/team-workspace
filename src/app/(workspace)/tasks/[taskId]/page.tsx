@@ -2,10 +2,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { requireMember, isMgr } from '@/lib/auth/session';
-import { StatusBadge, ErrorBanner, Preview, PRIORITY, fmt, arr, isOverdue } from '@/components/ui';
+import { StatusBadge, ErrorBanner, NoticeBanner, Preview, PRIORITY, fmt, arr, isOverdue } from '@/components/ui';
 import { whyTransitionBlocked, type TaskStatus, type Role } from '@/lib/permissions/task-status';
 import { FileUploader, SubmitButton } from '@/components/UploadBox';
-import { setStatus, toggleItem, addComment, submit, review, updateTask, setAssignees, setArchived, deleteTask, addItem, renameItem, deleteItem, editComment, deleteComment } from './actions';
+import { setStatus, toggleItem, addComment, submit, review, updateTask, setAssignees, setArchived, deleteTask, addItem, renameItem, deleteItem, editComment, deleteComment, resyncSheet } from './actions';
+import { googleUrl } from '@/lib/documents/link';
 import { isoToInput } from '@/lib/datetime';
 import DriveFolderLink from '@/components/DriveFolderLink';
 import PendingButton from '@/components/PendingButton';
@@ -49,14 +50,14 @@ function FileRow({ v, url, by }: { v: any; url?: string | null; by?: string | nu
   );
 }
 
-export default async function TaskDetail({ params, searchParams }: { params: { taskId: string }; searchParams: { error?: string; tab?: string } }) {
+export default async function TaskDetail({ params, searchParams }: { params: { taskId: string }; searchParams: { error?: string; warn?: string; tab?: string } }) {
   const { sb, user, member } = await requireMember();
   const id = params.taskId; const role = member.role as Role; const mgr = isMgr(role);
   const tab: Tab = searchParams.tab === 'submission' || searchParams.tab === 'komentar' ? searchParams.tab : 'detail';
   const { data: t, error: tErr } = await sb.from('tasks').select('*, projects(name), task_assignees(user_id,profiles!user_id(display_name))').eq('id', id).maybeSingle();
   if (tErr) throw new Error(`Gagal membaca tugas: ${tErr.message}`);   // error asli ditampilkan, bukan disamarkan jadi 404
   if (!t) notFound();   // RLS hides tasks the user may not see (AC-05)
-  const [{ data: items }, { data: comments }, { data: subs }, { data: ds }, { data: memberRows }, { data: projectRows }, { data: logs }] = await Promise.all([
+  const [{ data: items }, { data: comments }, { data: subs }, { data: ds }, { data: memberRows }, { data: projectRows }, { data: logs }, { data: sheetLink }] = await Promise.all([
     sb.from('task_checklist_items').select('*').eq('task_id', id).order('position'),
     sb.from('task_comments').select('*, profiles:author_id(display_name)').eq('task_id', id).order('created_at'),
     sb.from('task_submissions').select('*, profiles:submitted_by(display_name), task_reviews(*, profiles:reviewer_id(display_name)), submission_attachments(attachment_versions(*))')
@@ -65,6 +66,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
     mgr ? sb.from('workspace_members').select('user_id,profiles(display_name,email)').eq('role', 'member').eq('status', 'active') : Promise.resolve({ data: [] as any[] }),
     mgr ? sb.from('projects').select('id,name').order('name') : Promise.resolve({ data: [] as any[] }),
     sb.from('activity_logs').select('id,event_type,metadata,created_at,profiles:actor_id(display_name)').eq('resource_type', 'task').eq('resource_id', id).order('created_at', { ascending: false }).limit(8),
+    sb.from('task_sheet_links').select('tab_title,row_number,last_error,documents(title,provider_file_id)').eq('task_id', id).maybeSingle(),
   ]);
   const archived = !!t.archived_at;
   // PIC saat ini selalu ikut tampil (tercentang) walau sudah bukan role Member, agar tidak terlepas tanpa sengaja saat disimpan.
@@ -205,6 +207,15 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
       </header>
 
       <ErrorBanner msg={searchParams.error} />
+      <NoticeBanner msg={searchParams.warn} />
+      {sheetLink && (() => { const d = arr<any>((sheetLink as any).documents)[0]; return (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 text-sm">
+          <span className="min-w-0 text-muted">Tersimpan di Spreadsheet{' '}
+            {d?.provider_file_id ? <a href={googleUrl('sheet', d.provider_file_id)} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline">{d.title}</a> : <b className="text-ink">{d?.title}</b>}
+            {' · '}tab {(sheetLink as any).tab_title}{(sheetLink as any).row_number ? <> · baris {(sheetLink as any).row_number}</> : ' · baris belum dibuat'}
+            {(sheetLink as any).last_error && <span className="mt-1 block text-xs text-warn">Sinkron terakhir gagal: {(sheetLink as any).last_error}</span>}</span>
+          {mgr && !archived && <form action={resyncSheet.bind(null, id)}><PendingButton className="btn btn-sm" pendingText="Menyinkronkan…">Sinkronkan ulang</PendingButton></form>}
+        </div>); })()}
       {archived && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-neutral-soft p-3 text-sm">
         <span>Tugas ini diarsipkan ({fmt(t.archived_at)}) dan bersifat baca-saja.</span>
         {mgr && <form action={setArchived.bind(null, id, false)}><PendingButton className="btn btn-sm">Kembalikan dari arsip</PendingButton></form>}</div>}

@@ -108,3 +108,42 @@ export async function writeCellValues(token: string, id: string, cells: { range:
   });
   if (!res.ok) throw await toApiError(res);
 }
+
+/* ───────────── Tugas → baris sheet ───────────── */
+export type SheetTabInfo = SheetTab & { rowCount: number; colCount: number };
+/** Seperti getSheetTabs, tetapi dengan ukuran grid (perlu untuk menambah baris di bawah data terakhir). */
+export async function getSheetTabsInfo(token: string, id: string): Promise<SheetTabInfo[]> {
+  const j = await getJson(`${SHEETS}/spreadsheets/${safeId(id)}?${new URLSearchParams({ fields: 'sheets.properties(sheetId,title,hidden,gridProperties(rowCount,columnCount))' })}`, token);
+  return (j.sheets ?? []).map((s: any) => s.properties).filter((p: any) => p && !p.hidden).map((p: any) => ({
+    sheetId: Number(p.sheetId), title: String(p.title), rowCount: Number(p.gridProperties?.rowCount ?? 1000), colCount: Number(p.gridProperties?.columnCount ?? 26) }));
+}
+
+/** Tulis sel (teks atau angka) apa adanya. Beda dengan writeCellValues: angka tetap angka (mis. kolom "No"). */
+export async function writeCells(token: string, id: string, cells: { range: string; value: string | number }[]): Promise<void> {
+  if (!cells.length) return;
+  const res = await fetch(`${SHEETS}/spreadsheets/${safeId(id)}/values:batchUpdate`, {
+    method: 'POST', cache: 'no-store', headers: { ...H(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ valueInputOption: 'RAW', data: cells.map((c) => ({ range: c.range, majorDimension: 'ROWS', values: [[c.value]] })) }),
+  });
+  if (!res.ok) throw await toApiError(res);
+}
+
+/**
+ * Menyiapkan baris BARU di bawah data terakhir: menambah baris grid bila sudah habis, lalu menyalin tampilan
+ * (border, rata tengah, warna) dan dropdown dari baris data di atasnya. Hanya merapikan tampilan: kegagalan di sini tidak boleh
+ * membatalkan penyimpanan tugas, jadi pemanggil menangkap galatnya.
+ */
+export async function prepareNewRow(token: string, id: string, tab: SheetTabInfo, row: number, copyFromRow: number | null): Promise<void> {
+  const send = async (requests: any[]) => {
+    const res = await fetch(`${SHEETS}/spreadsheets/${safeId(id)}:batchUpdate`, {
+      method: 'POST', cache: 'no-store', headers: { ...H(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ requests }),
+    });
+    if (!res.ok) throw await toApiError(res);
+  };
+  // Menambah baris grid wajib berhasil (tanpa itu penulisan sel ditolak Google); menyalin tampilan hanya pemanis.
+  if (row > tab.rowCount) await send([{ appendDimension: { sheetId: tab.sheetId, dimension: 'ROWS', length: row - tab.rowCount } }]);
+  if (copyFromRow && copyFromRow < row) {
+    const rng = (r: number) => ({ sheetId: tab.sheetId, startRowIndex: r - 1, endRowIndex: r, startColumnIndex: 0, endColumnIndex: Math.min(tab.colCount, GRID_MAX_COLS) });
+    try { await send(['PASTE_FORMAT', 'PASTE_DATA_VALIDATION'].map((pasteType) => ({ copyPaste: { source: rng(copyFromRow), destination: rng(row), pasteType } }))); } catch { /* tampilan saja */ }
+  }
+}

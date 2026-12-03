@@ -8,6 +8,9 @@ import Avatar from '@/components/Avatar';
 import PendingButton from '@/components/PendingButton';
 import { inputToIso, wibKey } from '@/lib/datetime';
 import { keyValid, tampilanValid } from '@/lib/kalender';
+import SheetSyncCard from '@/components/task/SheetSyncCard';
+import { syncTaskToSheet, warningOf, sheetWarning } from '@/lib/documents/task-sync';
+import { dbMessage } from '@/lib/documents/server';
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Judul wajib diisi').max(200, 'Judul maksimal 200 karakter'),
@@ -35,11 +38,23 @@ async function create(fd: FormData) {
   const due = inputToIso(p.data.due);
   if (p.data.due && !due) return kembaliKeForm(fd, 'Format deadline tidak valid');
   const checklist = String(fd.get('checklist') ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
-  const { data, error } = await createClient().rpc('create_task', {
+  const sb = createClient();
+  const { data, error } = await sb.rpc('create_task', {
     p_title: p.data.title, p_description: p.data.description ?? null, p_priority: p.data.priority,
     p_due: due, p_project: p.data.project ?? null,
     p_assignees: fd.getAll('assignees').map(String), p_checklist: checklist });
   if (error) return kembaliKeForm(fd, error.message);
+  // Simpan juga ke Spreadsheet (opsional). Tugas sudah tersimpan; kegagalan Google hanya jadi peringatan, tidak membatalkan.
+  let warn: string | null = null;
+  if (fd.get('sheet_on') === '1') {
+    const doc = String(fd.get('sheet_doc') ?? ''); const tab = String(fd.get('sheet_tab') ?? '').trim();
+    if (!z.string().uuid().safeParse(doc).success || !tab) warn = 'Spreadsheet atau tab belum dipilih.';
+    else {
+      const l = await sb.rpc('link_task_sheet', { p_task: data, p_document: doc, p_tab: tab });
+      warn = l.error ? dbMessage(l.error.message) : warningOf(await syncTaskToSheet(sb, data as string));
+    }
+  }
+  if (warn) redirect(`/tasks/${data}?warn=${encodeURIComponent(sheetWarning(warn))}`);
   // Dibuat dari Kalender -> kembali ke Kalender, di bulan/pekan yang memuat deadline tugas baru.
   if (fd.get('_dari') === 'calendar') { const k = due ? wibKey(due) : keyValid(String(fd.get('_tgl') ?? ''), wibKey(Date.now())); redirect(`/calendar?v=${tampilanValid(String(fd.get('_v') ?? ''))}&d=${k}&p=${k}&dibuat=1`); }
   redirect(`/tasks/${data}`);
@@ -48,9 +63,12 @@ async function create(fd: FormData) {
 export default async function NewTask({ searchParams: q }: { searchParams: { error?: string; dari?: string; tgl?: string; v?: string; project?: string } }) {
   const { sb, member } = await requireMember();
   if (!isMgr(member.role)) redirect('/my-tasks');
-  const [{ data: members }, { data: projects }] = await Promise.all([
+  const [{ data: members }, { data: projects }, { data: sheets }, { data: drive }] = await Promise.all([
     sb.from('workspace_members').select('user_id,profiles(display_name,email)').eq('role', 'member').eq('status', 'active'),
-    sb.from('projects').select('id,name').order('name')]);
+    sb.from('projects').select('id,name').order('name'),
+    sb.from('documents').select('id,title,doc_type').eq('kind', 'sheet').order('updated_at', { ascending: false }).limit(100),
+    sb.rpc('drive_status')]);
+  const driveConnected = !!arr<any>(drive)[0]?.connected;
   const dariKalender = q.dari === 'calendar';
   const tgl = q.tgl && /^\d{4}-\d{2}-\d{2}$/.test(q.tgl) ? q.tgl : '';
   const proyekAwal = (projects ?? []).some((p: any) => p.id === q.project) ? q.project : '';
@@ -106,6 +124,8 @@ export default async function NewTask({ searchParams: q }: { searchParams: { err
                 {!members?.length && <p className="rounded-xl bg-sunken p-4 text-center text-sm text-muted">Belum ada Member. Undang dari halaman Team.</p>}
               </div></fieldset>
           </section>
+
+          <SheetSyncCard docs={(sheets ?? []).map((d: any) => ({ id: d.id, title: d.title, docType: d.doc_type }))} driveConnected={driveConnected} />
 
           <div className="flex items-center justify-end gap-2 lg:sticky lg:bottom-4">
             <Link href={batal} className="btn">Batal</Link>

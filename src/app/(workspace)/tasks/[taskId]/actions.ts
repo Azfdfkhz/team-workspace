@@ -6,6 +6,9 @@ import { z } from 'zod';
 import { requireMember } from '@/lib/auth/session';
 import { unseal } from '@/lib/google/seal';
 import { inputToIso } from '@/lib/datetime';
+import { syncTaskToSheet, warningOf } from '@/lib/documents/task-sync';
+import type { TaskField } from '@/lib/documents/task-sheet';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 const MAX = 10 * 1024 * 1024;
 const TYPES: Record<string, string[]> = {
@@ -17,9 +20,15 @@ const TYPES: Record<string, string[]> = {
 };
 const back = (id: string, error?: string): never => redirect(`/tasks/${id}${error ? `?error=${encodeURIComponent(error)}` : ''}`);
 const done = (id: string, error?: { message: string } | null) => { if (error) back(id, error.message); revalidatePath(`/tasks/${id}`); };
+/** Seperti `done`, lalu memperbarui baris Spreadsheet bila tugas ini ditautkan ke sheet. Perubahan sudah tersimpan: kegagalan Google hanya jadi peringatan. */
+const doneSync = async (sb: SupabaseClient, id: string, error: { message: string } | null | undefined, fields: TaskField[]) => {
+  done(id, error);
+  const w = warningOf(await syncTaskToSheet(sb, id, fields));
+  if (w) redirect(`/tasks/${id}?warn=${encodeURIComponent(`Perubahan tersimpan, tetapi Spreadsheet belum diperbarui: ${w}`)}`);
+};
 
 export async function setStatus(id: string, to: string) {
-  const { sb } = await requireMember(); done(id, (await sb.rpc('change_task_status', { p_task: id, p_to: to })).error);
+  const { sb } = await requireMember(); await doneSync(sb, id, (await sb.rpc('change_task_status', { p_task: id, p_to: to })).error, ['status']);
 }
 export async function toggleItem(id: string, itemId: string, value: boolean) {
   const { sb } = await requireMember(); done(id, (await sb.from('task_checklist_items').update({ done: value }).eq('id', itemId)).error);
@@ -50,12 +59,12 @@ export async function updateTask(id: string, fd: FormData) {
   const rawDue = String(fd.get('due') ?? '').trim(); const due = inputToIso(rawDue);
   if (rawDue && !due) return back(id, 'Format deadline tidak valid');
   const { sb } = await requireMember();
-  done(id, (await sb.rpc('update_task', { p_task: id, p_title: p.data.title, p_description: p.data.description ?? null, p_priority: p.data.priority, p_due: due, p_project: p.data.project ?? null })).error);
+  await doneSync(sb, id, (await sb.rpc('update_task', { p_task: id, p_title: p.data.title, p_description: p.data.description ?? null, p_priority: p.data.priority, p_due: due, p_project: p.data.project ?? null })).error, ['name', 'desc', 'deadline']);
 }
 export async function setAssignees(id: string, fd: FormData) {
   const ids = fd.getAll('assignees').map(String);
   if (!ids.every((x) => z.string().uuid().safeParse(x).success)) return back(id, 'PIC tidak valid');
-  const { sb } = await requireMember(); done(id, (await sb.rpc('set_task_assignees', { p_task: id, p_assignees: ids })).error);
+  const { sb } = await requireMember(); await doneSync(sb, id, (await sb.rpc('set_task_assignees', { p_task: id, p_assignees: ids })).error, ['pic', 'status']);
 }
 export async function setArchived(id: string, archived: boolean) {
   const { sb } = await requireMember(); done(id, (await sb.rpc('set_task_archived', { p_task: id, p_archived: archived })).error);
@@ -80,7 +89,7 @@ export async function deleteItem(id: string, itemId: string) {
 }
 export async function review(id: string, submissionId: string, fd: FormData) {
   const { sb } = await requireMember();
-  done(id, (await sb.rpc('review_submission', { p_submission: submissionId, p_decision: fd.get('decision'), p_feedback: String(fd.get('feedback') ?? '') })).error);
+  await doneSync(sb, id, (await sb.rpc('review_submission', { p_submission: submissionId, p_decision: fd.get('decision'), p_feedback: String(fd.get('feedback') ?? '') })).error, ['status']);
 }
 export async function submit(id: string, fd: FormData) {
   const { sb, user, member } = await requireMember();
@@ -132,7 +141,17 @@ export async function submit(id: string, fd: FormData) {
     const err = await addVersion('external_link', { external_url: link, file_name: link });
     if (err) return back(id, err);
   }
-  done(id, (await sb.rpc('submit_for_review', { p_task: id, p_message: String(fd.get('message') ?? ''), p_versions: versions })).error);
+  // Hasil terkirim -> status "Direview" + link file terbaru masuk ke kolom Link di Spreadsheet.
+  await doneSync(sb, id, (await sb.rpc('submit_for_review', { p_task: id, p_message: String(fd.get('message') ?? ''), p_versions: versions })).error, ['status', 'link']);
 }
 
 
+
+/** Tombol "Sinkronkan ulang" di halaman tugas (Leader/Management): tulis ulang baris Spreadsheet dari data aplikasi. */
+export async function resyncSheet(id: string) {
+  const { sb, member } = await requireMember();
+  if (member.role !== 'leader' && member.role !== 'management') return back(id, 'Hanya Leader/Management yang bisa menyinkronkan ulang.');
+  const w = warningOf(await syncTaskToSheet(sb, id, 'all'));
+  revalidatePath(`/tasks/${id}`);
+  if (w) redirect(`/tasks/${id}?warn=${encodeURIComponent(`Spreadsheet belum diperbarui: ${w}`)}`);
+}

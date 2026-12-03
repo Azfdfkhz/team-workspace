@@ -92,6 +92,15 @@ export const ErrorBanner = ({ msg }: { msg?: string }) =>
     </div>
   ) : null;
 
+/** Peringatan (kuning): hal yang berhasil, tetapi ada bagian yang perlu perhatian. */
+export const NoticeBanner = ({ msg }: { msg?: string }) =>
+  msg ? (
+    <div role="status" className="mb-4 flex items-start gap-2 rounded-xl border border-warn bg-warn-soft p-3 text-sm text-warn">
+      <span aria-hidden className="mt-0.5 shrink-0">!</span>
+      <span>{msg}</span>
+    </div>
+  ) : null;
+
 /* ── Task row (list view) ──────────────────────────────── */
 export function TaskRow({ t }: { t: any }) {
   const names = arr<any>(t.task_assignees)

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ApiError, ctx, dbError, idParam, json, parseBody, route } from '@/lib/desktop/http';
 import { whyTransitionBlocked, type TaskStatus } from '@/lib/permissions/task-status';
+import { syncTaskToSheet, warningOf } from '@/lib/documents/task-sync';
 export const dynamic = 'force-dynamic';
 export const PATCH = route(async (req, { params }: { params: { id: string } }) => {
   const c = await ctx(req); const id = idParam(params.id);
@@ -13,5 +14,6 @@ export const PATCH = route(async (req, { params }: { params: { id: string } }) =
   if (why) throw new ApiError(409, 'conflict', why);
   const { error } = await c.sb.rpc('change_task_status', { p_task: id, p_to: b.to });
   if (error) dbError(error);
-  return json({ ok: true, status: b.to });
+  const sheet_warning = warningOf(await syncTaskToSheet(c.sb, id, ['status']));   // baris Spreadsheet (bila ditautkan)
+  return json({ ok: true, status: b.to, sheet_warning });
 });
