@@ -38,3 +38,25 @@ export function colorFor(id?: string | null): string {
   let h = 0; for (const ch of id ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return COLORS[h % COLORS.length];
 }
+
+/** Judul singkat satu baris untuk kartu "Aktivitas" di Detail tugas (pelakunya ditampilkan terpisah). */
+export function shortActivity(l: { event_type: string; metadata?: any }): string {
+  const m = l.metadata ?? {};
+  switch (l.event_type) {
+    case 'task.created': return 'Tugas dibuat';
+    case 'task.status_changed':
+      if (m.to === 'in_progress') return m.from === 'completed' ? 'Tugas dibuka kembali' : m.from === 'revision' ? 'Revisi dikerjakan' : 'Tugas dimulai';
+      if (m.to === 'todo') return 'Dikembalikan ke To do';
+      if (m.to === 'cancelled') return 'Tugas dibatalkan';
+      return `Status menjadi ${STATUS[m.to]?.label ?? m.to ?? '—'}`;
+    case 'submission.created': return m.submission_number ? `Submission #${m.submission_number} dikirim` : 'Submission dikirim';
+    case 'review.approved': return 'Submission disetujui';
+    case 'review.revision_requested': return 'Revisi diminta';
+    case 'comment.added': return 'Komentar ditambahkan';
+    case 'task.updated': return 'Detail tugas diperbarui';
+    case 'task.assigned': return 'PIC diubah';
+    case 'task.archived': return 'Tugas diarsipkan';
+    case 'task.restored': return 'Dikembalikan dari arsip';
+    default: return l.event_type;
+  }
+}

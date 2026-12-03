@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useFormStatus } from 'react-dom';
 import { removeFromDrive, uploadToDrive } from '@/lib/upload-client';
+import Icon from '@/components/Icon';
 
 // ── Penghitung kecil yang dipakai bersama FileUploader dan SubmitButton: berapa file sedang diunggah ──
 let sedangUnggah = 0;
@@ -25,6 +26,8 @@ export function FileUploader({ taskId }: { taskId: string }) {
   const ref = useRef<Item[]>([]);               // salinan terbaru (dipakai di dalam proses async)
   const antrian = useRef<Promise<void>>(Promise.resolve());   // file diunggah satu per satu
   const sibuk = useSibuk();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);       // sedang menyeret file di atas kotak
 
   const set = (key: string, patch: Partial<Item>) => {
     ref.current = ref.current.map((i) => (i.key === key ? { ...i, ...patch } : i));
@@ -67,10 +70,23 @@ export function FileUploader({ taskId }: { taskId: string }) {
   // Keluar dari halaman: hentikan upload yang masih jalan.
   useEffect(() => () => ref.current.forEach((i) => i.ctrl.abort()), []);
 
+  const buka = () => inputRef.current?.click();
   return (
-    <div className="space-y-2">
-      {/* input TANPA atribut name: isi file tidak ikut terkirim bersama form */}
-      <input type="file" multiple className="input py-2" aria-label="Pilih file" onChange={(e) => { pilih(e.target.files); e.target.value = ''; }} />
+    <div className="space-y-3">
+      {/* Kotak seret-lepas sesuai desain. Input file TANPA atribut name: isi file tidak ikut terkirim bersama form. */}
+      <div
+        role="button" tabIndex={0} aria-label="Seret file ke sini atau pilih file"
+        onClick={buka}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buka(); } }}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); pilih(e.dataTransfer.files); }}
+        className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition ${over ? 'border-primary bg-primary-soft' : 'border-line-strong bg-sunken/50 hover:bg-sunken'}`}>
+        <Icon name="upload" className="h-5 w-5 text-muted" />
+        <p className="text-xs text-ink">Seret file ke sini atau <span className="font-semibold text-primary-deep">pilih file</span></p>
+        <p className="text-[11px] leading-4 text-faint">Semua jenis dan ukuran, disimpan di Google Drive</p>
+      </div>
+      <input ref={inputRef} type="file" multiple tabIndex={-1} className="sr-only" aria-label="Pilih file" onChange={(e) => { pilih(e.target.files); e.target.value = ''; }} />
       {items.length > 0 && (
         <ul className="space-y-2">
           {items.map((it) => {
@@ -107,11 +123,11 @@ export function FileUploader({ taskId }: { taskId: string }) {
 }
 
 /** Tombol Submit: nonaktif selama ada file yang masih diunggah (juga mencegah Submit lewat tombol Enter). */
-export function SubmitButton({ label }: { label: string }) {
+export function SubmitButton({ label, className = 'btn btn-primary' }: { label: string; className?: string }) {
   const sibuk = useSibuk();
   const { pending } = useFormStatus();
   return (
-    <button className="btn btn-primary" disabled={sibuk || pending}>
+    <button className={className} disabled={sibuk || pending}>
       {sibuk ? 'Menunggu upload selesai…' : pending ? 'Mengirim…' : label}
     </button>
   );

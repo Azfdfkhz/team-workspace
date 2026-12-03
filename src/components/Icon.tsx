@@ -27,6 +27,7 @@ const P: Record<string, ReactNode> = {
   arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
   logout: <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M16 8l4 4-4 4M20 12H9" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
+  upload: <path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4.5 16.5v2a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2" />,
 };
 export default function Icon({ name, className = 'h-5 w-5' }: { name: string; className?: string }) {
   return <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>{P[name] ?? null}</svg>;
