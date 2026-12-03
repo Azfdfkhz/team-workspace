@@ -13,6 +13,9 @@ export function describeActivity(l: { event_type: string; metadata?: any }, task
     case 'review.approved': return `menyetujui ${t}`;
     case 'review.revision_requested': return `meminta revisi ${t}`;
     case 'comment.added': return `mengomentari ${t}`;
+    case 'document.added': return `menambahkan dokumen “${l.metadata?.title ?? 'tanpa judul'}”`;
+    case 'document.removed': return `menghapus dokumen “${l.metadata?.title ?? 'tanpa judul'}” dari daftar`;
+    case 'document.sheet_updated': return `memperbarui ${l.metadata?.cells ?? 0} sel di “${l.metadata?.title ?? 'sheet'}”`;
     case 'workspace.ownership_transferred': return 'memindahkan kepemilikan workspace';
     default: return l.event_type;
   }

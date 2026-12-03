@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getCtx } from '@/lib/auth/session';
 import { encryptSecret } from '@/lib/google/crypto';
-import { exchangeCode, findOrCreateRootFolder, getAccountEmail, getConfig, rootFolderName } from '@/lib/google/oauth';
+import { exchangeCode, findOrCreateRootFolder, getAccountEmail, getConfig, missingScopes, rootFolderName } from '@/lib/google/oauth';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +36,9 @@ export async function GET(req: NextRequest) {
     const tokens = await exchangeCode(cfg, code);
     if (!tokens.refreshToken) {
       return fail('Google tidak memberi izin akses jangka panjang. Buka myaccount.google.com/permissions, cabut akses aplikasi ini, lalu hubungkan lagi.');
+    }
+    if (missingScopes(tokens.scope).length) {
+      return fail('Izin Google belum lengkap. Pada layar persetujuan Google, centang SEMUA izin (Drive, Docs, Sheets), lalu hubungkan lagi.');
     }
     const email = await getAccountEmail(tokens.accessToken);
 

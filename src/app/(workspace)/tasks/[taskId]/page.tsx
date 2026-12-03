@@ -6,13 +6,11 @@ import { FileUploader, SubmitButton } from '@/components/UploadBox';
 import { setStatus, toggleItem, addComment, submit, review, updateTask, setAssignees, setArchived, addItem, renameItem, deleteItem, editComment, deleteComment } from './actions';
 import { isoToInput } from '@/lib/datetime';
 import DriveFolderLink from '@/components/DriveFolderLink';
-import PendingButton from '@/components/PendingButton';
 
 export default async function TaskDetail({ params, searchParams }: { params: { taskId: string }; searchParams: { error?: string } }) {
   const { sb, user, member } = await requireMember();
   const id = params.taskId; const role = member.role as Role; const mgr = isMgr(role);
-  const { data: t, error: tErr } = await sb.from('tasks').select('*, projects(name), task_assignees(user_id,profiles!user_id(display_name))').eq('id', id).maybeSingle();
-  if (tErr) throw new Error(`Gagal membaca tugas: ${tErr.message}`);   // error asli ditampilkan, bukan disamarkan jadi 404
+  const { data: t } = await sb.from('tasks').select('*, projects(name), task_assignees(user_id,profiles(display_name))').eq('id', id).maybeSingle();
   if (!t) notFound();   // RLS hides tasks the user may not see (AC-05)
   const [{ data: items }, { data: comments }, { data: subs }, { data: ds }, { data: memberRows }, { data: projectRows }] = await Promise.all([
     sb.from('task_checklist_items').select('*').eq('task_id', id).order('position'),
@@ -24,7 +22,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
     mgr ? sb.from('projects').select('id,name').order('name') : Promise.resolve({ data: [] as any[] }),
   ]);
   const archived = !!t.archived_at;
-  // PIC saat ini selalu ikut tampil (tercentang) walau sudah bukan role Member, agar tidak terlepas tanpa sengaja saat disimpan.
+  // Assignee saat ini selalu ikut tampil (tercentang) walau sudah bukan role Member, agar tidak terlepas tanpa sengaja saat disimpan.
   const assigneeOptions = new Map<string, string>();
   for (const a of arr<any>(t.task_assignees)) assigneeOptions.set(a.user_id, a.profiles?.display_name ?? a.user_id);
   for (const m of (memberRows ?? []) as any[]) if (!assigneeOptions.has(m.user_id)) assigneeOptions.set(m.user_id, m.profiles?.display_name ?? m.user_id);
@@ -51,7 +49,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
       <ErrorBanner msg={searchParams.error} />
       {archived && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-neutral-soft p-3 text-sm">
         <span>Tugas ini diarsipkan ({fmt(t.archived_at)}) dan bersifat baca-saja.</span>
-        {mgr && <form action={setArchived.bind(null, id, false)}><PendingButton className="btn">Kembalikan dari arsip</PendingButton></form>}</div>}
+        {mgr && <form action={setArchived.bind(null, id, false)}><button className="btn">Kembalikan dari arsip</button></form>}</div>}
       <div className="grid gap-4 md:grid-cols-[1fr_260px]">
         <div className="space-y-4">
           {t.description && <section className="card whitespace-pre-wrap text-sm">{t.description}</section>}
@@ -59,18 +57,18 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             {(items ?? []).map((i: any) => (
               <div key={i.id} className="flex flex-wrap items-center gap-x-3">
                 <form action={toggleItem.bind(null, id, i.id, !i.done)} className="min-w-0 flex-1">
-                  <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-[36px] w-full items-center gap-2 text-left text-sm disabled:opacity-60">
-                    <span aria-hidden>{i.done ? '☑' : '☐'}</span><span className={i.done ? 'text-muted line-through' : ''}>{i.title}</span></PendingButton></form>
+                  <button disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-[36px] w-full items-center gap-2 text-left text-sm disabled:opacity-60">
+                    <span aria-hidden>{i.done ? '☑' : '☐'}</span><span className={i.done ? 'text-muted line-through' : ''}>{i.title}</span></button></form>
                 {mgr && !archived && (
                   <details className="text-xs"><summary className="cursor-pointer text-muted">Edit</summary>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <form action={renameItem.bind(null, id, i.id)} className="flex gap-2"><label className="sr-only" htmlFor={`ci-${i.id}`}>Judul item</label>
-                        <input id={`ci-${i.id}`} name="title" defaultValue={i.title} required maxLength={300} className="input !min-h-[32px]" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>
-                      <form action={deleteItem.bind(null, id, i.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
+                        <input id={`ci-${i.id}`} name="title" defaultValue={i.title} required maxLength={300} className="input !min-h-[32px]" /><button className="btn !min-h-[32px]">Simpan</button></form>
+                      <form action={deleteItem.bind(null, id, i.id)}><button className="btn btn-danger !min-h-[32px]">Hapus</button></form></div></details>)}
               </div>))}
             {!items?.length && <p className="text-sm text-muted">Tidak ada checklist.</p>}
             {mgr && !archived && <form action={addItem.bind(null, id)} className="mt-2 flex gap-2"><label className="sr-only" htmlFor="new-item">Item checklist baru</label>
-              <input id="new-item" name="title" required maxLength={300} placeholder="Tambah item checklist" className="input" /><PendingButton className="btn">Tambah</PendingButton></form>}</section>
+              <input id="new-item" name="title" required maxLength={300} placeholder="Tambah item checklist" className="input" /><button className="btn">Tambah</button></form>}</section>
 
           {canSubmit && (
             <form action={submit.bind(null, id)} className="card space-y-3">
@@ -98,8 +96,8 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                   {mgr && !archived && pending?.id === s.id && t.status === 'in_review' && s.submitted_by !== user.id && (
                     <form action={review.bind(null, id, s.id)} className="space-y-2 border-t border-line pt-2">
                       <label className="label" htmlFor="feedback">Feedback (wajib untuk revisi)</label><textarea id="feedback" name="feedback" rows={2} className="input py-2" />
-                      <div className="flex gap-2"><PendingButton name="decision" value="approved" className="btn btn-primary">Setujui</PendingButton>
-                        <PendingButton name="decision" value="revision_requested" className="btn">Minta revisi</PendingButton></div></form>)}
+                      <div className="flex gap-2"><button name="decision" value="approved" className="btn btn-primary">Setujui</button>
+                        <button name="decision" value="revision_requested" className="btn">Minta revisi</button></div></form>)}
                 </article>))}</section>
 
           <section className="card"><h2 className="mb-2 text-sm font-semibold">Komentar</h2>
@@ -111,17 +109,17 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                   <details className="text-xs"><summary className="cursor-pointer text-muted">{mine ? 'Edit / hapus' : 'Hapus'}</summary>
                     <div className="mt-1 flex flex-wrap items-start gap-2">
                       {mine && <form action={editComment.bind(null, id, c.id)} className="flex gap-2"><label className="sr-only" htmlFor={`cm-${c.id}`}>Isi komentar</label>
-                        <textarea id={`cm-${c.id}`} name="body" defaultValue={c.body} required maxLength={5000} rows={2} className="input py-2" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>}
-                      <form action={deleteComment.bind(null, id, c.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
+                        <textarea id={`cm-${c.id}`} name="body" defaultValue={c.body} required maxLength={5000} rows={2} className="input py-2" /><button className="btn !min-h-[32px]">Simpan</button></form>}
+                      <form action={deleteComment.bind(null, id, c.id)}><button className="btn btn-danger !min-h-[32px]">Hapus</button></form></div></details>)}
               </div>; })}</div>
             <form action={addComment.bind(null, id)} className="flex gap-2"><label className="sr-only" htmlFor="body">Komentar</label>
-              <input id="body" name="body" required className="input" placeholder="Tulis komentar" /><PendingButton className="btn">Kirim</PendingButton></form></section>
+              <input id="body" name="body" required className="input" placeholder="Tulis komentar" /><button className="btn">Kirim</button></form></section>
         </div>
 
         <aside className="space-y-4">
           <section className="card space-y-2 text-sm">
             <p><span className="text-muted">Deadline</span><br /><span className={isOverdue(t) ? 'font-medium text-bad' : ''}>{isOverdue(t) && 'Terlambat · '}{fmt(t.due_at)}</span></p>
-            <p><span className="text-muted">PIC</span><br />{arr<any>(t.task_assignees).map((a) => a.profiles?.display_name).join(', ') || '—'}</p>
+            <p><span className="text-muted">Assignee</span><br />{arr<any>(t.task_assignees).map((a) => a.profiles?.display_name).join(', ') || '—'}</p>
           </section>
           {mgr && !archived && (
             <section className="card space-y-3 text-sm"><details><summary className="cursor-pointer font-semibold">Edit tugas</summary>
@@ -133,20 +131,20 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                 <div><label className="label" htmlFor="e-due">Deadline (WIB)</label><input id="e-due" name="due" type="datetime-local" defaultValue={isoToInput(t.due_at)} className="input" /></div>
                 <div><label className="label" htmlFor="e-project">Project</label><select id="e-project" name="project" defaultValue={t.project_id ?? ''} className="input"><option value="">Tanpa project</option>
                   {(projectRows ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-                <PendingButton className="btn btn-primary">Simpan perubahan</PendingButton></form></details></section>)}
+                <button className="btn btn-primary">Simpan perubahan</button></form></details></section>)}
           {mgr && !archived && !['completed', 'cancelled'].includes(t.status) && (
-            <section className="card text-sm"><details><summary className="cursor-pointer font-semibold">Ubah PIC</summary>
-              <form action={setAssignees.bind(null, id)} className="mt-3 space-y-2"><fieldset><legend className="label">PIC</legend>
+            <section className="card text-sm"><details><summary className="cursor-pointer font-semibold">Ubah assignee</summary>
+              <form action={setAssignees.bind(null, id)} className="mt-3 space-y-2"><fieldset><legend className="label">Assignee</legend>
                 {[...assigneeOptions].map(([uid, name]) => <label key={uid} className="flex items-center gap-2"><input type="checkbox" name="assignees" value={uid} defaultChecked={currentAssignees.has(uid)} />{name}</label>)}
                 {!assigneeOptions.size && <p className="text-muted">Belum ada Member aktif.</p>}</fieldset>
-                <PendingButton className="btn btn-primary">Simpan PIC</PendingButton></form></details></section>)}
+                <button className="btn btn-primary">Simpan assignee</button></form></details></section>)}
           {!archived && !['in_review', 'completed'].includes(t.status) && (isAssignee || mgr) && (
             <section className="card"><h2 className="mb-2 text-sm font-semibold">Ubah status</h2>
               <div className="flex flex-wrap gap-2">{moves.map(({ to, why }) => (
-                <form key={to} action={setStatus.bind(null, id, to)}><PendingButton className="btn" disabled={!!why} title={why ?? ''}>{to === 'cancelled' ? 'Batalkan' : to === 'todo' ? 'To do' : 'Mulai kerjakan'}</PendingButton></form>))}</div>
+                <form key={to} action={setStatus.bind(null, id, to)}><button className="btn" disabled={!!why} title={why ?? ''}>{to === 'cancelled' ? 'Batalkan' : to === 'todo' ? 'To do' : 'Mulai kerjakan'}</button></form>))}</div>
               {reasons.length > 0 && <p className="mt-2 text-xs text-muted">Beberapa aksi tidak tersedia: arahkan kursor / fokus pada tombol untuk alasannya.</p>}</section>)}
-          {mgr && !archived && t.status === 'completed' && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn w-full">Buka kembali tugas</PendingButton></form>}
-          {mgr && !archived && <form action={setArchived.bind(null, id, true)}><PendingButton className="btn w-full">Arsipkan tugas</PendingButton></form>}
+          {mgr && !archived && t.status === 'completed' && <form action={setStatus.bind(null, id, 'in_progress')}><button className="btn w-full">Buka kembali tugas</button></form>}
+          {mgr && !archived && <form action={setArchived.bind(null, id, true)}><button className="btn w-full">Arsipkan tugas</button></form>}
         </aside>
       </div>
     </>

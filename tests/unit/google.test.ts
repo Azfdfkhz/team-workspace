@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { randomBytes } from 'crypto';
 import { encryptSecret, decryptSecret, getEncryptionKey } from '../../src/lib/google/crypto';
-import { buildAuthUrl, DRIVE_SCOPE, exchangeCode, findOrCreateRootFolder, getAccountEmail, missingConfig } from '../../src/lib/google/oauth';
+import { buildAuthUrl, GOOGLE_SCOPES, missingScopes, exchangeCode, findOrCreateRootFolder, getAccountEmail, missingConfig } from '../../src/lib/google/oauth';
 
 const key = randomBytes(32);
 const cfg = { clientId: 'cid', clientSecret: 'secret', redirectUri: 'http://localhost:3000/api/google/callback' };
@@ -30,12 +30,17 @@ describe('konfigurasi dan URL otorisasi', () => {
   it('melaporkan hanya nama variabel yang kosong', () =>
     expect(missingConfig({ GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: ' ', INTEGRATION_TOKEN_ENCRYPTION_KEY: 'k' }))
       .toEqual(['GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI']));
-  it('URL otorisasi: offline, consent, state, dan hanya scope drive.file', () => {
+  it('izin yang tidak dicentang pengguna terdeteksi', () => {
+    expect(missingScopes(GOOGLE_SCOPES.join(' '))).toEqual([]);
+    expect(missingScopes(GOOGLE_SCOPES[0])).toEqual(GOOGLE_SCOPES.slice(1));
+    expect(missingScopes(undefined)).toEqual(GOOGLE_SCOPES);
+  });
+  it('URL otorisasi: offline, consent, state, dan semua scope yang dibutuhkan', () => {
     const p = new URL(buildAuthUrl(cfg, 'STATE123')).searchParams;
     expect(p.get('access_type')).toBe('offline');
     expect(p.get('prompt')).toBe('consent');
     expect(p.get('state')).toBe('STATE123');
-    expect(p.get('scope')).toBe(DRIVE_SCOPE);
+    expect(p.get('scope')).toBe(GOOGLE_SCOPES.join(' '));
     expect(p.get('redirect_uri')).toBe(cfg.redirectUri);
     expect(p.get('response_type')).toBe('code');
   });

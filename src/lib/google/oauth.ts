@@ -1,6 +1,21 @@
 // Util Google OAuth + Drive (REST via fetch, tanpa dependency tambahan).
-// Hanya memakai scope drive.file: aplikasi hanya bisa menyentuh file/folder yang ia buat sendiri.
+// Izin yang diminta:
+//  - drive.file          : upload hasil kerja tugas ke folder yang dibuat aplikasi
+//  - drive.readonly      : melihat daftar & info Google Docs/Sheets yang dibagikan ke akun yang terhubung
+//  - documents.readonly  : membaca isi Google Docs (halaman Dokumen)
+//  - spreadsheets        : membaca Google Sheets dan menulis sel PIC / Deadline / Status (mode Input & Output)
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+export const GOOGLE_SCOPES = [
+  DRIVE_SCOPE,
+  'https://www.googleapis.com/auth/drive.readonly',
+  'https://www.googleapis.com/auth/documents.readonly',
+  'https://www.googleapis.com/auth/spreadsheets',
+];
+/** Izin wajib yang TIDAK diberikan pengguna di layar persetujuan Google (Google membolehkan mencentang sebagian). */
+export const missingScopes = (granted: string | undefined | null): string[] => {
+  const have = new Set((granted ?? '').split(/\s+/).filter(Boolean));
+  return GOOGLE_SCOPES.filter((x) => !have.has(x));
+};
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
@@ -25,7 +40,7 @@ export const rootFolderName = (env: Env = process.env) => env.GOOGLE_DRIVE_ROOT_
 export function buildAuthUrl(cfg: GoogleConfig, state: string): string {
   const u = new URL(AUTH_URL);
   u.search = new URLSearchParams({
-    client_id: cfg.clientId, redirect_uri: cfg.redirectUri, response_type: 'code', scope: DRIVE_SCOPE,
+    client_id: cfg.clientId, redirect_uri: cfg.redirectUri, response_type: 'code', scope: GOOGLE_SCOPES.join(' '),
     access_type: 'offline',   // minta refresh token
     prompt: 'consent',        // paksa Google mengirim refresh token walau sebelumnya pernah setuju
     state,
@@ -42,7 +57,7 @@ export async function googleError(res: Response): Promise<Error> {
   return new Error(`Google menolak permintaan: ${detail}`);
 }
 
-async function tokenRequest(body: Record<string, string>): Promise<{ access_token: string; refresh_token?: string }> {
+async function tokenRequest(body: Record<string, string>): Promise<{ access_token: string; refresh_token?: string; scope?: string }> {
   const res = await fetch(TOKEN_URL, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(body).toString(), cache: 'no-store',
@@ -55,7 +70,7 @@ export async function exchangeCode(cfg: GoogleConfig, code: string) {
   const t = await tokenRequest({
     code, client_id: cfg.clientId, client_secret: cfg.clientSecret, redirect_uri: cfg.redirectUri, grant_type: 'authorization_code',
   });
-  return { accessToken: t.access_token, refreshToken: t.refresh_token };
+  return { accessToken: t.access_token, refreshToken: t.refresh_token, scope: t.scope };
 }
 
 /** Dipakai tahap upload: tukar refresh token (hasil dekripsi) menjadi access token jangka pendek. */

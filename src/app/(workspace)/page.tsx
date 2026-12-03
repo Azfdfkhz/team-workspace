@@ -23,7 +23,7 @@ type SP = { error?: string; f?: string; m?: string };
 export default async function Dashboard({ searchParams }: { searchParams: SP }) {
   const { sb, user, member } = await requireMember();
   const mgr = isMgr(member.role); const { name } = await getProfile();
-  const { data } = await sb.from('tasks').select('id,title,status,priority,due_at,project_id,projects(name),task_assignees(user_id,profiles!user_id(display_name))')
+  const { data } = await sb.from('tasks').select('id,title,status,priority,due_at,project_id,projects(name),task_assignees(user_id,profiles(display_name))')
     .is('archived_at', null).order('due_at', { ascending: true, nullsFirst: false }).limit(500);
   const all: any[] = data ?? [];
   const isMine = (t: any) => arr<any>(t.task_assignees).some((a) => a.user_id === user.id);

@@ -16,11 +16,3 @@ export async function markAllRead() {
   await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('recipient_id', user!.id).is('read_at', null);
   revalidatePath('/notifications');
 }
-
-/** Tombol "Mulai" di daftar tugas: ubah status ke Dikerjakan lewat RPC (hak akses dicek di database). */
-export async function mulaiTugas(id: string, kembali: string) {
-  const balik = kembali === '/tasks' ? '/tasks' : '/my-tasks';   // hanya dua halaman ini yang boleh jadi tujuan
-  const { error } = await createClient().rpc('change_task_status', { p_task: id, p_to: 'in_progress' });
-  if (error) redirect(`${balik}?error=${encodeURIComponent(error.message)}`);
-  revalidatePath('/my-tasks'); revalidatePath('/tasks'); revalidatePath('/');
-}

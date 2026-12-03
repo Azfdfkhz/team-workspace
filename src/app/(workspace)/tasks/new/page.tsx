@@ -4,7 +4,6 @@ import { requireMember, isMgr } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { PageHeader, PRIORITY, ErrorBanner } from '@/components/ui';
 import { inputToIso } from '@/lib/datetime';
-import PendingButton from '@/components/PendingButton';
 const schema = z.object({
   title: z.string().trim().min(1, 'Judul wajib diisi').max(200),
   description: z.string().max(10000).optional(),
@@ -44,12 +43,12 @@ export default async function NewTask({ searchParams }: { searchParams: { error?
           <div><label className="label" htmlFor="project">Project</label><select id="project" name="project" className="input"><option value="">Tanpa project</option>
             {(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
         </div>
-        <fieldset><legend className="label">PIC (pilih satu atau lebih)</legend>
+        <fieldset><legend className="label">Assignee (pilih satu atau lebih)</legend>
           <div className="grid gap-1 md:grid-cols-2">{(members ?? []).map((m: any) => (
             <label key={m.user_id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="assignees" value={m.user_id} />{m.profiles?.display_name} <span className="text-muted">{m.profiles?.email}</span></label>))}
             {!members?.length && <p className="text-sm text-muted">Belum ada Member. Undang dari halaman Team.</p>}</div></fieldset>
         <div><label className="label" htmlFor="checklist">Checklist (satu item per baris)</label><textarea id="checklist" name="checklist" rows={3} className="input py-2" /></div>
-        <PendingButton className="btn btn-primary" pendingText="Menyimpan…">Simpan tugas</PendingButton>
+        <button className="btn btn-primary">Simpan tugas</button>
       </form>
     </>
   );

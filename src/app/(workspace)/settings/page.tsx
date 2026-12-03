@@ -63,7 +63,8 @@ export default async function Settings({ searchParams }: { searchParams: { error
           <>
             <p className="text-sm"><span className="font-medium text-ok">● Terhubung</span> sebagai <b>{drive.account_email}</b>
               <span className="text-muted"> · sejak {fmt(drive.connected_at)}</span></p>
-            <p className="text-sm text-muted">File hasil kerja tim disimpan di folder Drive akun ini.</p>
+            <p className="text-sm text-muted">File hasil kerja tim disimpan di folder Drive akun ini. Dokumen Google Docs/Sheets yang dibagikan ke akun ini bisa ditampilkan di halaman Dokumen.</p>
+            <p className="text-sm text-muted">Setelah pembaruan halaman Dokumen, izin baru dibutuhkan (Docs &amp; Sheets). Bila dokumen gagal tampil karena izin, tekan &quot;Ganti akun Google&quot; lalu centang semua izin.</p>
             <div className="flex flex-wrap gap-2">
               <a className="btn" href="/api/google/connect">Ganti akun Google</a>
               <form action={disconnectDrive}><button className="btn btn-danger">Putuskan koneksi</button></form>
@@ -72,7 +73,7 @@ export default async function Settings({ searchParams }: { searchParams: { error
         ) : (
           <>
             <p className="text-sm text-muted">Belum terhubung. Hubungkan satu akun Google agar semua file hasil kerja tim disimpan di Drive.
-              Folder &quot;Team Workspace&quot; dibuat otomatis, dan aplikasi hanya bisa menyentuh file yang ia buat sendiri.</p>
+              Folder &quot;Team Workspace&quot; dibuat otomatis. Aplikasi membaca Google Docs/Sheets yang dibagikan ke akun ini dan hanya menulis ke sel PIC, Deadline, dan Status pada Sheets bermode Input &amp; Output.</p>
             {missing.length > 0 && <p className="text-sm text-bad">Belum bisa dihubungkan. Isi dulu di .env.local: {missing.join(', ')}</p>}
             {missing.length === 0 && <a className="btn btn-primary" href="/api/google/connect">Hubungkan Google Drive</a>}
           </>

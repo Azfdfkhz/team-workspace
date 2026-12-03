@@ -47,7 +47,7 @@ export const StatusBadge = ({ s }: { s: string }) => {
   const st = STATUS[s];
   return (
     <span className={`badge ${st?.cls ?? 'bg-neutral-soft text-muted'}`}>
-      <span className={`inline-block h-1 w-1 rounded-full ${st?.dot ?? 'bg-muted'}`} />
+      <span className={`inline-block h-1.5 w-1.5 rounded-full ${st?.dot ?? 'bg-muted'}`} />
       {st?.label ?? s}
     </span>
   );
