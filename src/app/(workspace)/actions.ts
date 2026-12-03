@@ -28,3 +28,10 @@ export async function mulaiTugas(id: string, kembali: string) {
   const w = warningOf(await syncTaskToSheet(sb, id, ['status']));   // tugas yang ditautkan ke Spreadsheet: status ikut diperbarui
   if (w) redirect(`${balik}?error=${encodeURIComponent(`Status tersimpan, tetapi Spreadsheet belum diperbarui: ${w}`)}`);
 }
+
+
+/** Menandai tutorial sudah dilihat. Disimpan di data akun pengguna (tanpa tabel baru), jadi ikut ke perangkat lain. */
+export async function tandaiTutorialSelesai() {
+  const { error } = await createClient().auth.updateUser({ data: { tutorial_selesai: true } });
+  return { ok: !error };
+}
