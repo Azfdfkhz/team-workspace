@@ -64,7 +64,7 @@ export default async function NewTask({ searchParams: q }: { searchParams: { err
   const { sb, member } = await requireMember();
   if (!isMgr(member.role)) redirect('/my-tasks');
   const [{ data: members }, { data: projects }, { data: sheets }, { data: drive }] = await Promise.all([
-    sb.from('workspace_members').select('user_id,profiles(display_name,email)').eq('role', 'member').eq('status', 'active'),
+    sb.from('workspace_members').select('user_id,role,profiles(display_name,email)').eq('status', 'active'),
     sb.from('projects').select('id,name').order('name'),
     sb.from('documents').select('id,title,doc_type').eq('kind', 'sheet').order('updated_at', { ascending: false }).limit(100),
     sb.rpc('drive_status')]);
@@ -119,9 +119,9 @@ export default async function NewTask({ searchParams: q }: { searchParams: { err
                   <label key={m.user_id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-2 transition hover:bg-sunken has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
                     <input type="checkbox" name="assignees" value={m.user_id} className="h-4 w-4 accent-[rgb(var(--primary-deep))]" />
                     <Avatar name={pr?.display_name} size="sm" />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-ink">{pr?.display_name}</span><span className="block truncate text-xs text-muted">{pr?.email}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-ink">{pr?.display_name}</span><span className="block truncate text-xs text-muted">{pr?.email}{m.role === 'leader' ? ' · Leader' : m.role === 'management' ? ' · Management' : ''}</span></span>
                   </label>); })}
-                {!members?.length && <p className="rounded-xl bg-sunken p-4 text-center text-sm text-muted">Belum ada Member. Undang dari halaman Team.</p>}
+                {!members?.length && <p className="rounded-xl bg-sunken p-4 text-center text-sm text-muted">Belum ada anggota aktif. Undang dari halaman Team.</p>}
               </div></fieldset>
           </section>
 

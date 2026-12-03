@@ -5,7 +5,7 @@ import { requireMember, isMgr } from '@/lib/auth/session';
 import { StatusBadge, ErrorBanner, NoticeBanner, Preview, PRIORITY, fmt, arr, isOverdue } from '@/components/ui';
 import { whyTransitionBlocked, type TaskStatus, type Role } from '@/lib/permissions/task-status';
 import { FileUploader, SubmitButton } from '@/components/UploadBox';
-import { setStatus, toggleItem, addComment, submit, review, updateTask, setAssignees, setArchived, deleteTask, addItem, renameItem, deleteItem, editComment, deleteComment, resyncSheet } from './actions';
+import { setStatus, toggleItem, addComment, submit, review, updateTask, setAssignees, setArchived, deleteTask, addItem, renameItem, deleteItem, editComment, deleteComment, resyncSheet, reviseOwn } from './actions';
 import { googleUrl } from '@/lib/documents/link';
 import { isoToInput } from '@/lib/datetime';
 import DriveFolderLink from '@/components/DriveFolderLink';
@@ -63,7 +63,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
     sb.from('task_submissions').select('*, profiles:submitted_by(display_name), task_reviews(*, profiles:reviewer_id(display_name)), submission_attachments(attachment_versions(*))')
       .eq('task_id', id).order('submission_number', { ascending: false }),
     sb.rpc('drive_status'),   // apakah Google Drive sudah terhubung?
-    mgr ? sb.from('workspace_members').select('user_id,profiles(display_name,email)').eq('role', 'member').eq('status', 'active') : Promise.resolve({ data: [] as any[] }),
+    mgr ? sb.from('workspace_members').select('user_id,profiles(display_name,email)').eq('status', 'active') : Promise.resolve({ data: [] as any[] }),
     mgr ? sb.from('projects').select('id,name').order('name') : Promise.resolve({ data: [] as any[] }),
     sb.from('activity_logs').select('id,event_type,metadata,created_at,profiles:actor_id(display_name)').eq('resource_type', 'task').eq('resource_id', id).order('created_at', { ascending: false }).limit(8),
     sb.from('task_sheet_links').select('tab_title,row_number,last_error,documents(title,provider_file_id)').eq('task_id', id).maybeSingle(),
@@ -88,6 +88,8 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
   const latest = cards[0];                                   // submission terbaru (daftar diurutkan menurun)
   const nextNo = ((subs ?? [])[0]?.submission_number ?? 0) + 1;
   const pendingCard = cards.find((c: any) => c.s.id === pending?.id);
+  const isLeader = role === 'leader';   // Leader: hasil langsung disetujui (tanpa review), tetap bisa dibuka lagi untuk revisi
+  const bisaReviseOwn = isLeader && !archived && t.status === 'completed' && (subs ?? [])[0]?.submitted_by === user.id;
   const canReview = mgr && !archived && t.status === 'in_review' && !!pending && pending.submitted_by !== user.id;
   const revisi = t.status === 'revision' && latest?.rv?.decision === 'revision_requested' ? latest.rv : null;
 
@@ -111,8 +113,8 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
     switch (t.status) {
       case 'in_progress': return isAssignee ? ['Kamu sedang mengerjakan tugas ini.', 'Sudah selesai? Kirim hasilnya untuk di-review.'] : ['Tugas sedang dikerjakan.', picNames ? `PIC: ${picNames}.` : 'Belum ada PIC.'];
       case 'in_review': return ['Menunggu keputusan review.', pending ? `${subName ?? 'PIC'} mengirim submission #${pending.submission_number} ${ago(pending.submitted_at).toLowerCase()}.` : ''];
-      case 'revision': return [`${reviewerName ?? 'Reviewer'} meminta revisi.`, canSubmit ? 'Perbaiki sesuai catatan di kanan, lalu kirim ulang.' : 'Menunggu PIC mengirim ulang.'];
-      case 'completed': return ['Tugas selesai.', reviewerName ? `Disetujui oleh ${reviewerName}.` : ''];
+      case 'revision': return [latest?.rv?.decision === 'approved' ? 'Hasil dibuka kembali untuk revisi.' : `${reviewerName ?? 'Reviewer'} meminta revisi.`, canSubmit ? (isLeader ? 'Perbaiki, lalu kirim ulang.' : 'Perbaiki sesuai catatan di kanan, lalu kirim ulang.') : 'Menunggu PIC mengirim ulang.'];
+      case 'completed': return ['Tugas selesai.', latest?.rv && latest.s.submitted_by === latest.rv.reviewer_id ? 'Dikirim Leader, tanpa review.' : reviewerName ? `Disetujui oleh ${reviewerName}.` : ''];
       case 'cancelled': return ['Tugas dibatalkan.', ''];
       default: return ['Tugas belum dimulai.', isAssignee ? 'Tekan “Mulai kerjakan” saat kamu mulai.' : 'Menunggu PIC memulai.'];
     }
@@ -144,7 +146,8 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {bisaMulai && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn btn-primary">Mulai kerjakan</PendingButton></form>}
-            {canSubmit && <a href="#kirim-hasil" className="btn btn-primary">{t.status === 'revision' ? 'Kirim ulang' : 'Kirim untuk review'}</a>}
+            {canSubmit && <a href="#kirim-hasil" className="btn btn-primary">{t.status === 'revision' ? 'Kirim ulang' : isLeader ? 'Kirim hasil' : 'Kirim untuk review'}</a>}
+            {bisaReviseOwn && <form action={reviseOwn.bind(null, id)}><PendingButton className="btn" pendingText="Membuka…">Revisi</PendingButton></form>}
             {canReview && <>
               <a href="#feedback" className="btn">Minta revisi</a>
               <form action={review.bind(null, id, pending!.id)}><input type="hidden" name="decision" value="approved" /><PendingButton className="btn btn-primary">Setujui</PendingButton></form>
@@ -198,7 +201,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             <form action={setAssignees.bind(null, id)} className="space-y-2"><fieldset><legend className="label">Pilih PIC</legend>
               <div className="max-h-56 space-y-1 overflow-y-auto">
                 {[...assigneeOptions].map(([uid, name]) => <label key={uid} className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 text-sm"><input type="checkbox" name="assignees" value={uid} defaultChecked={currentAssignees.has(uid)} className="h-4 w-4 accent-[rgb(var(--primary-deep))]" /><Avatar name={name} size="sm" />{name}</label>)}</div>
-              {!assigneeOptions.size && <p className="text-sm text-muted">Belum ada Member aktif.</p>}</fieldset>
+              {!assigneeOptions.size && <p className="text-sm text-muted">Belum ada anggota aktif.</p>}</fieldset>
               <PendingButton className="btn btn-primary btn-sm w-full">Simpan PIC</PendingButton></form>) : undefined}>
             {pics.length
               ? <><Avatar name={pics[0].name} size="sm" className="!h-5 !w-5 !text-[9px]" /><b className="max-w-[9rem] truncate font-semibold text-ink">{pics[0].name}</b>{pics.length > 1 && <span className="text-muted">+{pics.length - 1}</span>}</>
@@ -322,7 +325,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             <form id="kirim-hasil" action={submit.bind(null, id)} className="card scroll-mt-4 space-y-4">
               <div>
                 <h2 className={H2}>{t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil kerja'}</h2>
-                <p className="mt-1 text-xs leading-5 text-muted">{t.status === 'revision' ? `Submission baru akan menjadi #${nextNo}.` : 'Setelah dikirim, tugas masuk antrean review.'}</p>
+                <p className="mt-1 text-xs leading-5 text-muted">{t.status === 'revision' ? `Submission baru akan menjadi #${nextNo}.` : isLeader ? 'Sebagai Leader, hasil langsung disetujui tanpa review. Kamu tetap bisa membukanya lagi lewat tombol Revisi.' : 'Setelah dikirim, tugas masuk antrean review.'}</p>
               </div>
               {driveReady
                 ? <FileUploader taskId={id} />
@@ -333,7 +336,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
               <input id="link" name="link" type="url" placeholder="Tempel link desain (opsional)" className="input !bg-sunken" />
               <label className="sr-only" htmlFor="message">Catatan untuk reviewer</label>
               <textarea id="message" name="message" rows={4} placeholder="Catatan untuk reviewer (opsional)" className="input !bg-sunken" />
-              <SubmitButton label={t.status === 'revision' ? 'Kirim ulang untuk review' : 'Kirim untuk review'} className="btn btn-primary w-full" />
+              <SubmitButton label={isLeader ? (t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil') : t.status === 'revision' ? 'Kirim ulang untuk review' : 'Kirim untuk review'} className="btn btn-primary w-full" />
               {driveReady && <DriveFolderLink taskId={id} label={`${namaProject} › ${t.title}`} />}
             </form>)}
 

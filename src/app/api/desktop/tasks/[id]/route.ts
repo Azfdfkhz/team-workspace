@@ -16,7 +16,7 @@ export const GET = route(async (req, { params }: { params: { id: string } }) => 
     c.sb.from('task_checklist_items').select('id,title,done').eq('task_id', id).order('position'),
     c.sb.from('task_comments').select('id,body,created_at,profiles:author_id(display_name)').eq('task_id', id).order('created_at', { ascending: false }).limit(20),
     c.sb.from('task_attachments').select('source_type,attachment_versions(*)').eq('task_id', id).eq('is_reference', true).limit(20),
-    c.sb.from('task_submissions').select('id,submission_number,message,submitted_at,profiles:submitted_by(display_name),task_reviews(decision,feedback,reviewed_at,profiles:reviewer_id(display_name)),submission_attachments(attachment_versions(*))')
+    c.sb.from('task_submissions').select('id,submission_number,message,submitted_at,submitted_by,profiles:submitted_by(display_name),task_reviews(decision,feedback,reviewed_at,profiles:reviewer_id(display_name)),submission_attachments(attachment_versions(*))')
       .eq('task_id', id).order('submission_number', { ascending: false }).limit(1),
   ]);
   const isAssignee = (t.task_assignees ?? []).some((a: any) => a.user_id === c.user.id);
@@ -37,6 +37,7 @@ export const GET = route(async (req, { params }: { params: { id: string } }) => 
     latest_review: review ? { decision: review.decision, feedback: review.feedback ?? null, reviewed_at: review.reviewed_at, reviewer_name: one(review.profiles)?.display_name ?? '' } : null,
     allowed_status: allowed,
     can_submit: (isAssignee || mgr) && ['in_progress', 'revision'].includes(status),
+    can_revise_own: c.role === 'leader' && status === 'completed' && !!s && s.submitted_by === c.user.id,
     can_review: mgr && status === 'in_review' && !!s && !review && s.submitted_by !== c.user.id,
   });
 });

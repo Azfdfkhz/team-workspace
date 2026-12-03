@@ -109,7 +109,7 @@ function TambahTugas({ f, v, d, pilih }: { f: FormKalender; v: Tampilan; d: stri
             {f.anggota.map((m) => (
               <label key={m.id} className="cursor-pointer"><input type="checkbox" name="assignees" value={m.id} className="peer sr-only" />
                 <span className="inline-flex h-8 items-center rounded-full bg-surface px-3.5 text-xs font-medium text-ink/80 ring-1 ring-line transition peer-checked:bg-primary-soft peer-checked:text-primary-dark peer-checked:ring-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary">{m.nama}</span></label>))}
-            {!f.anggota.length && <p className="text-xs text-muted">Belum ada Member. Undang dari halaman Team.</p>}
+            {!f.anggota.length && <p className="text-xs text-muted">Belum ada anggota aktif. Undang dari halaman Team.</p>}
           </div></fieldset>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <Link href={`/tasks/new?dari=calendar&v=${v}&tgl=${pilih}`} className="text-xs text-muted underline hover:text-ink">Form lengkap (deskripsi, checklist)</Link>

@@ -147,6 +147,12 @@ export async function submit(id: string, fd: FormData) {
 
 
 
+/** Leader membuka revisi untuk hasil yang ia kirim sendiri (completed -> revision). Dicek di database. */
+export async function reviseOwn(id: string) {
+  const { sb } = await requireMember();
+  await doneSync(sb, id, (await sb.rpc('request_own_revision', { p_task: id, p_note: null })).error, ['status']);
+}
+
 /** Tombol "Sinkronkan ulang" di halaman tugas (Leader/Management): tulis ulang baris Spreadsheet dari data aplikasi. */
 export async function resyncSheet(id: string) {
   const { sb, member } = await requireMember();

@@ -23,3 +23,10 @@ Tugas otomatis menjadi satu baris di sheet itu.
 Baru: `supabase/migrations/0008_task_sheet_sync.sql`, `src/lib/documents/task-sheet.ts` (logika murni), `src/lib/documents/task-sync.ts`,
 `src/app/(workspace)/tasks/sheet-actions.ts`, `src/components/task/SheetSyncCard.tsx`, `tests/unit/task-sheet.test.ts`.
 Diubah: `tasks/new/page.tsx`, `tasks/[taskId]/{actions,page}.ts(x)`, `(workspace)/actions.ts`, `lib/google/api.ts`, `components/ui.tsx`, 3 route desktop.
+
+# Leader sebagai PIC, tanpa review, tetap bisa revisi (migration 0009)
+- **PIC**: daftar PIC (form Buat tugas, halaman tugas, Kalender, API desktop `/meta`) kini memuat semua anggota aktif: Member, Management, dan Leader.
+- **Tanpa review untuk Leader**: bila yang mengirim hasil berperan Leader, submission langsung disetujui dan tugas `completed` (tercatat di riwayat sebagai disetujui otomatis). Member/Management tetap lewat review.
+- **Revisi**: Leader punya tombol **Revisi** pada tugas selesai yang ia kirim sendiri -> status `revision` -> kirim ulang -> langsung selesai lagi. API desktop: `POST /api/desktop/tasks/{id}/revise` + field `can_revise_own`.
+- Sinkron Spreadsheet ikut: status "Selesai" / "Revisi" dan link file terbaru.
+- Jalankan `supabase/migrations/0009_leader_self_review.sql`.

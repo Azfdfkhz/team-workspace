@@ -57,7 +57,7 @@ export default async function Calendar({ searchParams }: { searchParams: { v?: s
     aktifSaja(sb.from('tasks').select(KOLOM)).not('due_at', 'is', null).lt('due_at', awalWibIso(tambahHari(hariIni, 4))).order('due_at').limit(60),
     // Panel tanggal yang diklik: SEMUA tugas (apa pun statusnya) yang deadline-nya di tanggal itu.
     sb.from('tasks').select(KOLOM).is('archived_at', null).gte('due_at', awalWibIso(pilih)).lt('due_at', awalWibIso(tambahHari(pilih, 1))).order('due_at').limit(100),
-    mgr ? sb.from('workspace_members').select('user_id,profiles(display_name)').eq('role', 'member').eq('status', 'active') : Promise.resolve({ data: [] as any[] }),
+    mgr ? sb.from('workspace_members').select('user_id,profiles(display_name)').eq('status', 'active') : Promise.resolve({ data: [] as any[] }),
     mgr ? sb.from('projects').select('id,name').order('name') : Promise.resolve({ data: [] as any[] }),
   ]);
   if (error) throw new Error(`Gagal membaca kalender: ${error.message}`);
