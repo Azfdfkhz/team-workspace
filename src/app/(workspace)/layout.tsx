@@ -3,6 +3,7 @@ import { signOut } from './actions';
 import TopBar from '@/components/TopBar';
 import Icon from '@/components/Icon';
 import { colorFor, initials as ini } from '@/lib/activity';
+import { MEMBER_LIHAT_SEMUA_TUGAS } from '@/lib/fitur';
 import Nav from '@/components/Nav';
 import SetupForm from '@/components/SetupForm';
 
@@ -26,12 +27,14 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   const ROLE: Record<string, string> = { leader: 'Leader', management: 'Management', member: 'Member' };
   const open = (t: any) => t && !t.archived_at && !['completed', 'cancelled'].includes(t.status);
   // Semua pertanyaan ke Supabase berjalan bersamaan.
-  const [{ name }, unreadQ, myQ, memQ, projQ] = await Promise.all([
+  const [{ name }, unreadQ, myQ, memQ, projQ, reviewQ] = await Promise.all([
     getProfile(),
     sb.from('notifications').select('id', { count: 'exact', head: true }).eq('recipient_id', user.id).is('read_at', null),
     sb.from('task_assignees').select('tasks!inner(id)', { count: 'exact', head: true }).eq('user_id', user.id).is('tasks.archived_at', null).not('tasks.status', 'in', '(completed,cancelled)'),
     sb.from('workspace_members').select('user_id', { count: 'exact', head: true }).eq('status', 'active'),
     sb.from('projects').select('id,name,tasks(status,archived_at)').eq('status', 'active').order('name').limit(8),
+        // Lencana "Semua Tugas" = jumlah tugas yang menunggu review. Untuk Member, database (RLS) otomatis membatasinya ke tugas miliknya.
+    sb.from('tasks').select('id', { count: 'exact', head: true }).eq('status', 'in_review').is('archived_at', null),
   ]);
   const projects = ((projQ.data ?? []) as any[]).map((p) => ({
     id: p.id as string, name: p.name as string, color: colorFor(p.id), count: ((p.tasks ?? []) as any[]).filter(open).length,
@@ -39,14 +42,15 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   }));
   const wsName = (member.workspaces?.name as string | undefined) ?? 'Workspace';
   const signOutBtn = (
-    <form action={signOut}><button aria-label="Keluar" title="Keluar" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted hover:bg-sunken hover:text-ink"><Icon name="logout" className="h-5 w-5" /></button></form>
+    <form action={signOut}><button className="flex h-10 w-full items-center gap-2 rounded-xl px-3 text-sm font-medium text-ink hover:bg-sunken"><Icon name="logout" className="h-4 w-4" />Keluar</button></form>
   );
   return (
     <div className="min-h-screen">
-      <Nav workspace={wsName} roleLabel={ROLE[member.role as string] ?? 'Member'} memberCount={memQ.count ?? 0} myCount={myQ.count ?? 0} mgr={mgr}
-        projects={projects} userName={name} initials={ini(name)} wsInitials={ini(wsName)} signOut={signOutBtn} />
-      <main className="mx-auto min-h-screen max-w-[1500px] px-4 pb-28 pt-4 sm:px-6 md:ml-[304px] md:px-6 md:pb-12 md:pt-4">
-        <TopBar unread={unreadQ.count ?? 0} initials={ini(name)} />
+      <Nav workspace={wsName} roleLabel={ROLE[member.role as string] ?? 'Member'} memberCount={memQ.count ?? 0} myCount={myQ.count ?? 0}
+        reviewCount={reviewQ.count ?? 0} showAllTasks={mgr || MEMBER_LIHAT_SEMUA_TUGAS} mgr={mgr}
+        projects={projects} userName={name} wsInitials={ini(wsName)} signOut={signOutBtn} />
+      <main className="min-h-screen px-4 pb-28 pt-4 md:ml-[304px] md:px-0 md:pb-5 md:pr-5 md:pt-5">
+        <TopBar unread={unreadQ.count ?? 0} initials={ini(name)} canCreate={mgr} />
         {children}
       </main>
     </div>
