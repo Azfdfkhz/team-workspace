@@ -18,25 +18,87 @@ const PAT: [TaskField | 'no', RegExp][] = [
   ['status', /^status\b/],
   ['pic', /^(pic|penanggung jawab|assignee)\b/],
   ['deadline', /^(deadline|tenggat|due date|batas waktu)\b/],
-  ['desc', /^(deskripsi|description|keterangan|detail|brief)\b/],
+  ['desc', /^(deskripsi|description|desc|keterangan|detail|brief)\b/],
   ['link', /^(link|url|tautan)\b/],
-  ['name', /^(nama|name|judul|title|tugas|task|item)\b/],
+  ['name', /^(nama|name|judul|title|tugas|task|item|to ?-?do( list)?)\b/],
 ];
 
-/** Cari baris judul kolom: harus ada kolom Nama + minimal satu kolom lain yang dikenal. */
-export function detectTaskColumns(grid: Grid): TaskCols | null {
-  const sc = grid.startCol;
-  for (let r = 0; r < Math.min(grid.rows.length, 60); r++) {
-    const f: Record<string, number | null> = { no: null, name: null, desc: null, pic: null, deadline: null, status: null, link: null };
-    grid.rows[r].forEach((c, i) => {
-      const t = norm(c.v); if (!t) return;
-      for (const [k, re] of PAT) if (re.test(t)) { if (f[k] === null) f[k] = sc + i; break; }
-    });
-    const others = (['desc', 'pic', 'deadline', 'status', 'link'] as const).filter((k) => f[k] !== null).length;
-    if (f.name !== null && others >= 1) return { headerRow: grid.startRow + r + 1, ...f } as TaskCols;
-  }
-  return null;
+/** Cocokkan satu baris dengan judul kolom tugas: harus ada kolom Nama + minimal satu kolom lain yang dikenal. */
+function matchHeader(row: Grid['rows'][number], sc: number): Record<string, number | null> | null {
+  const f: Record<string, number | null> = { no: null, name: null, desc: null, pic: null, deadline: null, status: null, link: null };
+  row.forEach((c, i) => {
+    const t = norm(c.v); if (!t) return;
+    for (const [k, re] of PAT) if (re.test(t)) { if (f[k] === null) f[k] = sc + i; break; }
+  });
+  const others = (['desc', 'pic', 'deadline', 'status', 'link'] as const).filter((k) => f[k] !== null).length;
+  return f.name !== null && others >= 1 ? f : null;
 }
+
+const rowBlank = (grid: Grid, r: number) => !(grid.rows[r] ?? []).some((c) => c.v.trim() !== '');
+
+/** Satu tabel tugas di dalam sebuah tab. `limit` = indeks baris (dalam grid.rows) tempat tabel berikutnya mulai (judulnya, atau judul kolomnya
+ *  bila tidak punya judul); null bila ini tabel terakhir. Baris data tabel ini ada di antara baris judul kolom dan `limit`. */
+export type TaskTable = { title: string; cols: TaskCols; limit: number | null };
+
+/**
+ * Semua tabel tugas di satu tab, dari atas ke bawah. Sebuah tabel = baris judul kolom (lihat matchHeader). Nama tabel diambil dari
+ * baris judul di atasnya (mis. "ASSET 3D": baris berisi teks saja, paling jauh 3 baris di atas judul kolom). Tanpa baris judul, nama tabel
+ * = teks kolom Nama-nya (mis. "To do list").
+ */
+export function detectTaskTables(grid: Grid): TaskTable[] {
+  const sc = grid.startCol;
+  const heads: { r: number; f: Record<string, number | null> }[] = [];
+  for (let r = 0; r < grid.rows.length; r++) { const f = matchHeader(grid.rows[r], sc); if (f) heads.push({ r, f }); }
+  const out: TaskTable[] = []; const used = new Map<string, number>();
+  heads.forEach((h, k) => {
+    // Baris judul tabel: baris terdekat di atas judul kolom yang berisi 1-2 sel teks (bukan angka = bukan sisa data tabel sebelumnya).
+    const floor = k > 0 ? heads[k - 1].r : -1;
+    let title = '';
+    for (let r = h.r - 1; r > floor && r >= h.r - 4; r--) {
+      const cells = (grid.rows[r] ?? []).map((c) => c.v.trim()).filter(Boolean);
+      if (!cells.length) continue;
+      if (cells.length <= 2 && !/^\d+$/.test(cells[0])) title = cells[0];
+      break;
+    }
+    if (!title) title = (grid.rows[h.r][(h.f.name as number) - sc]?.v ?? '').trim() || `Tabel ${k + 1}`;
+    const n = (used.get(norm(title)) ?? 0) + 1; used.set(norm(title), n);
+    if (n > 1) title = `${title} (${n})`;
+    const next = heads[k + 1];
+    let limit: number | null = null;
+    if (next) {
+      limit = next.r;
+      for (let r = next.r - 1; r > h.r && r >= next.r - 4; r--) {
+        const cells = (grid.rows[r] ?? []).map((c) => c.v.trim()).filter(Boolean);
+        if (!cells.length) continue;
+        if (cells.length <= 2 && !/^\d+$/.test(cells[0])) limit = r;
+        break;
+      }
+    }
+    out.push({ title, cols: { headerRow: grid.startRow + h.r + 1, ...h.f } as TaskCols, limit });
+  });
+  return out;
+}
+
+/** Pisahkan acuan tab tersimpan "Nama Tab › Nama Tabel". Tab tanpa pemisah = tab biasa (tautan lama tetap jalan). */
+export const TABLE_SEP = ' › ';
+export const joinTabRef = (tab: string, table?: string | null) => (table ? `${tab}${TABLE_SEP}${table}` : tab);
+export function splitTabRef(ref: string, tabTitles: string[]): { tab: string; table: string | null } {
+  if (tabTitles.includes(ref)) return { tab: ref, table: null };       // nama tab yang kebetulan memuat pemisah
+  const i = ref.lastIndexOf(TABLE_SEP);
+  return i < 0 ? { tab: ref, table: null } : { tab: ref.slice(0, i), table: ref.slice(i + TABLE_SEP.length) };
+}
+
+/** Pilih tabel menurut nama. Tanpa nama: tabel pertama (perilaku lama). */
+export function resolveTable(grid: Grid, tableName: string | null | undefined): { table: TaskTable } | { table: null; tables: TaskTable[] } {
+  const tables = detectTaskTables(grid);
+  if (!tables.length) return { table: null, tables };
+  if (!tableName) return { table: tables[0] };
+  const hit = tables.find((t) => norm(t.title) === norm(tableName));
+  return hit ? { table: hit } : { table: null, tables };
+}
+
+/** Tabel pertama di tab (kompatibel dengan kode lama). */
+export function detectTaskColumns(grid: Grid): TaskCols | null { return detectTaskTables(grid)[0]?.cols ?? null; }
 
 /** Judul kolom yang dikenali, untuk pratinjau di form ("Nama, Deskripsi, PIC, ..."). */
 export const recognizedLabels = (c: TaskCols) => TASK_FIELDS.filter((k) => c[k] !== null).map((k) => FIELD_LABEL[k]);
@@ -45,20 +107,27 @@ const cellText = (grid: Grid, rowIdx: number, abs: number | null) => (abs === nu
 const headerIdx = (grid: Grid, cols: TaskCols) => cols.headerRow - 1 - grid.startRow;
 const mappedCols = (cols: TaskCols) => TASK_FIELDS.map((k) => cols[k]).filter((x): x is number => x !== null);
 
-export type Target = { row: number; appended: boolean; no: number | null };
+export type Target = { row: number; appended: boolean; no: number | null; insert?: boolean };
 
 /**
  * Baris tujuan untuk tugas baru: baris kosong pertama di bawah judul kolom (baris yang kolom Nama/Deskripsi/PIC/... kosong,
  * walau kolom "No"-nya sudah terisi 1, 2, 3 seperti template). Bila tidak ada, baris baru di bawah data terakhir.
  * `no` = nomor yang perlu ditulis (null bila kolom No tidak ada atau barisnya sudah bernomor).
+ *
+ * `limit` (tab dengan beberapa tabel): indeks baris tempat tabel berikutnya mulai. Pencarian tidak boleh melewatinya, dan satu baris
+ * kosong pemisah di atasnya dibiarkan. Bila tabel ini penuh, `insert: true` = SISIPKAN satu baris baru di bawah tabel (tabel di bawahnya bergeser).
  */
-export function pickTargetRow(grid: Grid, cols: TaskCols): Target {
+export function pickTargetRow(grid: Grid, cols: TaskCols, limit: number | null = null): Target {
   const hr = headerIdx(grid, cols); const mapped = mappedCols(cols);
+  const spacer = limit !== null && limit - 1 > hr && rowBlank(grid, limit - 1);
+  const stop = limit === null ? grid.rows.length : (spacer ? limit - 1 : limit);
   let idx = -1;
-  for (let r = hr + 1; r < grid.rows.length; r++) if (mapped.every((c) => !cellText(grid, r, c))) { idx = r; break; }
-  const appended = idx < 0; if (appended) idx = Math.max(grid.rows.length, hr + 1);
+  for (let r = hr + 1; r < stop; r++) if (mapped.every((c) => !cellText(grid, r, c))) { idx = r; break; }
+  let insert = false;
+  const appended = idx < 0;
+  if (appended) { idx = limit === null ? Math.max(grid.rows.length, hr + 1) : stop; insert = limit !== null; }
   let no: number | null = null;
-  if (cols.no !== null && !cellText(grid, idx, cols.no)) {
+  if (cols.no !== null && (insert || !cellText(grid, idx, cols.no))) {   // baris sisipan selalu baru (kosong)
     let max = 0; let used = 0;
     for (let r = hr + 1; r < Math.min(idx, grid.rows.length); r++) {
       const n = /^\d+$/.test(cellText(grid, r, cols.no)) ? Number(cellText(grid, r, cols.no)) : 0;
@@ -67,19 +136,20 @@ export function pickTargetRow(grid: Grid, cols: TaskCols): Target {
     }
     no = (max || used) + 1;
   }
-  return { row: grid.startRow + idx + 1, appended, no };
+  return { row: grid.startRow + idx + 1, appended, no, ...(insert ? { insert } : {}) };
 }
 
 /** Temukan baris tugas ini lagi. Baris tersimpan dipercaya hanya bila isi kolom Nama masih sama dengan judul terakhir yang ditulis;
  *  kalau baris bergeser (ada yang menyisipkan/menghapus baris di sheet), dicari lewat judul — yang terdekat dari baris lama. */
-export function findTaskRow(grid: Grid, cols: TaskCols, storedRow: number | null, writtenTitle: string): number | null {
+export function findTaskRow(grid: Grid, cols: TaskCols, storedRow: number | null, writtenTitle: string, limit: number | null = null): number | null {
   if (cols.name === null) return null;
   const want = norm(writtenTitle); if (!want) return null;
   const hr = headerIdx(grid, cols);
   const nameAt = (idx: number) => norm(cellText(grid, idx, cols.name));
-  if (storedRow) { const i = storedRow - 1 - grid.startRow; if (i > hr && nameAt(i) === want) return storedRow; }
+  if (storedRow) { const i = storedRow - 1 - grid.startRow; if (i > hr && (limit === null || i < limit) && nameAt(i) === want) return storedRow; }
   let best: number | null = null;
-  for (let r = hr + 1; r < grid.rows.length; r++) {
+  const end = limit === null ? grid.rows.length : limit;
+  for (let r = hr + 1; r < end; r++) {
     if (nameAt(r) !== want) continue;
     const abs = grid.startRow + r + 1;
     if (best === null || Math.abs(abs - (storedRow ?? 0)) < Math.abs(best - (storedRow ?? 0))) best = abs;
@@ -88,9 +158,9 @@ export function findTaskRow(grid: Grid, cols: TaskCols, storedRow: number | null
 }
 
 /** Pilihan dropdown (validasi data) pada kolom tertentu; null bila kolom itu bukan dropdown berdaftar. */
-export function columnOptions(grid: Grid, cols: TaskCols, abs: number | null): string[] | null {
+export function columnOptions(grid: Grid, cols: TaskCols, abs: number | null, limit: number | null = null): string[] | null {
   if (abs === null) return null;
-  for (let r = headerIdx(grid, cols) + 1; r < grid.rows.length; r++) {
+  for (let r = headerIdx(grid, cols) + 1; r < (limit === null ? grid.rows.length : limit); r++) {
     const o = grid.rows[r]?.[abs - grid.startCol]?.opts;
     if (Array.isArray(o) && o.length) return o;
   }

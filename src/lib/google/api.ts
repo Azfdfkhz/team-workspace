@@ -129,11 +129,11 @@ export async function writeCells(token: string, id: string, cells: { range: stri
 }
 
 /**
- * Menyiapkan baris BARU di bawah data terakhir: menambah baris grid bila sudah habis, lalu menyalin tampilan
+ * Menyiapkan baris BARU di bawah data terakhir: menambah baris grid bila sudah habis (atau, dengan `insert`, menyisipkan satu baris di antara dua tabel), lalu menyalin tampilan
  * (border, rata tengah, warna) dan dropdown dari baris data di atasnya. Hanya merapikan tampilan: kegagalan di sini tidak boleh
  * membatalkan penyimpanan tugas, jadi pemanggil menangkap galatnya.
  */
-export async function prepareNewRow(token: string, id: string, tab: SheetTabInfo, row: number, copyFromRow: number | null): Promise<void> {
+export async function prepareNewRow(token: string, id: string, tab: SheetTabInfo, row: number, copyFromRow: number | null, insert = false): Promise<void> {
   const send = async (requests: any[]) => {
     const res = await fetch(`${SHEETS}/spreadsheets/${safeId(id)}:batchUpdate`, {
       method: 'POST', cache: 'no-store', headers: { ...H(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ requests }),
@@ -141,7 +141,9 @@ export async function prepareNewRow(token: string, id: string, tab: SheetTabInfo
     if (!res.ok) throw await toApiError(res);
   };
   // Menambah baris grid wajib berhasil (tanpa itu penulisan sel ditolak Google); menyalin tampilan hanya pemanis.
-  if (row > tab.rowCount) await send([{ appendDimension: { sheetId: tab.sheetId, dimension: 'ROWS', length: row - tab.rowCount } }]);
+  // Tab dengan beberapa tabel: tabel ini penuh, jadi SISIPKAN satu baris di bawahnya (tabel di bawahnya bergeser turun, tidak tertimpa).
+  if (insert) await send([{ insertDimension: { range: { sheetId: tab.sheetId, dimension: 'ROWS', startIndex: row - 1, endIndex: row }, inheritFromBefore: true } }]);
+  else if (row > tab.rowCount) await send([{ appendDimension: { sheetId: tab.sheetId, dimension: 'ROWS', length: row - tab.rowCount } }]);
   if (copyFromRow && copyFromRow < row) {
     const rng = (r: number) => ({ sheetId: tab.sheetId, startRowIndex: r - 1, endRowIndex: r, startColumnIndex: 0, endColumnIndex: Math.min(tab.colCount, GRID_MAX_COLS) });
     try { await send(['PASTE_FORMAT', 'PASTE_DATA_VALIDATION'].map((pasteType) => ({ copyPaste: { source: rng(copyFromRow), destination: rng(row), pasteType } }))); } catch { /* tampilan saja */ }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Cell, Grid } from '../../src/lib/documents/sheet-model';
-import { buildFieldValues, columnOptions, detectTaskColumns, findTaskRow, pickTargetRow, recognizedLabels, sheetStatusValue, submissionLinks, toCellWrites } from '../../src/lib/documents/task-sheet';
+import { buildFieldValues, columnOptions, detectTaskColumns, detectTaskTables, findTaskRow, joinTabRef, pickTargetRow, recognizedLabels, resolveTable, sheetStatusValue, splitTabRef, submissionLinks, toCellWrites } from '../../src/lib/documents/task-sheet';
 
 const OPTS = ['Belum mulai', 'Dikerjakan', 'Direview', 'Selesai'];
 const c = (v = '', opts?: string[]): Cell => ({ v, opts });
@@ -105,5 +105,87 @@ describe('link file', () => {
     expect(submissionLinks([{}], 'https://app/t')).toEqual(['https://app/t']);
     expect(submissionLinks([], 'https://app/t')).toEqual([]);
     expect(submissionLinks([{ external_url: 'javascript:alert(1)' }], null)).toEqual([]);
+  });
+});
+
+/* ───────────── Beberapa tabel dalam satu tab ───────────── */
+const SCRIPT_HEADER = ['No', 'Nama Script', 'Deskripsi Script', 'Definition Of Done', 'Kebutuhan Implementasi', 'PIC', 'Deadline', 'Status', 'Link Script'];
+const blankRow = () => Array.from({ length: 9 }, () => c());
+const numbered = (n: number, filled = 0, statusOpts = OPTS): Cell[][] => Array.from({ length: n }, (_, i) => {
+  const r = blankRow(); r[0] = c(String(i + 1)); r[7] = c('', statusOpts);
+  if (i < filled) { r[1] = c(`Isi ${i + 1}`); r[5] = c('Azmi'); }
+  return r;
+});
+/** Tiga tabel bertumpuk: ASSET 3D, ASSET UI, SCRIPT, masing-masing dengan judul, 2 baris pemisah, dan n baris bernomor. */
+function threeTables(n = 5, filled: [number, number, number] = [0, 0, 0]): Grid {
+  const rows: Cell[][] = [];
+  const block = (title: string, header: string[], f: number, opts: string[]) => {
+    rows.push([c(title)], header.map((h) => c(h)), ...numbered(n, f, opts), blankRow(), blankRow());
+  };
+  block('ASSET 3D', HEADER, filled[0], OPTS); block('ASSET UI', HEADER, filled[1], ['Todo', 'Done']); block('SCRIPT', SCRIPT_HEADER, filled[2], OPTS);
+  return { startRow: 0, startCol: 0, rows };
+}
+
+describe('beberapa tabel dalam satu tab', () => {
+  it('mengenali tiga tabel beserta judulnya dan batas tiap tabel', () => {
+    const g = threeTables(); const t = detectTaskTables(g);
+    expect(t.map((x) => x.title)).toEqual(['ASSET 3D', 'ASSET UI', 'SCRIPT']);
+    expect(t.map((x) => x.cols.headerRow)).toEqual([2, 11, 20]);
+    expect(t[0].limit).toBe(9); expect(t[1].limit).toBe(18); expect(t[2].limit).toBeNull();   // limit = baris judul tabel berikutnya (indeks 0)
+    expect(t[2].cols).toMatchObject({ name: 1, desc: 2, pic: 5, deadline: 6, status: 7, link: 8 });
+  });
+  it('tab satu tabel tetap satu tabel; detectTaskColumns = tabel pertama', () => {
+    expect(detectTaskTables(assetGame())).toHaveLength(1);
+    expect(detectTaskColumns(threeTables())!.headerRow).toBe(2);
+  });
+  it('tabel tanpa baris judul diberi nama dari kolom Nama-nya; sisa data (angka) di atas bukan judul', () => {
+    const rows: Cell[][] = [[c('ASSET GAME')], HEADER.map((h) => c(h)), ...numbered(3), blankRow(), blankRow(), blankRow(),
+      ['No', 'To do list', 'Desc', 'Definition Of Done', 'Kebutuhan Implementasi', 'Kategori', 'PIC', 'Deadline'].map((h) => c(h)), [c('1'), c('Fungsi mage')]];
+    const t = detectTaskTables({ startRow: 0, startCol: 0, rows });
+    expect(t.map((x) => x.title)).toEqual(['ASSET GAME', 'To do list']);
+    expect(t[1].cols).toMatchObject({ name: 1, desc: 2, pic: 6, deadline: 7, status: null });
+    expect(t[0].limit).toBe(8);
+  });
+  it('judul kembar diberi nomor', () => {
+    const g: Grid = { startRow: 0, startCol: 0, rows: [[c('X')], HEADER.map((h) => c(h)), [], [c('X')], HEADER.map((h) => c(h))] };
+    expect(detectTaskTables(g).map((x) => x.title)).toEqual(['X', 'X (2)']);
+  });
+  it('acuan tab: gabung / pisah; nama tab yang memuat pemisah tetap utuh', () => {
+    expect(joinTabRef('Sheet1', 'SCRIPT')).toBe('Sheet1 › SCRIPT'); expect(joinTabRef('Sheet1')).toBe('Sheet1');
+    expect(splitTabRef('Sheet1 › SCRIPT', ['Sheet1'])).toEqual({ tab: 'Sheet1', table: 'SCRIPT' });
+    expect(splitTabRef('Sheet1', ['Sheet1'])).toEqual({ tab: 'Sheet1', table: null });
+    expect(splitTabRef('A › B', ['A › B'])).toEqual({ tab: 'A › B', table: null });
+  });
+  it('resolveTable: pilih menurut nama (tanpa peduli huruf besar), tanpa nama = pertama, salah nama = null', () => {
+    const g = threeTables();
+    expect((resolveTable(g, 'script').table as any).title).toBe('SCRIPT');
+    expect((resolveTable(g, null).table as any).title).toBe('ASSET 3D');
+    expect(resolveTable(g, 'Hilang').table).toBeNull();
+  });
+  it('tiap tabel mengisi baris kosongnya sendiri, tidak masuk ke tabel lain', () => {
+    const g = threeTables(5, [2, 0, 3]); const [a, u, sc] = detectTaskTables(g);
+    expect(pickTargetRow(g, a.cols, a.limit)).toEqual({ row: 5, appended: false, no: null });      // baris ke-3 data ASSET 3D
+    expect(pickTargetRow(g, u.cols, u.limit)).toEqual({ row: 12, appended: false, no: null });
+    expect(pickTargetRow(g, sc.cols, sc.limit)).toEqual({ row: 24, appended: false, no: null });
+  });
+  it('tabel penuh: baris kosong pemisah dipakai dulu, lalu baris SISIPAN (tabel lain tidak tertimpa)', () => {
+    const g = threeTables(5, [5, 0, 0]); const [a] = detectTaskTables(g);
+    // 5 baris data penuh; 2 baris kosong pemisah (baris 8-9) -> baris 8 dipakai, baris 9 tetap jadi pemisah
+    expect(pickTargetRow(g, a.cols, a.limit)).toEqual({ row: 8, appended: false, no: 6 });   // baris kosong tak bernomor: tulis No 6
+    // isi baris 8 -> tinggal 1 pemisah: sisipkan
+    g.rows[7][1] = c('Ekstra'); g.rows[7][5] = c('Azmi'); g.rows[7][0] = c('6');
+    expect(pickTargetRow(g, a.cols, a.limit)).toEqual({ row: 9, appended: true, no: 7, insert: true });
+  });
+  it('tanpa baris pemisah: sisipan tepat sebelum judul tabel berikutnya', () => {
+    const rows: Cell[][] = [[c('A')], HEADER.map((h) => c(h)), ...numbered(2, 2), [c('B')], HEADER.map((h) => c(h)), ...numbered(2)];
+    const g: Grid = { startRow: 0, startCol: 0, rows }; const [a] = detectTaskTables(g);
+    expect(pickTargetRow(g, a.cols, a.limit)).toEqual({ row: 5, appended: true, no: 3, insert: true });
+  });
+  it('dropdown & pencarian baris dibatasi pada tabelnya sendiri', () => {
+    const g = threeTables(5, [1, 1, 0]); const [a, u] = detectTaskTables(g);
+    expect(columnOptions(g, a.cols, 7, a.limit)).toEqual(OPTS); expect(columnOptions(g, u.cols, 7, u.limit)).toEqual(['Todo', 'Done']);
+    expect(findTaskRow(g, u.cols, null, 'Isi 1', u.limit)).toBe(12);   // "Isi 1" ada di ASSET 3D (baris 3) dan ASSET UI (baris 12)
+    expect(findTaskRow(g, a.cols, null, 'Isi 1', a.limit)).toBe(3);
+    expect(findTaskRow(g, a.cols, 12, 'Isi 1', a.limit)).toBe(3);      // baris tersimpan di luar tabel diabaikan
   });
 });

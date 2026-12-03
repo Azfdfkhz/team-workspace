@@ -11,6 +11,7 @@ import { keyValid, tampilanValid } from '@/lib/kalender';
 import SheetSyncCard from '@/components/task/SheetSyncCard';
 import { syncTaskToSheet, warningOf, sheetWarning } from '@/lib/documents/task-sync';
 import { dbMessage } from '@/lib/documents/server';
+import { joinTabRef } from '@/lib/documents/task-sheet';
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Judul wajib diisi').max(200, 'Judul maksimal 200 karakter'),
@@ -47,8 +48,10 @@ async function create(fd: FormData) {
   // Simpan juga ke Spreadsheet (opsional). Tugas sudah tersimpan; kegagalan Google hanya jadi peringatan, tidak membatalkan.
   let warn: string | null = null;
   if (fd.get('sheet_on') === '1') {
-    const doc = String(fd.get('sheet_doc') ?? ''); const tab = String(fd.get('sheet_tab') ?? '').trim();
-    if (!z.string().uuid().safeParse(doc).success || !tab) warn = 'Spreadsheet atau tab belum dipilih.';
+    const doc = String(fd.get('sheet_doc') ?? ''); const tabName = String(fd.get('sheet_tab') ?? '').trim();
+    const tab = joinTabRef(tabName, String(fd.get('sheet_table') ?? '').trim() || null);   // "Tab" atau "Tab › Tabel" (tab berisi beberapa tabel)
+    if (!z.string().uuid().safeParse(doc).success || !tabName) warn = 'Spreadsheet atau tab belum dipilih.';
+    else if (tab.length > 100) warn = 'Nama tab + nama tabel terlalu panjang (maksimal 100 huruf). Perpendek judul tabel di sheet.';
     else {
       const l = await sb.rpc('link_task_sheet', { p_task: data, p_document: doc, p_tab: tab });
       warn = l.error ? dbMessage(l.error.message) : warningOf(await syncTaskToSheet(sb, data as string));

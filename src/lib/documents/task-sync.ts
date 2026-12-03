@@ -5,7 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { GRID_MAX_ROWS, friendlyGoogleError, getSheetGrid, getSheetTabsInfo, prepareNewRow, writeCells } from '../google/api';
 import { gridFromApi } from './sheet-model';
-import { buildFieldValues, columnOptions, detectTaskColumns, findTaskRow, pickTargetRow, submissionLinks, toCellWrites, TASK_FIELDS, type TaskField, type TaskInfo } from './task-sheet';
+import { buildFieldValues, columnOptions, findTaskRow, pickTargetRow, resolveTable, splitTabRef, submissionLinks, toCellWrites, TASK_FIELDS, type TaskField, type TaskInfo } from './task-sheet';
 import { tryDriveAccess } from './server';
 
 export type SyncResult = { status: 'skipped' } | { status: 'ok'; row: number } | { status: 'error'; error: string };
@@ -15,7 +15,7 @@ const arr = <T,>(x: T | T[] | null | undefined): T[] => (x == null ? [] : Array.
 /** Pesan pembuka untuk peringatan di halaman (tugas tetap tersimpan). */
 export const sheetWarning = (error: string) => `Tugas tersimpan, tetapi belum masuk ke Spreadsheet: ${error}`;
 
-export const NEED_HEADERS = 'Kolom di tab ini tidak dikenali. Baris judul harus punya kolom “Nama…” dan minimal satu dari Deskripsi, PIC, Deadline, Status, atau Link.';
+export const NEED_HEADERS = 'Kolom di tab ini tidak dikenali. Baris judul harus punya kolom “Nama…” (atau “To do list”) dan minimal satu dari Deskripsi, PIC, Deadline, Status, atau Link.';
 
 /**
  * Tulis/perbarui baris sheet untuk satu tugas.
@@ -59,25 +59,29 @@ export async function syncTaskToSheet(sb: SupabaseClient, taskId: string, fields
     accountEmail = access.accountEmail;
     const token = access.accessToken; const fileId = String(doc.provider_file_id);
 
-    const tab = (await getSheetTabsInfo(token, fileId)).find((x) => x.title === (link as any).tab_title);
-    if (!tab) return fail(`Tab “${(link as any).tab_title}” sudah tidak ada di Spreadsheet “${doc.title}”.`);
+    // tab_title = "Nama Tab" atau, untuk tab yang punya beberapa tabel, "Nama Tab › Nama Tabel".
+    const tabs = await getSheetTabsInfo(token, fileId);
+    const ref = splitTabRef(String((link as any).tab_title), tabs.map((x) => x.title));
+    const tab = tabs.find((x) => x.title === ref.tab);
+    if (!tab) return fail(`Tab “${ref.tab}” sudah tidak ada di Spreadsheet “${doc.title}”.`);
     const grid = gridFromApi(await getSheetGrid(token, fileId, tab.title));
-    const cols = detectTaskColumns(grid);
-    if (!cols) return fail(NEED_HEADERS);
+    const rt = resolveTable(grid, ref.table);
+    if (!rt.table) return fail(ref.table && rt.tables.length ? `Tabel “${ref.table}” tidak ditemukan lagi di tab “${tab.title}” (judulnya diubah?). Tabel yang ada: ${rt.tables.map((x) => x.title).join(', ')}.` : NEED_HEADERS);
+    const cols = rt.table.cols; const limit = rt.table.limit;
 
     let row: number; let no: number | null = null;
     if (newRow) {
-      const target = pickTargetRow(grid, cols);
+      const target = pickTargetRow(grid, cols, limit);
       if (target.row > GRID_MAX_ROWS) return fail(`Tab “${tab.title}” sudah penuh (maksimal ${GRID_MAX_ROWS} baris yang bisa dibaca aplikasi).`);
       row = target.row; no = target.no;
-      if (target.appended) await prepareNewRow(token, fileId, tab, row, row - 1 > cols.headerRow ? row - 1 : null);
+      if (target.appended) await prepareNewRow(token, fileId, tab, row, row - 1 > cols.headerRow ? row - 1 : null, !!target.insert);
     } else {
-      const found = findTaskRow(grid, cols, (link as any).row_number, (link as any).row_title ?? info.title);
+      const found = findTaskRow(grid, cols, (link as any).row_number, (link as any).row_title ?? info.title, limit);
       if (!found) return fail('Baris tugas ini tidak ditemukan lagi di sheet (judulnya diubah di sheet atau barisnya dihapus).');
       row = found;
     }
 
-    const values = buildFieldValues(cols, info, wanted, { statusOptions: columnOptions(grid, cols, cols.status), picOptions: columnOptions(grid, cols, cols.pic) });
+    const values = buildFieldValues(cols, info, wanted, { statusOptions: columnOptions(grid, cols, cols.status, limit), picOptions: columnOptions(grid, cols, cols.pic, limit) });
     await writeCells(token, fileId, toCellWrites(tab.title, cols, row, values, no));
     await sb.rpc('record_task_sheet_row', { p_task: taskId, p_row: row, p_title: values.name ?? (link as any).row_title ?? info.title });
     return { status: 'ok', row };
