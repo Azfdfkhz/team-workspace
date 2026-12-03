@@ -41,7 +41,7 @@ async function create(fd: FormData) {
     p_assignees: fd.getAll('assignees').map(String), p_checklist: checklist });
   if (error) return kembaliKeForm(fd, error.message);
   // Dibuat dari Kalender -> kembali ke Kalender, di bulan/pekan yang memuat deadline tugas baru.
-  if (fd.get('_dari') === 'calendar') redirect(`/calendar?v=${tampilanValid(String(fd.get('_v') ?? ''))}&d=${due ? wibKey(due) : keyValid(String(fd.get('_tgl') ?? ''), wibKey(Date.now()))}&dibuat=1`);
+  if (fd.get('_dari') === 'calendar') { const k = due ? wibKey(due) : keyValid(String(fd.get('_tgl') ?? ''), wibKey(Date.now())); redirect(`/calendar?v=${tampilanValid(String(fd.get('_v') ?? ''))}&d=${k}&p=${k}&dibuat=1`); }
   redirect(`/tasks/${data}`);
 }
 
@@ -54,7 +54,7 @@ export default async function NewTask({ searchParams: q }: { searchParams: { err
   const dariKalender = q.dari === 'calendar';
   const tgl = q.tgl && /^\d{4}-\d{2}-\d{2}$/.test(q.tgl) ? q.tgl : '';
   const proyekAwal = (projects ?? []).some((p: any) => p.id === q.project) ? q.project : '';
-  const batal = dariKalender ? `/calendar?v=${tampilanValid(q.v)}&d=${tgl || wibKey(Date.now())}` : '/tasks';
+  const batal = dariKalender ? `/calendar?v=${tampilanValid(q.v)}&d=${tgl || wibKey(Date.now())}&p=${tgl || wibKey(Date.now())}` : '/tasks';
   return (
     <form action={create}>
       {dariKalender && <><input type="hidden" name="_dari" value="calendar" /><input type="hidden" name="_v" value={tampilanValid(q.v)} /><input type="hidden" name="_tgl" value={tgl} /></>}
