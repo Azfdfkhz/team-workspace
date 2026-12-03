@@ -59,7 +59,7 @@ export async function addDocument(input: AddInput): Promise<{ ok: true; id: stri
 export type SaveResult = { ok: true; saved: number } | { ok: false; error: string; conflict?: boolean };
 const FIELDS: IOField[] = ['pic', 'deadline', 'status'];
 
-export async function saveSheetEdits(docId: string, tab: string, edits: IOEdit[]): Promise<SaveResult> {
+export async function saveSheetEdits(docId: string, tab: string, edits: IOEdit[], table?: string): Promise<SaveResult> {
   const { sb } = await ctx();
   if (!Array.isArray(edits) || !edits.length) return { ok: true, saved: 0 };
   if (edits.length > 300) return { ok: false, error: 'Terlalu banyak perubahan sekaligus (maksimal 300 sel). Simpan sebagian dulu.' };
@@ -70,8 +70,8 @@ export async function saveSheetEdits(docId: string, tab: string, edits: IOEdit[]
   try {
     const tabTitle = (await getSheetTabs(access.accessToken, d.provider_file_id)).tabs.find((t) => t.title === tab)?.title;
     if (!tabTitle) return { ok: false, error: 'Tab sheet tidak ditemukan lagi. Muat ulang halaman.' };
-    const io = detectIO(gridFromApi(await getSheetGrid(access.accessToken, d.provider_file_id, tabTitle)));
-    if (!io) return { ok: false, error: 'Kolom PIC, Deadline, dan Status tidak ditemukan lagi di sheet ini.' };
+    const io = detectIO(gridFromApi(await getSheetGrid(access.accessToken, d.provider_file_id, tabTitle)), 1000, table || null);
+    if (!io) return { ok: false, error: table ? `Tabel “${table}” tidak ditemukan lagi di tab ini (judulnya diubah?). Muat ulang halaman.` : 'Kolom PIC, Deadline, dan Status tidak ditemukan lagi di sheet ini.', conflict: !!table };
     const rows = new Map(io.rows.map((r) => [r.row, r]));
     const last = new Map<string, IOEdit>();                        // satu sel = satu perubahan (yang terakhir menang)
     for (const e of edits) {

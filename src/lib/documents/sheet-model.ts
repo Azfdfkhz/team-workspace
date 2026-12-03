@@ -2,6 +2,7 @@
 // (2) model "Input & Output": sel PIC / Deadline / Status dikenali otomatis, ringkasan dihitung di sini
 // (Sheet tidak punya rumus, jadi website yang menghitung).
 import { looksLikeDate } from './dates-id';
+import { describeTables, detectTaskTables, matchHeader } from './sheet-tables';
 
 export type Cell = { v: string; link?: string; opts?: string[] | 'range' };
 export type Grid = { startRow: number; startCol: number; rows: Cell[][] };
@@ -45,7 +46,10 @@ export function buildTableView(grid: Grid, maxRows = 500): TableView {
     if (!filled) return;
     if (rows.length >= maxRows) { truncated = true; return; }
     let kind: TableRow['kind'] = 'data';
-    if (!headerSeen) { if (filled >= 3) { kind = 'header'; headerSeen = true; } else kind = 'title'; } else dataCount++;
+    if (!headerSeen) { if (filled >= 3) { kind = 'header'; headerSeen = true; } else kind = 'title'; }
+    else if (matchHeader(r, grid.startCol)) kind = 'header';                       // judul kolom tabel berikutnya
+    else if (filled <= 2 && ri > 0 && !(grid.rows[ri - 1] ?? []).some((c) => !blank(c)) && !/^\d+$/.test(cells.find((c) => !blank(c))!.v.trim())) kind = 'title';   // judul tabel berikutnya (mis. "ASSET UI")
+    else dataCount++;
     rows.push({ row: grid.startRow + ri + 1, kind, cells });
   });
   return { cols, rows, truncated, dataCount };
@@ -56,6 +60,7 @@ export const headerTexts = (v: TableView) => (v.rows.find((r) => r.kind === 'hea
 export type Tone = 'ok' | 'progress' | 'todo' | 'other' | 'unset';
 export type IORow = { row: number; no: string; name: string; pic: string; deadline: string; status: string };
 export type IOModel = {
+  title: string;          // nama tabel (mis. "ASSET 3D"); sebuah tab bisa berisi beberapa tabel
   headerRow: number;
   cols: { no: number | null; name: number; pic: number; deadline: number; status: number };   // indeks kolom absolut (0 = A)
   rows: IORow[];
@@ -85,10 +90,11 @@ export function summarizeIO(rows: { status: string }[], statusOptions: string[],
   return { total: rows.length, done, percent: rows.length ? Math.round((done / rows.length) * 100) : 0, counts, invalidStatus: rows.filter((x) => x.status && !valid(x.status)).length };
 }
 
-export function detectIO(grid: Grid, maxRows = 1000): IOModel | null {
+/** Semua tabel Input & Output di satu tab (tiap tabel butuh kolom PIC, Deadline, dan Status). Baris data tiap tabel berhenti di tabel berikutnya. */
+export function detectIOTables(grid: Grid, maxRows = 1000): IOModel[] {
   const sc = grid.startCol;
-  let hr = -1; let ci: Record<'pic' | 'deadline' | 'status', number> = { pic: -1, deadline: -1, status: -1 };
-  for (let r = 0; r < Math.min(grid.rows.length, 60) && hr < 0; r++) {
+  const io: { r: number; ci: Record<'pic' | 'deadline' | 'status', number> }[] = [];
+  for (let r = 0; r < grid.rows.length; r++) {
     const f = { pic: -1, deadline: -1, status: -1 };
     grid.rows[r].forEach((c, i) => {
       const t = norm(c.v);
@@ -96,9 +102,24 @@ export function detectIO(grid: Grid, maxRows = 1000): IOModel | null {
       else if (f.deadline < 0 && (t === 'deadline' || t === 'tenggat' || t === 'due date')) f.deadline = sc + i;
       else if (f.status < 0 && t === 'status') f.status = sc + i;
     });
-    if (f.pic >= 0 && f.deadline >= 0 && f.status >= 0) { hr = r; ci = f; }
+    if (f.pic >= 0 && f.deadline >= 0 && f.status >= 0) io.push({ r, ci: f });
   }
-  if (hr < 0) return null;
+  if (!io.length) return [];
+  // Batas tabel: juga hitung tabel yang bukan Input & Output (mis. tabel Script tanpa kolom Status), supaya barisnya tidak ikut terbaca.
+  const heads = [...new Set([...io.map((x) => x.r), ...detectTaskTables(grid).map((t) => t.cols.headerRow - 1 - grid.startRow)])].sort((a, b) => a - b);
+  const info = describeTables(grid, heads);
+  return io.map((x) => { const k = heads.indexOf(x.r); return buildIO(grid, x.r, x.ci, info[k].limit, info[k].title, maxRows); });
+}
+
+/** Tabel Input & Output pertama (atau yang bernama `table`). null bila tidak ada. */
+export function detectIO(grid: Grid, maxRows = 1000, table?: string | null): IOModel | null {
+  const all = detectIOTables(grid, maxRows);
+  if (!table) return all[0] ?? null;
+  return all.find((x) => norm(x.title) === norm(table)) ?? null;
+}
+
+function buildIO(grid: Grid, hr: number, ci: Record<'pic' | 'deadline' | 'status', number>, limit: number | null, title: string, maxRows: number): IOModel {
+  const sc = grid.startCol; const end = limit === null ? grid.rows.length : limit;
   const head = grid.rows[hr];
   const used = new Set([ci.pic, ci.deadline, ci.status]);
   let no: number | null = null; let name = -1;
@@ -113,7 +134,7 @@ export function detectIO(grid: Grid, maxRows = 1000): IOModel | null {
   if (name < 0) name = Math.max(sc, Math.min(ci.pic, ci.deadline, ci.status) - 1);
 
   const rows: IORow[] = []; let lastValidated = 0;
-  for (let r = hr + 1; r < grid.rows.length && rows.length < maxRows; r++) {
+  for (let r = hr + 1; r < end && rows.length < maxRows; r++) {
     const row = grid.rows[r]; const abs = grid.startRow + r + 1;
     const g = (col: number | null) => (col === null ? '' : (at(row, col, sc)?.v ?? '').trim());
     if (at(row, ci.status, sc)?.opts) lastValidated = abs;
@@ -123,7 +144,7 @@ export function detectIO(grid: Grid, maxRows = 1000): IOModel | null {
   }
 
   const firstOpts = (col: number) => {
-    for (let r = hr + 1; r < grid.rows.length; r++) { const o = at(grid.rows[r], col, sc)?.opts; if (Array.isArray(o) && o.length) return o; }
+    for (let r = hr + 1; r < end; r++) { const o = at(grid.rows[r], col, sc)?.opts; if (Array.isArray(o) && o.length) return o; }
     return null;
   };
   const sOpts = firstOpts(ci.status);
@@ -135,12 +156,13 @@ export function detectIO(grid: Grid, maxRows = 1000): IOModel | null {
   const first = grid.startRow + hr + 2;
   const rng = (col: number) => `${colLetter(col)}${first}:${colLetter(col)}${last}`;
   return {
-    headerRow: grid.startRow + hr + 1, cols: { no, name, pic: ci.pic, deadline: ci.deadline, status: ci.status }, rows,
+    title, headerRow: grid.startRow + hr + 1, cols: { no, name, pic: ci.pic, deadline: ci.deadline, status: ci.status }, rows,
     nameLabel: head[name - sc]?.v.trim() || 'Nama', statusOptions, picOptions, statusFromDropdown: !!sOpts,
     ranges: { pic: rng(ci.pic), deadline: rng(ci.deadline), status: rng(ci.status) },
     summary: summarizeIO(rows, statusOptions, !!sOpts),
   };
 }
+
 
 /* ───────────── Menyimpan perubahan ───────────── */
 export type IOField = 'pic' | 'deadline' | 'status';

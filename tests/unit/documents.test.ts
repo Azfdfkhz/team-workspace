@@ -3,7 +3,7 @@ import { parseGoogleLink } from '../../src/lib/documents/link';
 import { formatDateId, parseDateId, looksLikeDate } from '../../src/lib/documents/dates-id';
 import { detectDocType } from '../../src/lib/documents/detect-type';
 import { buildDocModel } from '../../src/lib/documents/doc-model';
-import { buildTableView, cellRef, colLetter, detectIO, gridFromApi, headerTexts, statusTone } from '../../src/lib/documents/sheet-model';
+import { buildTableView, cellRef, colLetter, detectIO, detectIOTables, gridFromApi, headerTexts, statusTone } from '../../src/lib/documents/sheet-model';
 
 describe('link Google', () => {
   it('mengenali Sheets dan Docs (termasuk /u/0/)', () => {
@@ -148,5 +148,39 @@ describe('Input & Output', () => {
   it('nada status & alamat sel', () => {
     expect(statusTone('Done')).toBe('ok'); expect(statusTone('Progres')).toBe('progress'); expect(statusTone('Not Started')).toBe('todo'); expect(statusTone('Review')).toBe('other');
     expect(cellRef("Bagas' Sheet", 5, 10)).toBe("'Bagas'' Sheet'!F10");
+  });
+});
+
+/* ───────────── Input & Output: beberapa tabel dalam satu tab ───────────── */
+describe('Input & Output dengan beberapa tabel', () => {
+  const cell = (v = '') => ({ v });
+  const row = (...v: string[]) => Array.from({ length: 9 }, (_, i) => cell(v[i] ?? ''));
+  const A = ['No', 'Nama Asset', 'Deskripsi Asset', 'Jumlah', 'Gambar Referensi Asset', 'PIC', 'Deadline', 'Status', 'Link Asset'];
+  const S = ['No', 'To do list', 'Desc', 'Definition Of Done', 'Kebutuhan Implementasi', 'Kategori', 'PIC', 'Deadline', 'Link Script'];   // tanpa Status
+  const grid = {
+    startRow: 0, startCol: 0, rows: [
+      row('ASSET GAME'), row(), row(...A), row('1', 'Tong kecil', '', '', '', 'azmi', '25 Desember 2026', 'Progres'), row('2'), row('3'), row(), row(),
+      row('Asset UI'), row(), row(...A), row('1', 'Tombol', '', '', '', 'budi', '1 Januari 2027', 'Done'), row('2'), row(), row(), row(), row(),
+      row('Script Game'), row(), row(...S), row('1', 'Fungsi mage', '', '', '', '', 'raihan', '18 Mei 2026'), row('2'),
+    ],
+  };
+  it('tiap tabel punya barisnya sendiri; judul kolom tabel lain tidak ikut menjadi baris data', () => {
+    const t = detectIOTables(grid);
+    expect(t.map((x) => x.title)).toEqual(['ASSET GAME', 'Asset UI']);          // Script tidak punya Status: bukan tabel Input & Output
+    expect(t[0].rows.map((r) => r.name)).toEqual(['Tong kecil']);
+    expect(t[1].rows.map((r) => r.name)).toEqual(['Tombol']);
+    expect(t[0].ranges.status).toBe('H4:H4'); expect(t[1].ranges.status).toBe('H12:H12');   // berhenti di data terakhir tabel itu sendiri
+    expect(t[0].summary.total).toBe(1);
+  });
+  it('detectIO(grid, n, nama) memilih tabel menurut nama; nama salah = null', () => {
+    expect(detectIO(grid as any, 1000, 'asset ui')!.rows[0].name).toBe('Tombol');
+    expect(detectIO(grid as any, 1000, 'Hilang')).toBeNull();
+    expect(detectIO(grid as any)!.title).toBe('ASSET GAME');
+  });
+  it('tampilan Tabel menandai judul kolom & judul tabel berikutnya (bukan sebagai data)', () => {
+    const v = buildTableView(grid as any);
+    expect(v.rows.filter((r) => r.kind === 'header').map((r) => r.row)).toEqual([3, 11, 20]);
+    expect(v.rows.filter((r) => r.kind === 'title').map((r) => r.row)).toEqual([1, 9, 18]);
+    expect(v.dataCount).toBe(7);
   });
 });

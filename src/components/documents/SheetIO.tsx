@@ -76,7 +76,7 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
     });
     setSaving(true); setMsg(null);
     let res;
-    try { res = await saveSheetEdits(docId, tab, list); } catch { res = { ok: false as const, error: 'Gagal menyimpan. Periksa koneksi lalu coba lagi.' }; }
+    try { res = await saveSheetEdits(docId, tab, list, io.title); } catch { res = { ok: false as const, error: 'Gagal menyimpan. Periksa koneksi lalu coba lagi.' }; }
     setSaving(false);
     if (res.ok) { setEdits({}); setMsg({ ok: true, text: res.saved ? `${res.saved} sel tersimpan ke Google Sheets.` : 'Tidak ada sel yang perlu ditulis.' }); router.refresh(); }
     else setMsg({ ok: false, text: res.error });

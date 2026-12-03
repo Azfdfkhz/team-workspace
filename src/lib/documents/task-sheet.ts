@@ -3,6 +3,10 @@
 // Kolom yang tidak dikenal (mis. "Jumlah", "Gambar Referensi Asset") tidak pernah disentuh.
 import { formatDateId } from './dates-id';
 import { cellRef, type Grid } from './sheet-model';
+import { rowBlank } from './sheet-tables';
+
+// Deteksi tabel ada di sheet-tables.ts (dipakai juga oleh tampilan Input & Output); diekspor ulang di sini.
+export { detectTaskColumns, detectTaskTables, joinTabRef, resolveTable, splitTabRef, TABLE_SEP, type TaskTable } from './sheet-tables';
 import { wibKey } from '../datetime';
 
 export type TaskField = 'name' | 'desc' | 'pic' | 'deadline' | 'status' | 'link';
@@ -13,92 +17,6 @@ export const FIELD_LABEL: Record<TaskField, string> = { name: 'Nama', desc: 'Des
 export type TaskCols = { headerRow: number; no: number | null } & Record<TaskField, number | null>;
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
-const PAT: [TaskField | 'no', RegExp][] = [
-  ['no', /^(no|no\.|nomor|#)$/],
-  ['status', /^status\b/],
-  ['pic', /^(pic|penanggung jawab|assignee)\b/],
-  ['deadline', /^(deadline|tenggat|due date|batas waktu)\b/],
-  ['desc', /^(deskripsi|description|desc|keterangan|detail|brief)\b/],
-  ['link', /^(link|url|tautan)\b/],
-  ['name', /^(nama|name|judul|title|tugas|task|item|to ?-?do( list)?)\b/],
-];
-
-/** Cocokkan satu baris dengan judul kolom tugas: harus ada kolom Nama + minimal satu kolom lain yang dikenal. */
-function matchHeader(row: Grid['rows'][number], sc: number): Record<string, number | null> | null {
-  const f: Record<string, number | null> = { no: null, name: null, desc: null, pic: null, deadline: null, status: null, link: null };
-  row.forEach((c, i) => {
-    const t = norm(c.v); if (!t) return;
-    for (const [k, re] of PAT) if (re.test(t)) { if (f[k] === null) f[k] = sc + i; break; }
-  });
-  const others = (['desc', 'pic', 'deadline', 'status', 'link'] as const).filter((k) => f[k] !== null).length;
-  return f.name !== null && others >= 1 ? f : null;
-}
-
-const rowBlank = (grid: Grid, r: number) => !(grid.rows[r] ?? []).some((c) => c.v.trim() !== '');
-
-/** Satu tabel tugas di dalam sebuah tab. `limit` = indeks baris (dalam grid.rows) tempat tabel berikutnya mulai (judulnya, atau judul kolomnya
- *  bila tidak punya judul); null bila ini tabel terakhir. Baris data tabel ini ada di antara baris judul kolom dan `limit`. */
-export type TaskTable = { title: string; cols: TaskCols; limit: number | null };
-
-/**
- * Semua tabel tugas di satu tab, dari atas ke bawah. Sebuah tabel = baris judul kolom (lihat matchHeader). Nama tabel diambil dari
- * baris judul di atasnya (mis. "ASSET 3D": baris berisi teks saja, paling jauh 3 baris di atas judul kolom). Tanpa baris judul, nama tabel
- * = teks kolom Nama-nya (mis. "To do list").
- */
-export function detectTaskTables(grid: Grid): TaskTable[] {
-  const sc = grid.startCol;
-  const heads: { r: number; f: Record<string, number | null> }[] = [];
-  for (let r = 0; r < grid.rows.length; r++) { const f = matchHeader(grid.rows[r], sc); if (f) heads.push({ r, f }); }
-  const out: TaskTable[] = []; const used = new Map<string, number>();
-  heads.forEach((h, k) => {
-    // Baris judul tabel: baris terdekat di atas judul kolom yang berisi 1-2 sel teks (bukan angka = bukan sisa data tabel sebelumnya).
-    const floor = k > 0 ? heads[k - 1].r : -1;
-    let title = '';
-    for (let r = h.r - 1; r > floor && r >= h.r - 4; r--) {
-      const cells = (grid.rows[r] ?? []).map((c) => c.v.trim()).filter(Boolean);
-      if (!cells.length) continue;
-      if (cells.length <= 2 && !/^\d+$/.test(cells[0])) title = cells[0];
-      break;
-    }
-    if (!title) title = (grid.rows[h.r][(h.f.name as number) - sc]?.v ?? '').trim() || `Tabel ${k + 1}`;
-    const n = (used.get(norm(title)) ?? 0) + 1; used.set(norm(title), n);
-    if (n > 1) title = `${title} (${n})`;
-    const next = heads[k + 1];
-    let limit: number | null = null;
-    if (next) {
-      limit = next.r;
-      for (let r = next.r - 1; r > h.r && r >= next.r - 4; r--) {
-        const cells = (grid.rows[r] ?? []).map((c) => c.v.trim()).filter(Boolean);
-        if (!cells.length) continue;
-        if (cells.length <= 2 && !/^\d+$/.test(cells[0])) limit = r;
-        break;
-      }
-    }
-    out.push({ title, cols: { headerRow: grid.startRow + h.r + 1, ...h.f } as TaskCols, limit });
-  });
-  return out;
-}
-
-/** Pisahkan acuan tab tersimpan "Nama Tab › Nama Tabel". Tab tanpa pemisah = tab biasa (tautan lama tetap jalan). */
-export const TABLE_SEP = ' › ';
-export const joinTabRef = (tab: string, table?: string | null) => (table ? `${tab}${TABLE_SEP}${table}` : tab);
-export function splitTabRef(ref: string, tabTitles: string[]): { tab: string; table: string | null } {
-  if (tabTitles.includes(ref)) return { tab: ref, table: null };       // nama tab yang kebetulan memuat pemisah
-  const i = ref.lastIndexOf(TABLE_SEP);
-  return i < 0 ? { tab: ref, table: null } : { tab: ref.slice(0, i), table: ref.slice(i + TABLE_SEP.length) };
-}
-
-/** Pilih tabel menurut nama. Tanpa nama: tabel pertama (perilaku lama). */
-export function resolveTable(grid: Grid, tableName: string | null | undefined): { table: TaskTable } | { table: null; tables: TaskTable[] } {
-  const tables = detectTaskTables(grid);
-  if (!tables.length) return { table: null, tables };
-  if (!tableName) return { table: tables[0] };
-  const hit = tables.find((t) => norm(t.title) === norm(tableName));
-  return hit ? { table: hit } : { table: null, tables };
-}
-
-/** Tabel pertama di tab (kompatibel dengan kode lama). */
-export function detectTaskColumns(grid: Grid): TaskCols | null { return detectTaskTables(grid)[0]?.cols ?? null; }
 
 /** Judul kolom yang dikenali, untuk pratinjau di form ("Nama, Deskripsi, PIC, ..."). */
 export const recognizedLabels = (c: TaskCols) => TASK_FIELDS.filter((k) => c[k] !== null).map((k) => FIELD_LABEL[k]);

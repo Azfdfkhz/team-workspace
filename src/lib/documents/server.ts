@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getDriveAccess, type DriveAccess } from '../google/connection';
 import { ago } from '../activity';
 import { getDriveMeta, getSheetGrid, getSheetTabs, type DriveMeta } from '../google/api';
-import { buildTableView, detectIO, gridFromApi, headerTexts, type Grid, type IOModel } from './sheet-model';
+import { buildTableView, detectIOTables, gridFromApi, headerTexts, type Grid, type IOModel } from './sheet-model';
 import type { GoogleKind } from './link';
 
 /** Akses Drive tanpa melempar error: null + pesan bila belum terhubung / kedaluwarsa. */
@@ -21,7 +21,7 @@ export async function inspectDocument(token: string, kind: GoogleKind, id: strin
   const { tabs } = await getSheetTabs(token, id);
   if (!tabs[0]) return { meta, headers: [], canIO: false };
   const grid = gridFromApi(await getSheetGrid(token, id, tabs[0].title));
-  return { meta, headers: headerTexts(buildTableView(grid)), canIO: detectIO(grid) !== null };
+  return { meta, headers: headerTexts(buildTableView(grid)), canIO: detectIOTables(grid).length > 0 };
 }
 
 export async function loadSheet(token: string, fileId: string, wantedTab?: string): Promise<{ tabs: string[]; tab: string; grid: Grid }> {
@@ -33,7 +33,9 @@ export async function loadSheet(token: string, fileId: string, wantedTab?: strin
 
 export async function sheetProgress(token: string, fileId: string): Promise<IOModel['summary'] | null> {
   const { grid } = await loadSheet(token, fileId);
-  return detectIO(grid)?.summary ?? null;
+  const all = detectIOTables(grid); if (!all.length) return null;
+  const total = all.reduce((n, x) => n + x.summary.total, 0); const done = all.reduce((n, x) => n + x.summary.done, 0);   // semua tabel di tab (Asset 3D + Asset UI + ...)
+  return { total, done, percent: total ? Math.round((done / total) * 100) : 0, counts: [], invalidStatus: all.reduce((n, x) => n + x.summary.invalidStatus, 0) };
 }
 
 /** "Diperbarui 10 mnt lalu" / "Kemarin" / "3 hari lalu" */

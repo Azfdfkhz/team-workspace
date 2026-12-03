@@ -10,13 +10,14 @@ import SheetIO from '@/components/documents/SheetIO';
 import CopyLinkButton from '@/components/documents/CopyLinkButton';
 import { friendlyGoogleError, getDocument, getDriveMeta, type DriveMeta } from '@/lib/google/api';
 import { buildDocModel, type DocModel } from '@/lib/documents/doc-model';
-import { buildTableView, detectIO, type IOModel, type TableView } from '@/lib/documents/sheet-model';
+import { buildTableView, detectIOTables, type IOModel, type TableView } from '@/lib/documents/sheet-model';
+import { detectTaskTables } from '@/lib/documents/sheet-tables';
 import { KIND_BADGE, KIND_LABEL, googleUrl, type GoogleKind } from '@/lib/documents/link';
 import { loadSheet, sheetProgress, tryDriveAccess, updatedLabel } from '@/lib/documents/server';
 import { removeDocumentAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
-type SP = { view?: string; sheet?: string; error?: string };
+type SP = { view?: string; sheet?: string; table?: string; error?: string };
 /** Tanda isi sheet: berubah bila ada sel yang berubah, supaya form Input & Output dimuat ulang setelah disimpan. */
 function sig(io: IOModel): number { let h = 5381; for (const ch of io.rows.map((r) => `${r.row}\u0001${r.pic}\u0001${r.deadline}\u0001${r.status}`).join('\u0002')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; return h; }
 
@@ -35,7 +36,7 @@ export default async function DocumentPage({ params, searchParams }: { params: {
   const { access, error: accessError } = await tryDriveAccess(sb);
   let meta: DriveMeta | null = null; let failure: string | null = accessError ?? (access ? null : 'Google Drive belum terhubung. Minta Leader menghubungkannya di Settings.');
   let model: DocModel | null = null; let related: { id: string; type: string; done: number; total: number } | null = null;
-  let tabs: string[] = []; let tab = ''; let view: TableView | null = null; let io: IOModel | null = null;
+  let tabs: string[] = []; let tab = ''; let view: TableView | null = null; let io: IOModel | null = null; let ios: IOModel[] = []; let otherTables: string[] = [];
   if (access) {
     try {
       meta = await getDriveMeta(access.accessToken, d.provider_file_id);
@@ -53,7 +54,11 @@ export default async function DocumentPage({ params, searchParams }: { params: {
         model = buildDocModel(json); related = rel;
       } else {
         const s = await loadSheet(access.accessToken, d.provider_file_id, searchParams.sheet);
-        tabs = s.tabs; tab = s.tab; view = buildTableView(s.grid); io = detectIO(s.grid);
+        tabs = s.tabs; tab = s.tab; view = buildTableView(s.grid); ios = detectIOTables(s.grid);
+        const want = (searchParams.table ?? '').trim().toLowerCase();
+        io = ios.find((x) => x.title.trim().toLowerCase() === want) ?? ios[0] ?? null;
+        // Tabel lain di tab ini yang tidak punya kolom PIC + Deadline + Status (mis. Script tanpa Status): ditampilkan sebagai petunjuk.
+        otherTables = detectTaskTables(s.grid).filter((t) => !ios.some((x) => x.headerRow === t.cols.headerRow)).map((t) => t.title);
       }
       await sb.rpc('set_document_meta', { p_id: d.id, p_at: meta.modifiedTime, p_by: meta.modifiedBy });   // cache untuk kartu di daftar
     } catch (e) { failure = friendlyGoogleError(e, access.accountEmail); }
@@ -61,7 +66,7 @@ export default async function DocumentPage({ params, searchParams }: { params: {
 
   const q = (o: Record<string, string>) => { const p = new URLSearchParams(o); return `/documents/${d.id}?${p}`; };
   const count = io ? io.rows.length : view?.dataCount ?? 0;
-  const sub = [KIND_LABEL[kind], d.doc_type, isDoc ? (meta ? `${updatedLabel(meta.modifiedTime).toLowerCase()}${meta.modifiedBy ? ` oleh ${meta.modifiedBy}` : ''}` : '') : [tab, view ? `${count} ${noun}` : ''].filter(Boolean).join(' · ')].filter(Boolean).join(' · ');
+  const sub = [KIND_LABEL[kind], d.doc_type, isDoc ? (meta ? `${updatedLabel(meta.modifiedTime).toLowerCase()}${meta.modifiedBy ? ` oleh ${meta.modifiedBy}` : ''}` : '') : [ios.length > 1 && io ? `${tab} › ${io.title}` : tab, view ? `${count} ${noun}` : ''].filter(Boolean).join(' · ')].filter(Boolean).join(' · ');
 
   return (
     <>
@@ -130,7 +135,12 @@ export default async function DocumentPage({ params, searchParams }: { params: {
       {view && ioView && (
         <>
           {tabs.length > 1 && <div className="mb-4 flex flex-wrap gap-2">{tabs.map((t) => <Link key={t} href={q({ view: 'io', sheet: t })} aria-current={t === tab ? 'page' : undefined} className={`badge px-3.5 py-1.5 ${t === tab ? 'bg-primary-light text-primary' : 'bg-surface text-ink hover:bg-sunken'}`}>{t}</Link>)}</div>}
-          {io ? <SheetIO key={`${d.id}:${tab}:${sig(io)}`} docId={d.id} tab={tab} io={io} noun={noun} />
+          {(ios.length > 1 || (ios.length > 0 && otherTables.length > 0)) && io && (
+            <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Tabel di tab ini">
+              {ios.map((x) => <Link key={x.headerRow} href={q({ view: 'io', sheet: tab, table: x.title })} aria-current={x.headerRow === io!.headerRow ? 'page' : undefined} className={`badge px-3.5 py-1.5 ${x.headerRow === io!.headerRow ? 'bg-primary-light text-primary' : 'bg-surface text-ink hover:bg-sunken'}`}>{x.title}<span className="ml-1.5 opacity-70">{x.rows.length}</span></Link>)}
+              {otherTables.length > 0 && <span className="text-xs text-muted">Tabel “{otherTables.join('”, “')}” belum punya kolom PIC, Deadline, dan Status, jadi tidak tampil di sini.</span>}
+            </div>)}
+          {io ? <SheetIO key={`${d.id}:${tab}:${io.title}:${sig(io)}`} docId={d.id} tab={tab} io={io} noun={noun} />
             : <div className="card rounded-[28px] text-sm text-muted">Tab “{tab}” tidak punya kolom PIC, Deadline, dan Status, jadi mode Input &amp; Output tidak bisa dipakai di sini. <Link href={q({ view: 'table', sheet: tab })} className="font-semibold text-primary underline">Lihat sebagai tabel</Link>.</div>}
         </>)}
     </>

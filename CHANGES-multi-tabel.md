@@ -19,3 +19,11 @@ Diubah: `src/lib/documents/task-sheet.ts` (detectTaskTables, resolveTable, joinT
 `src/lib/documents/task-sync.ts`, `src/lib/google/api.ts` (prepareNewRow: `insert`), `src/app/(workspace)/tasks/sheet-actions.ts`,
 `src/app/(workspace)/tasks/new/page.tsx`, `src/components/task/SheetSyncCard.tsx`, `tests/unit/task-sheet.test.ts` (+12 tes).
 Tidak ada migrasi baru.
+
+## Tampilan Dokumen (Input & Output dan Tabel)
+- **Input & Output** sekarang per tabel: baris data tiap tabel berhenti di tabel berikutnya, jadi judul kolom (`No / Nama Asset / PIC ...`) dan baris tabel lain tidak lagi muncul sebagai data. Di atas daftar ada chip pilihan tabel (`?table=`), lengkap dengan jumlah barisnya.
+- Tabel yang tidak punya kolom PIC + Deadline + Status (mis. Script tanpa Status) tidak tampil di Input & Output; ada petunjuk teks di atas daftar.
+- Rentang sel yang dikenali, ringkasan persen selesai, dan opsi dropdown dihitung per tabel. Kartu progres di dokumen terkait menjumlahkan semua tabel.
+- Simpan dari Input & Output menulis ke tabel yang sedang dibuka (`saveSheetEdits(..., table)`); bila judul tabel diubah di sheet, simpan ditolak dengan pesan agar memuat ulang.
+- Tampilan **Tabel**: judul kolom dan judul tabel berikutnya diberi gaya header/judul, tidak dihitung sebagai data.
+- Kode deteksi tabel dipindah ke `src/lib/documents/sheet-tables.ts` (diekspor ulang dari `task-sheet.ts`). Tes baru ada di `tests/unit/documents.test.ts`.
