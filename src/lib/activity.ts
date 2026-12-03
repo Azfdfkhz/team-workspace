@@ -9,6 +9,9 @@ export function describeActivity(l: { event_type: string; metadata?: any }, task
     case 'task.status_changed': return `mengubah status ${t} menjadi ${STATUS[l.metadata?.to]?.label ?? l.metadata?.to ?? '—'}`;
     case 'task.archived': return `mengarsipkan ${t}`;
     case 'task.restored': return `mengembalikan ${t} dari arsip`;
+    case 'task.deleted': return `menghapus tugas “${l.metadata?.title ?? 'tanpa judul'}”`;
+    case 'project.created': return `membuat project “${l.metadata?.name ?? 'tanpa nama'}”`;
+    case 'project.deleted': return `menghapus project “${l.metadata?.name ?? 'tanpa nama'}”${l.metadata?.tasks ? (l.metadata?.tasks_deleted ? ` beserta ${l.metadata.tasks} tugasnya` : ` (${l.metadata.tasks} tugas dipertahankan tanpa project)`) : ''}`;
     case 'submission.created': return `mengirim hasil untuk ${t}`;
     case 'review.approved': return `menyetujui ${t}`;
     case 'review.revision_requested': return `meminta revisi ${t}`;

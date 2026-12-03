@@ -60,6 +60,14 @@ export async function setAssignees(id: string, fd: FormData) {
 export async function setArchived(id: string, archived: boolean) {
   const { sb } = await requireMember(); done(id, (await sb.rpc('set_task_archived', { p_task: id, p_archived: archived })).error);
 }
+/** Hapus tugas permanen (Leader/Management; dicek di database). Berkas di Storage/Drive tidak ikut dihapus. */
+export async function deleteTask(id: string) {
+  const { sb } = await requireMember();
+  const { error } = await sb.rpc('delete_task', { p_task: id });
+  if (error) return back(id, /Not allowed/.test(error.message) ? 'Hanya Leader/Management yang boleh menghapus tugas.' : error.message);
+  revalidatePath('/tasks'); revalidatePath('/my-tasks'); revalidatePath('/calendar'); revalidatePath('/');
+  redirect('/tasks?deleted=1');
+}
 export async function addItem(id: string, fd: FormData) {
   const { sb } = await requireMember(); const title = String(fd.get('title') ?? '').trim(); if (!title) return back(id, 'Judul checklist kosong');
   done(id, (await sb.rpc('add_checklist_item', { p_task: id, p_title: title })).error);

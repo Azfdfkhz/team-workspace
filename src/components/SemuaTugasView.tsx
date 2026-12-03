@@ -30,12 +30,13 @@ function Kartu({ t }: { t: KartuTugas }) {
 }
 
 /** Tampilan "Semua Tugas": kartu judul + chip + papan 5 kolom (atau daftar). Panel filter lengkap dikirim sebagai `panel`. */
-export default function SemuaTugasView({ total, chips, panel, view, tugas, kolom, error }: {
-  total: number; chips: Chip[]; panel: ReactNode; view: 'board' | 'list'; tugas: KartuTugas[]; kolom: Kolom[]; error?: string;
+export default function SemuaTugasView({ total, chips, panel, view, tugas, kolom, error, notice }: {
+  total: number; chips: Chip[]; panel: ReactNode; view: 'board' | 'list'; tugas: KartuTugas[]; kolom: Kolom[]; error?: string; notice?: string;
 }) {
   return (
     <>
       <ErrorBanner msg={error} />
+      {notice && <div role="status" className="mb-4 rounded-xl border border-line bg-ok-soft p-3 text-sm text-ok">{notice}</div>}
       <section className="rounded-3xl bg-surface p-5 shadow-card sm:px-8 sm:py-6" aria-labelledby="judul">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

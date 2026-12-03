@@ -35,6 +35,8 @@ export function MetaTugas({ t }: { t: Tugas }) {
       {t.due_at && <>
         {t.project_name && <span aria-hidden>·</span>}
         <span className={`shrink-0 ${telat ? 'text-bad' : ''}`}>{dueLabel(t.due_at)}{telat ? ' · terlambat' : t.status === 'in_review' ? ' · menunggu review' : ''}</span></>}
+      {!!t.cek_total && <><span aria-hidden>·</span><span className="shrink-0" title="Checklist selesai">☑ {t.cek_done ?? 0}/{t.cek_total}</span></>}
+      {(t.priority === 'urgent' || t.priority === 'high') && <><span aria-hidden>·</span><span className={`shrink-0 font-medium ${t.priority === 'urgent' ? 'text-bad' : 'text-warn'}`}>{t.priority === 'urgent' ? 'Mendesak' : 'Prioritas tinggi'}</span></>}
     </p>
   );
 }

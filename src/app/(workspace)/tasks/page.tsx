@@ -73,5 +73,5 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
     </form>
   );
 
-  return <SemuaTugasView total={tugas.length} chips={chips} panel={panel} view={view} tugas={tugas} kolom={kolom} error={q.error} />;
+  return <SemuaTugasView total={tugas.length} chips={chips} panel={panel} view={view} tugas={tugas} kolom={kolom} error={q.error} notice={q.deleted ? 'Tugas berhasil dihapus.' : undefined} />;
 }

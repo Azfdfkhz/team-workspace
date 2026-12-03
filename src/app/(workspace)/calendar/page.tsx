@@ -1,4 +1,4 @@
-import { requireMember } from '@/lib/auth/session';
+import { requireMember, isMgr } from '@/lib/auth/session';
 import KalenderView from '@/components/KalenderView';
 import { todayKey } from '@/lib/datetime';
 import { awalBulan, awalPekan, awalWibIso, kisiBulan, keyValid, tambahHari, tampilanValid } from '@/lib/kalender';
@@ -10,8 +10,8 @@ const ke = (t: any): Tugas => ({
   project_name: (Array.isArray(t.projects) ? t.projects[0]?.name : t.projects?.name) ?? null,
 });
 
-export default async function Calendar({ searchParams }: { searchParams: { v?: string; d?: string; error?: string } }) {
-  const { sb } = await requireMember();
+export default async function Calendar({ searchParams }: { searchParams: { v?: string; d?: string; error?: string; dibuat?: string } }) {
+  const { sb, member } = await requireMember();
   const hariIni = todayKey();
   const v = tampilanValid(searchParams.v);
   const d = keyValid(searchParams.d, hariIni);
@@ -28,5 +28,5 @@ export default async function Calendar({ searchParams }: { searchParams: { v?: s
   ]);
   if (error) throw new Error(`Gagal membaca kalender: ${error.message}`);
   const panel = bagiTugas(((dekat ?? []) as any[]).map(ke), 'hari-ini').flatMap((b) => b.items).slice(0, 6);
-  return <KalenderView v={v} d={d} hariIni={hariIni} tugas={((data ?? []) as any[]).map(ke)} hariIniList={panel} error={searchParams.error} />;
+  return <KalenderView v={v} d={d} hariIni={hariIni} tugas={((data ?? []) as any[]).map(ke)} hariIniList={panel} error={searchParams.error} bisaBuat={isMgr(member.role)} notice={searchParams.dibuat ? 'Tugas berhasil dibuat.' : undefined} />;
 }

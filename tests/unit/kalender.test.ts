@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { kisiBulan, awalPekan, geserBulan, tambahHari, keyValid, namaBulan, awalWibIso } from '../../src/lib/kalender';
-import { bagiTugas, dueDay, tabValid, type Tugas } from '../../src/lib/tugas';
+import { bagiTugas, dueDay, ringkas, tabValid, type Tugas } from '../../src/lib/tugas';
 
 describe('kalender', () => {
   it('Nov 2026 dimulai Minggu -> kisi 6 minggu, Senin 26 Okt s/d Minggu 6 Des', () => {
@@ -32,9 +32,12 @@ describe('bagiTugas', () => {
   });
   it('Minggu ini: Senin 30 Nov - Minggu 6 Des', () => expect(bagiTugas(semua, 'minggu-ini', NOW)[0].items.map((t) => t.id)).toEqual(['wireframe', 'riset', 'brief', 'akhirpekan']));
   it('Nanti: lewat minggu ini atau tanpa deadline', () => expect(bagiTugas(semua, 'nanti', NOW)[0].items.map((t) => t.id).sort()).toEqual(['jauh', 'tanpa']));
+  it('Semua aktif: revisi di atas, lalu urut deadline, tanpa deadline paling akhir', () =>
+    expect(bagiTugas(semua, 'semua', NOW)[0].items.map((t) => t.id)).toEqual(['revisi', 'wireframe', 'riset', 'brief', 'akhirpekan', 'jauh', 'tanpa']));
+  it('ringkas: aktif, terlambat, revisi, menunggu review', () => expect(ringkas(semua, NOW)).toEqual({ aktif: 7, telat: 1, revisi: 1, review: 1 }));
   it('Selesai', () => expect(bagiTugas(semua, 'selesai', NOW)[0].items.map((t) => t.id)).toEqual(['selesai']));
   it('tabValid & dueDay', () => {
-    expect(tabValid('ngawur')).toBe('hari-ini'); expect(tabValid('nanti')).toBe('nanti');
+    expect(tabValid('ngawur')).toBe('hari-ini'); expect(tabValid('nanti')).toBe('nanti'); expect(tabValid('semua')).toBe('semua');
     expect([ '2026-11-30T10:00', '2026-12-01T10:00', '2026-11-29T10:00', '2026-12-02T10:00', '2026-12-20T10:00' ].map((d) => dueDay(new Date(d + '+07:00').toISOString(), NOW))).toEqual(['Hari ini', 'Besok', 'Kemarin', 'Rabu', '20 Des']);
   });
 });

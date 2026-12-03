@@ -4,7 +4,7 @@ Next.js 14 (App Router) + Supabase. Login Google / magic link; role Leader · Ma
 
 ## Setup
 1. `cp .env.example .env.local` lalu isi URL & anon key Supabase.
-2. Jalankan migrasi berurutan `0001` … `0006` di `supabase/migrations/` (`supabase db push` atau SQL Editor). 0003 = perbaikan grants/workspace, 0004 = Google Drive, 0005 = manajemen tugas (edit, assignee, arsip, checklist, komentar), 0006 = halaman Dokumen (daftar Google Docs/Sheets + folder file).
+2. Jalankan migrasi berurutan `0001` … `0007` di `supabase/migrations/` (`supabase db push` atau SQL Editor). 0003 = perbaikan grants/workspace, 0004 = Google Drive, 0005 = manajemen tugas (edit, assignee, arsip, checklist, komentar), 0006 = halaman Dokumen (daftar Google Docs/Sheets + folder file), 0007 = hapus tugas/project + nama project unik.
 3. Supabase Auth → aktifkan provider Google; tambahkan `http://localhost:3000/auth/callback` ke Redirect URLs.
 4. `npm install && npm run dev` → login → "Buat workspace" (Anda menjadi Leader) → Team → buat undangan.
 5. `npm test` (unit), `npm run typecheck`. Tes database (RLS/RPC): `psql -v ON_ERROR_STOP=1 -d <db> -f tests/db/0005_task_management.test.sql` setelah migrasi diterapkan.
