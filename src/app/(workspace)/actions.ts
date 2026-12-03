@@ -17,11 +17,10 @@ export async function markAllRead() {
   revalidatePath('/notifications');
 }
 
-/** Tombol "Mulai" di daftar tugas: todo/not_started → in_progress. Aturan izin tetap dijaga database (change_task_status). */
+/** Tombol "Mulai" di daftar tugas: ubah status ke Dikerjakan lewat RPC (hak akses dicek di database). */
 export async function mulaiTugas(id: string, kembali: string) {
-  const to = /^\/(?!\/)/.test(kembali) ? kembali : '/my-tasks';   // hanya alamat di dalam aplikasi
+  const balik = kembali === '/tasks' ? '/tasks' : '/my-tasks';   // hanya dua halaman ini yang boleh jadi tujuan
   const { error } = await createClient().rpc('change_task_status', { p_task: id, p_to: 'in_progress' });
-  if (error) redirect(`${to}${to.includes('?') ? '&' : '?'}error=${encodeURIComponent(error.message)}`);
-  revalidatePath('/'); revalidatePath('/my-tasks'); revalidatePath('/tasks');
-  redirect(to);
+  if (error) redirect(`${balik}?error=${encodeURIComponent(error.message)}`);
+  revalidatePath('/my-tasks'); revalidatePath('/tasks'); revalidatePath('/');
 }

@@ -6,5 +6,4 @@ export const summarize = (t: any) => ({
   project: one(t.projects) ? { id: one(t.projects).id, name: one(t.projects).name } : null,
   assignees: (t.task_assignees ?? []).map((a: any) => ({ user_id: a.user_id, display_name: one(a.profiles)?.display_name ?? '' })),
 });
-export const TASK_SELECT = 'id,title,status,priority,due_at,project_id,projects(id,name),task_assignees(user_id,profiles(display_name))';
-
+export const TASK_SELECT = 'id,title,status,priority,due_at,project_id,projects(id,name),task_assignees(user_id,profiles!user_id(display_name))';

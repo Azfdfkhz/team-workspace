@@ -37,7 +37,7 @@ export async function deleteComment(id: string, commentId: string) {
   const { sb } = await requireMember(); done(id, (await sb.rpc('delete_comment', { p_comment: commentId })).error);
 }
 
-// ---- Edit tugas, assignee, arsip, checklist (migration 0005; otorisasi dicek di database) ----
+// ---- Edit tugas, PIC (assignee), arsip, checklist (migration 0005; otorisasi dicek di database) ----
 const editSchema = z.object({
   title: z.string().trim().min(1, 'Judul wajib diisi').max(200, 'Judul maksimal 200 karakter'),
   description: z.string().max(10000, 'Deskripsi terlalu panjang').optional(),
@@ -54,7 +54,7 @@ export async function updateTask(id: string, fd: FormData) {
 }
 export async function setAssignees(id: string, fd: FormData) {
   const ids = fd.getAll('assignees').map(String);
-  if (!ids.every((x) => z.string().uuid().safeParse(x).success)) return back(id, 'Assignee tidak valid');
+  if (!ids.every((x) => z.string().uuid().safeParse(x).success)) return back(id, 'PIC tidak valid');
   const { sb } = await requireMember(); done(id, (await sb.rpc('set_task_assignees', { p_task: id, p_assignees: ids })).error);
 }
 export async function setArchived(id: string, archived: boolean) {
@@ -126,3 +126,5 @@ export async function submit(id: string, fd: FormData) {
   }
   done(id, (await sb.rpc('submit_for_review', { p_task: id, p_message: String(fd.get('message') ?? ''), p_versions: versions })).error);
 }
+
+

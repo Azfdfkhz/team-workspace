@@ -17,6 +17,17 @@ export default {
         line: w('line'),                 // garis tipis
         'line-strong': w('line-strong'), // garis saat di-hover
         primary: w('primary'),
+        'primary-deep': w('primary-deep'),   // tombol utama (#1D735A)
+        'primary-dark': w('primary-dark'),   // teks menu aktif / hover tombol
+        'primary-soft': w('primary-soft'),   // latar menu aktif, chip aktif
+        forest: w('forest'),
+        'hero-a': w('hero-a'),
+        'hero-b': w('hero-b'),
+        info: w('info'),
+        'info-soft': w('info-soft'),
+        faint: w('faint'),                   // label bagian, placeholder, subjudul
+        peach: w('peach'),
+        'peach-ink': w('peach-ink'),
         'primary-hover': w('primary-hover'),
         'primary-press': w('primary-press'),
         'primary-light': w('primary-light'),
@@ -34,9 +45,9 @@ export default {
         purple: w('purple'), 'purple-soft': w('purple-soft'),  // folder ungu
         indigo: w('indigo'), 'indigo-soft': w('indigo-soft'),  // chip jenis dokumen, status Progres
       },
-      fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['var(--font-poppins)', 'Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
       boxShadow: {
-        card: '0 1px 2px rgb(0 0 0 / 0.04)',
+        card: '0 1px 2px rgb(22 48 43 / 0.04), 0 6px 20px rgb(22 48 43 / 0.04)',
       },
     },
   },

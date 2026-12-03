@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireMember, isMgr } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { PageHeader, Empty, ErrorBanner } from '@/components/ui';
+import PendingButton from '@/components/PendingButton';
 async function add(fd: FormData) {
   'use server';
   const sb = createClient(); const { data: { user } } = await sb.auth.getUser();
@@ -25,7 +26,7 @@ export default async function Projects({ searchParams }: { searchParams: { error
       <ErrorBanner msg={searchParams.error} />
       {isMgr(member.role) && <form action={add} className="card mb-4 flex flex-wrap gap-2"><label className="sr-only" htmlFor="name">Nama project</label>
         <input id="name" name="name" required placeholder="Nama project" className="input max-w-xs" /><label className="sr-only" htmlFor="description">Deskripsi</label>
-        <input id="description" name="description" placeholder="Deskripsi (opsional)" className="input max-w-sm" /><button className="btn btn-primary">Tambah</button></form>}
+        <input id="description" name="description" placeholder="Deskripsi (opsional)" className="input max-w-sm" /><PendingButton className="btn btn-primary" pendingText="Menyimpan…">Tambah</PendingButton></form>}
       {!data?.length ? <Empty>Belum ada project.</Empty> : <div className="grid gap-3 md:grid-cols-2">{data.map((p: any) => {
         const ts: any[] = p.tasks ?? []; const d = ts.filter((x) => x.status === 'completed').length;
         return <div key={p.id} className="card"><p className="font-medium">{p.name}</p><p className="text-sm text-muted">{p.description}</p>
