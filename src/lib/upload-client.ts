@@ -9,6 +9,8 @@ type Opts = {
   signal?: AbortSignal;
   fetchFn?: typeof fetch;
   retries?: number;                       // berapa kali mencoba lagi per potongan
+  resumeToken?: string;                   // tiket sesi dari upload sebelumnya (disimpan di browser) -> lanjutkan, bukan mulai dari nol
+  onToken?: (token: string) => void;      // dipanggil saat sesi BARU dibuka, supaya tiketnya bisa disimpan untuk melanjutkan nanti
   wait?: (ms: number) => Promise<void>;   // dipisah supaya tes tidak perlu menunggu sungguhan
 };
 
@@ -28,18 +30,23 @@ export async function uploadToDrive(file: File, o: Opts): Promise<string> {
   const retries = o.retries ?? 5;
   const wait = o.wait ?? sleep;
 
-  const start = await f(ENDPOINT, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: o.signal,
-    body: JSON.stringify({ taskId: o.taskId, name: file.name, type: file.type, size: file.size }),
-  });
-  if (!start.ok) throw new Error(await errorOf(start, 'Gagal memulai upload.'));
-  const { token } = await start.json();
+  let token: string | undefined = o.resumeToken;
+
+  const begin = async () => {
+    const start = await f(ENDPOINT, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: o.signal,
+      body: JSON.stringify({ taskId: o.taskId, name: file.name, type: file.type, size: file.size }),
+    });
+    if (!start.ok) throw new Error(await errorOf(start, 'Gagal memulai upload.'));
+    token = (await start.json()).token as string;
+    o.onToken?.(token);
+  };
 
   // Satu kali kirim. Mengembalikan hasil JSON dari server, atau melempar Error.
   const send = async (offset: number, body: ArrayBuffer | null) => {
     const res = await f(ENDPOINT, {
       method: 'PUT', signal: o.signal, body,
-      headers: { 'x-upload-token': token, 'x-start': String(offset) },
+      headers: { 'x-upload-token': String(token), 'x-start': String(offset) },
     });
     if (res.ok) return res.json() as Promise<{ done: boolean; next?: number; receipt?: string }>;
     const msg = await errorOf(res, `Server menjawab ${res.status}.`);
@@ -49,7 +56,26 @@ export async function uploadToDrive(file: File, o: Opts): Promise<string> {
   };
 
   let offset = 0;
-  let best = 0;
+  if (token) {
+    // Melanjutkan sesi lama (mis. halaman sempat ditutup): tanya Google dulu bagian mana yang sudah diterima.
+    // Tiket sudah tidak berlaku (4xx, mis. kedaluwarsa 24 jam) -> buang dan mulai dari awal.
+    let q: { done: boolean; next?: number; receipt?: string } | undefined;
+    for (let attempt = 0; ; attempt++) {
+      try { q = await send(0, null); break; } catch (e) {
+        if (e instanceof Fatal) { token = undefined; break; }
+        if (o.signal?.aborted || attempt >= retries) throw e;
+        await wait(Math.min(1000 * 2 ** attempt, 15000));
+      }
+    }
+    if (q?.done) {
+      if (!q.receipt) throw new Error('Server tidak mengirim bukti upload.');
+      o.onProgress?.(file.size, file.size);
+      return q.receipt;
+    }
+    if (q) { offset = Math.min(Math.max(q.next ?? 0, 0), file.size); o.onProgress?.(offset, file.size); }
+  }
+  if (!token) await begin();
+  let best = offset;
   let stalled = 0;
   while (true) {
     const chunk = await file.slice(offset, Math.min(offset + CHUNK_SIZE, file.size)).arrayBuffer();

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useFormStatus } from 'react-dom';
 import { removeFromDrive, uploadToDrive } from '@/lib/upload-client';
+import { loadPending, removePending, sameFile, savePending, type Pending } from '@/lib/upload-resume';
 import Icon from '@/components/Icon';
 
 // ── Penghitung kecil yang dipakai bersama FileUploader dan SubmitButton: berapa file sedang diunggah ──
@@ -17,6 +18,7 @@ const useSibuk = () => useSyncExternalStore(langganan, () => sedangUnggah, () =>
 type Item = {
   key: string; file: File; status: 'antri' | 'unggah' | 'selesai' | 'gagal';
   sent: number; receipt?: string; error?: string; ctrl: AbortController;
+  lanjut?: boolean;   // melanjutkan upload yang sebelumnya terputus (tiketnya ditemukan di browser)
 };
 
 const ukuran = (n: number) => n < 1024 ** 2 ? `${Math.max(1, Math.round(n / 1024))} KB` : n < 1024 ** 3 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${(n / 1024 ** 3).toFixed(2)} GB`;
@@ -28,6 +30,9 @@ export function FileUploader({ taskId }: { taskId: string }) {
   const sibuk = useSibuk();
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);       // sedang menyeret file di atas kotak
+  const [tertunda, setTertunda] = useState<Pending[]>([]);   // upload yang terputus sebelumnya, bisa dilanjutkan
+  const muat = () => setTertunda(loadPending(taskId));
+  useEffect(() => { muat(); }, [taskId]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (key: string, patch: Partial<Item>) => {
     ref.current = ref.current.map((i) => (i.key === key ? { ...i, ...patch } : i));
@@ -38,10 +43,18 @@ export function FileUploader({ taskId }: { taskId: string }) {
     antrian.current = antrian.current.then(async () => {
       if (it.ctrl.signal.aborted) return;
       ubah(1); set(it.key, { status: 'unggah' });
+      // Ada tiket dari upload sebelumnya untuk file yang sama persis? Lanjutkan dari bagian yang sudah diterima Google.
+      let cur: Pending | undefined = loadPending(taskId).find((p) => sameFile(p, it.file));
       try {
-        const receipt = await uploadToDrive(it.file, { taskId, signal: it.ctrl.signal, onProgress: (sent) => set(it.key, { sent }) });
+        const receipt = await uploadToDrive(it.file, {
+          taskId, signal: it.ctrl.signal, resumeToken: cur?.token,
+          onToken: (token) => { cur = { token, name: it.file.name, size: it.file.size, modified: it.file.lastModified, sent: 0, createdAt: Date.now() }; savePending(taskId, cur); muat(); },
+          onProgress: (sent) => { set(it.key, { sent }); if (cur) { cur = { ...cur, sent }; savePending(taskId, cur); } },
+        });
+        removePending(taskId, it.file); muat();
         set(it.key, { status: 'selesai', receipt, sent: it.file.size });
       } catch (e) {
+        // Gagal/terputus: tiket SENGAJA dibiarkan tersimpan supaya bisa dilanjutkan nanti.
         if (!it.ctrl.signal.aborted) set(it.key, { status: 'gagal', error: e instanceof Error ? e.message : 'Upload gagal.' });
       } finally { ubah(-1); }
     });
@@ -49,13 +62,14 @@ export function FileUploader({ taskId }: { taskId: string }) {
 
   const pilih = (list: FileList | null) => {
     if (!list?.length) return;
-    const baru: Item[] = Array.from(list).map((file) => ({ key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, status: 'antri', sent: 0, ctrl: new AbortController() }));
+    const baru: Item[] = Array.from(list).map((file) => ({ key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, status: 'antri', sent: 0, ctrl: new AbortController(), lanjut: loadPending(taskId).some((p) => sameFile(p, file)) }));
     ref.current = [...ref.current, ...baru]; setItems(ref.current);
     baru.forEach(unggah);
   };
 
   const hapus = async (it: Item) => {
     it.ctrl.abort();
+    if (it.status !== 'selesai') { removePending(taskId, it.file); muat(); }   // dibatalkan sengaja -> tidak perlu dilanjutkan
     if (it.status === 'selesai' && it.receipt) { try { await removeFromDrive(it.receipt); } catch { /* biarkan: file tetap di folder tugas */ } }
     ref.current = ref.current.filter((i) => i.key !== it.key); setItems(ref.current);
   };
@@ -71,6 +85,7 @@ export function FileUploader({ taskId }: { taskId: string }) {
   useEffect(() => () => ref.current.forEach((i) => i.ctrl.abort()), []);
 
   const buka = () => inputRef.current?.click();
+  const sisa = tertunda.filter((p) => !items.some((i) => sameFile(p, i.file)));   // yang belum dipilih ulang
   return (
     <div className="space-y-3">
       {/* Kotak seret-lepas sesuai desain. Input file TANPA atribut name: isi file tidak ikut terkirim bersama form. */}
@@ -86,6 +101,18 @@ export function FileUploader({ taskId }: { taskId: string }) {
         <p className="text-xs text-ink">Seret file ke sini atau <span className="font-semibold text-primary-deep">pilih file</span></p>
         <p className="text-[11px] leading-4 text-faint">Semua jenis dan ukuran, disimpan di Google Drive</p>
       </div>
+      {sisa.length > 0 && (
+        <div role="status" className="rounded-2xl border border-line bg-primary-soft/50 p-3 text-xs leading-5">
+          <p className="font-semibold text-ink">Ada upload yang belum selesai</p>
+          <p className="mt-0.5 text-muted">Pilih lagi file yang sama (nama, ukuran, dan tanggal ubah harus sama) untuk melanjutkan; bagian yang sudah terkirim tidak diulang.</p>
+          <ul className="mt-2 space-y-1.5">
+            {sisa.map((p) => (
+              <li key={`${p.name}-${p.size}-${p.modified}`} className="flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-ink" title={p.name}>{p.name} · {p.size ? Math.min(100, Math.round((p.sent / p.size) * 100)) : 0}% terkirim</span>
+                <button type="button" className="btn btn-sm shrink-0" onClick={() => { removePending(taskId, { name: p.name, size: p.size, lastModified: p.modified }); muat(); }}>Buang</button>
+              </li>))}
+          </ul>
+        </div>)}
       <input ref={inputRef} type="file" multiple tabIndex={-1} className="sr-only" aria-label="Pilih file" onChange={(e) => { pilih(e.target.files); e.target.value = ''; }} />
       {items.length > 0 && (
         <ul className="space-y-2">
@@ -98,7 +125,7 @@ export function FileUploader({ taskId }: { taskId: string }) {
                     <p className="truncate font-medium">{it.file.name}</p>
                     <p className={`text-xs ${it.status === 'gagal' ? 'text-bad' : it.status === 'selesai' ? 'text-ok' : 'text-muted'}`}>
                       {it.status === 'antri' && `Menunggu giliran · ${ukuran(it.file.size)}`}
-                      {it.status === 'unggah' && `Mengunggah… ${pct}% · ${ukuran(it.sent)} dari ${ukuran(it.file.size)}`}
+                      {it.status === 'unggah' && `${it.lanjut ? 'Melanjutkan upload… ' : 'Mengunggah… '}${pct}% · ${ukuran(it.sent)} dari ${ukuran(it.file.size)}`}
                       {it.status === 'selesai' && `Tersimpan di Google Drive · ${ukuran(it.file.size)}`}
                       {it.status === 'gagal' && (it.error ?? 'Upload gagal.')}
                     </p>
