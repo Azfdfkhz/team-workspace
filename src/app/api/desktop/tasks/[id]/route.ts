@@ -41,3 +41,23 @@ export const GET = route(async (req, { params }: { params: { id: string } }) => 
     can_review: mgr && status === 'in_review' && !!s && !review && s.submitted_by !== c.user.id,
   });
 });
+
+// ---- Edit / hapus tugas (Leader/Management; otorisasi final di database, sama dengan web updateTask & deleteTask) ----
+import { z } from 'zod';
+import { dbError, parseBody, requireMgr } from '@/lib/desktop/http';
+import { syncTaskToSheet, warningOf } from '@/lib/documents/task-sync';
+export const PATCH = route(async (req, { params }: { params: { id: string } }) => {
+  const c = await ctx(req); requireMgr(c); const id = idParam(params.id);
+  const b = await parseBody(req, z.object({
+    title: z.string().trim().min(1, 'Judul wajib diisi').max(200, 'Judul maksimal 200 karakter'), description: z.string().max(10000).nullish(),
+    priority: z.enum(['low', 'medium', 'high', 'urgent']), due_at: z.string().datetime({ offset: true }).nullish(), project_id: z.string().uuid().nullish() }));
+  const { error } = await c.sb.rpc('update_task', { p_task: id, p_title: b.title, p_description: b.description ?? null, p_priority: b.priority, p_due: b.due_at ?? null, p_project: b.project_id ?? null });
+  if (error) dbError(error);
+  return json({ ok: true, sheet_warning: warningOf(await syncTaskToSheet(c.sb, id, ['name', 'desc', 'deadline'])) });
+});
+export const DELETE = route(async (req, { params }: { params: { id: string } }) => {
+  const c = await ctx(req); requireMgr(c); const id = idParam(params.id);
+  const { error } = await c.sb.rpc('delete_task', { p_task: id });
+  if (error) dbError(error);
+  return json({ ok: true });
+});
