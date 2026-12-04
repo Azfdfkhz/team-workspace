@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { summarize, TASK_SELECT } from '@/lib/desktop/tasks';
+import { syncTaskToSheet, warningOf, sheetWarning } from '@/lib/documents/task-sync';
+import { joinTabRef } from '@/lib/documents/task-sheet';
+import { dbMessage } from '@/lib/documents/server';
 import { ApiError, ACTIVE, ctx, json, must, parseBody, parseQuery, requireMgr, route } from '@/lib/desktop/http';
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +34,8 @@ export const POST = route(async (req) => {
     priority: z.enum(['low', 'medium', 'high', 'urgent']).default('medium'),
     due_at: z.string().datetime({ offset: true }).nullish(), project_id: z.string().uuid().nullish(),
     assignee_ids: z.array(z.string().uuid()).max(50).default([]), checklist: z.array(z.string().trim().min(1).max(300)).max(50).default([]),
+    // Opsional: simpan juga ke Spreadsheet (sama dengan kartu "Simpan ke Spreadsheet" di web).
+    sheet: z.object({ doc_id: z.string().uuid(), tab: z.string().trim().min(1).max(100), table: z.string().trim().max(100).nullish() }).nullish(),
   }));
   // Anti-duplicate (double click / retry): same creator + same title within the last 15s returns the existing task.
   const since = new Date(Date.now() - 15_000).toISOString();
@@ -40,5 +45,16 @@ export const POST = route(async (req) => {
     p_title: b.title, p_description: b.description ?? null, p_priority: b.priority, p_due: b.due_at ?? null,
     p_project: b.project_id ?? null, p_assignees: b.assignee_ids, p_checklist: b.checklist }));
   if (!id) throw new ApiError(500, 'server', 'Task gagal dibuat.');
-  return json({ id }, 201);
+  // Tugas sudah tersimpan; kegagalan Google hanya jadi peringatan (sama dengan web).
+  let sheet_warning: string | null = null;
+  if (b.sheet) {
+    const tab = joinTabRef(b.sheet.tab, b.sheet.table?.trim() || null);
+    if (tab.length > 100) sheet_warning = sheetWarning('Nama tab + nama tabel terlalu panjang (maksimal 100 huruf).');
+    else {
+      const l = await c.sb.rpc('link_task_sheet', { p_task: id, p_document: b.sheet.doc_id, p_tab: tab });
+      const w = l.error ? dbMessage(l.error.message) : warningOf(await syncTaskToSheet(c.sb, id as string));
+      sheet_warning = w ? sheetWarning(w) : null;
+    }
+  }
+  return json({ id, sheet_warning }, 201);
 });
