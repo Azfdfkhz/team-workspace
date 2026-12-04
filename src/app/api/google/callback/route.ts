@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     res.cookies.set('g_oauth_state', '', { path: '/api/google', maxAge: 0 });   // state sekali pakai
     return res;
   };
-  const fail = (msg: string) => done(`/settings?error=${encodeURIComponent(msg)}`);
+  const fail = (msg: string) => done(`/settings?tab=integrasi&error=${encodeURIComponent(msg)}`);
 
   const { sb, member } = await getCtx();
   if (member?.role !== 'leader') return done(`/?error=${encodeURIComponent('Hanya Leader yang dapat menghubungkan Google Drive.')}`);
@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
       p_email: email, p_encrypted_token: encryptSecret(tokens.refreshToken), p_root_folder: rootId,
     });
     if (error) return fail(`Gagal menyimpan koneksi: ${error.message}`);
-    return done('/settings?drive=connected');
+    return done('/settings?tab=integrasi&drive=connected');
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Terjadi kesalahan saat menghubungkan Google Drive.');
   }

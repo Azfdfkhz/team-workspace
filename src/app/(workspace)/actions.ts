@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { syncTaskToSheet, warningOf } from '@/lib/documents/task-sync';
+import { SEMUA_KUNCI, type KunciNotif } from '@/lib/notif-prefs';
 export type SetupState = { error: string };
 export async function createWorkspace(_prev: SetupState, fd: FormData): Promise<SetupState> {
   const name = String(fd.get('name') ?? '').trim();
@@ -33,5 +34,12 @@ export async function mulaiTugas(id: string, kembali: string) {
 /** Menandai tutorial sudah dilihat. Disimpan di data akun pengguna (tanpa tabel baru), jadi ikut ke perangkat lain. */
 export async function tandaiTutorialSelesai() {
   const { error } = await createClient().auth.updateUser({ data: { tutorial_selesai: true } });
+  return { ok: !error };
+}
+
+/** Simpan satu pilihan notifikasi (Pengaturan > Notifikasi). Dipanggil otomatis saat saklar diubah. */
+export async function simpanPilihanNotif(kunci: string, nilai: boolean) {
+  if (!SEMUA_KUNCI.has(kunci as KunciNotif) || typeof nilai !== 'boolean') return { ok: false };
+  const { error } = await createClient().rpc('set_notification_pref', { p_key: kunci, p_value: nilai });
   return { ok: !error };
 }
