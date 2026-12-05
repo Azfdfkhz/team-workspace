@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { requireMember, isMgr } from '@/lib/auth/session';
+import { requireMember, isMgr, perm } from '@/lib/auth/session';
 import { StatusBadge, ErrorBanner, NoticeBanner, Preview, PRIORITY, fmt, arr, isOverdue } from '@/components/ui';
 import { whyTransitionBlocked, type TaskStatus, type Role } from '@/lib/permissions/task-status';
 import { FileUploader, SubmitButton } from '@/components/UploadBox';
@@ -54,7 +54,7 @@ function FileRow({ v, url, by }: { v: any; url?: string | null; by?: string | nu
 
 export default async function TaskDetail({ params, searchParams }: { params: { taskId: string }; searchParams: { error?: string; warn?: string; tab?: string } }) {
   const { sb, user, member } = await requireMember();
-  const id = params.taskId; const role = member.role as Role; const mgr = isMgr(role);
+  const id = params.taskId; const role = member.role as Role; const mgr = isMgr(role); const bisaHapus = perm(member, 'delete');
   const tab: Tab = searchParams.tab === 'submission' || searchParams.tab === 'komentar' ? searchParams.tab : 'detail';
   const { data: t, error: tErr } = await sb.from('tasks').select('*, projects(name), task_assignees(user_id,profiles!user_id(display_name))').eq('id', id).maybeSingle();
   if (tErr) throw new Error(`Gagal membaca tugas: ${tErr.message}`);   // error asli ditampilkan, bukan disamarkan jadi 404
@@ -65,7 +65,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
     sb.from('task_submissions').select('*, profiles:submitted_by(display_name), task_reviews(*, profiles:reviewer_id(display_name)), submission_attachments(attachment_versions(*))')
       .eq('task_id', id).order('submission_number', { ascending: false }),
     sb.rpc('drive_status'),   // apakah Google Drive sudah terhubung?
-    mgr ? sb.from('workspace_members').select('user_id,profiles(display_name,email)').eq('status', 'active') : Promise.resolve({ data: [] as any[] }),
+    mgr ? sb.from('workspace_members').select('user_id,profiles(display_name,email)').eq('status', 'active').eq('workspace_id', member.workspace_id) : Promise.resolve({ data: [] as any[] }),
     mgr ? sb.from('projects').select('id,name').order('name') : Promise.resolve({ data: [] as any[] }),
     sb.from('activity_logs').select('id,event_type,metadata,created_at,profiles:actor_id(display_name)').eq('resource_type', 'task').eq('resource_id', id).order('created_at', { ascending: false }).limit(8),
     sb.from('task_sheet_links').select('tab_title,row_number,last_error,documents(title,provider_file_id)').eq('task_id', id).maybeSingle(),
@@ -110,7 +110,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
   const bisaMulai = bisaUbahStatus && ['not_started', 'todo'].includes(t.status) && !moves.find((m) => m.to === 'in_progress')?.why;
   const menuStatus = bisaUbahStatus ? moves.filter((m) => !m.why && t.status !== m.to && !(m.to === 'in_progress' && bisaMulai)) : [];
   const bisaBukaLagi = mgr && !archived && t.status === 'completed';
-  const adaMenu = menuStatus.length > 0 || bisaBukaLagi || mgr;
+  const adaMenu = menuStatus.length > 0 || bisaBukaLagi || mgr || bisaHapus;
   const editable = mgr && !archived;
   const picEditable = editable && !['completed', 'cancelled'].includes(t.status);
   const namaProject = t.projects?.name ?? 'Tanpa project';
@@ -171,7 +171,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                       {to === 'cancelled' ? 'Batalkan tugas' : to === 'todo' ? 'Kembalikan ke To do' : t.status === 'revision' ? 'Kembali ke Dikerjakan' : 'Mulai kerjakan'}</PendingButton></form>))}
                   {bisaBukaLagi && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className={MENU_ITEM}>Buka kembali tugas</PendingButton></form>}
                   {mgr && !archived && <form action={setArchived.bind(null, id, true)}><PendingButton className={MENU_ITEM}>Arsipkan tugas</PendingButton></form>}
-                  {mgr && (
+                  {bisaHapus && (
                     <details className="rounded-xl open:bg-bad-soft/60">
                       <summary className={`${SUMMARY} flex min-h-9 items-center rounded-xl px-3 text-sm font-medium text-bad hover:bg-bad-soft`}>Hapus tugas…</summary>
                       <div className="space-y-3 px-3 pb-3 pt-1">

@@ -5,44 +5,76 @@ import { requireMember, isMgr } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { PageHeader, ErrorBanner, fmt } from '@/components/ui';
 
+const back = (msg: string) => redirect(`/team?error=${encodeURIComponent(msg)}`);
+const flag = (fd: FormData, k: string) => fd.get(k) === 'on';
+
 async function invite(fd: FormData) {
   'use server';
-  const sb = createClient(); const { data: { user } } = await sb.auth.getUser();
-  const { data: m } = await sb.from('workspace_members').select('workspace_id').eq('user_id', user!.id).eq('role', 'leader').eq('status', 'active').maybeSingle();
-  if (!m) redirect('/team?error=Hanya Leader yang dapat mengundang');
-  const email = String(fd.get('email') ?? '').trim().toLowerCase(); const role = fd.get('role') === 'management' ? 'management' : 'member';
-  if (!email.includes('@')) redirect('/team?error=Email tidak valid');
+  const { sb, user, member } = await requireMember();
+  if (member.role !== 'leader') back('Hanya Leader yang dapat mengundang');
+  const email = String(fd.get('email') ?? '').trim().toLowerCase();
+  const roleId = String(fd.get('role_id') ?? '');
+  if (!email.includes('@')) back('Email tidak valid');
+  if (!roleId) back('Pilih role');
   const token = randomBytes(24).toString('hex');   // only the hash is stored (FR-AUTH-05)
-  const { error } = await sb.from('workspace_invitations').insert({ workspace_id: m.workspace_id, email, role, invited_by: user!.id,
+  // kolom "role" (tingkat) diisi otomatis oleh database dari role_id
+  const { error } = await sb.from('workspace_invitations').insert({ workspace_id: member.workspace_id, email, role_id: roleId, invited_by: user.id,
     token_hash: createHash('sha256').update(token).digest('hex'), expires_at: new Date(Date.now() + 7 * 864e5).toISOString() });
-  if (error) redirect(`/team?error=${encodeURIComponent(error.message)}`);
+  if (error) back(error.message);
   redirect(`/team?link=${token}`);   // shown once; share it with the invitee
 }
 async function setRole(userId: string, fd: FormData) {
   'use server';
-  const { error } = await createClient().from('workspace_members').update({ role: fd.get('role') === 'management' ? 'management' : 'member' }).eq('user_id', userId);
-  if (error) redirect(`/team?error=${encodeURIComponent(error.message)}`); revalidatePath('/team');
+  const { error } = await createClient().rpc('set_member_role', { p_user: userId, p_role: String(fd.get('role_id') ?? '') });
+  if (error) back(error.message); revalidatePath('/team');
 }
 async function setStatus(userId: string, status: string) {
   'use server';
-  const { error } = await createClient().from('workspace_members').update({ status }).eq('user_id', userId);
-  if (error) redirect(`/team?error=${encodeURIComponent(error.message)}`); revalidatePath('/team');
+  const { sb, member } = await requireMember();
+  const { error } = await sb.from('workspace_members').update({ status }).eq('user_id', userId).eq('workspace_id', member.workspace_id);
+  if (error) back(error.message); revalidatePath('/team');
 }
 async function transfer(fd: FormData) {
   'use server';
   const { error } = await createClient().rpc('transfer_ownership', { p_new_leader: String(fd.get('to')) });
-  if (error) redirect(`/team?error=${encodeURIComponent(error.message)}`);
+  if (error) back(error.message);
   redirect('/');
 }
+async function addRole(fd: FormData) {
+  'use server';
+  const { error } = await createClient().rpc('create_role', { p_name: String(fd.get('name') ?? ''), p_view_all: flag(fd, 'view_all'), p_create: flag(fd, 'create'), p_delete: flag(fd, 'delete') });
+  if (error) back(error.message); revalidatePath('/team');
+}
+async function saveRole(roleId: string, fd: FormData) {
+  'use server';
+  const { error } = await createClient().rpc('update_role', { p_role: roleId, p_name: String(fd.get('name') ?? ''), p_view_all: flag(fd, 'view_all'), p_create: flag(fd, 'create'), p_delete: flag(fd, 'delete') });
+  if (error) back(error.message); revalidatePath('/team');
+}
+async function removeRole(roleId: string) {
+  'use server';
+  const { error } = await createClient().rpc('delete_role', { p_role: roleId });
+  if (error) back(error.message); revalidatePath('/team');
+}
+
+const Cek = ({ name, label, on, disabled }: { name: string; label: string; on: boolean; disabled?: boolean }) => (
+  <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name={name} defaultChecked={on} disabled={disabled} className="h-4 w-4" />{label}</label>);
 
 export default async function Team({ searchParams }: { searchParams: { error?: string; link?: string } }) {
   const { sb, member, user } = await requireMember();
   if (!isMgr(member.role)) redirect('/');
   const leader = member.role === 'leader';
-  const [{ data: members }, { data: invites }] = await Promise.all([
-    sb.from('workspace_members').select('user_id,role,status,joined_at,profiles(display_name,email)').order('joined_at'),
-    leader ? sb.from('workspace_invitations').select('id,email,role,status,expires_at').order('created_at', { ascending: false }).limit(10) : Promise.resolve({ data: [] as any[] }),
+  const ws = member.workspace_id as string;
+  const [{ data: members }, { data: invites }, { data: roles }] = await Promise.all([
+    sb.from('workspace_members').select('user_id,role,role_id,status,joined_at,profiles(display_name,email),workspace_roles(name)').eq('workspace_id', ws).order('joined_at'),
+    leader ? sb.from('workspace_invitations').select('id,email,role,status,expires_at,workspace_roles(name)').eq('workspace_id', ws).order('created_at', { ascending: false }).limit(10) : Promise.resolve({ data: [] as any[] }),
+    sb.from('workspace_roles').select('id,name,is_leader,can_view_all,can_create_task,can_delete_task').eq('workspace_id', ws).order('position'),
   ]);
+  const roleList = (roles ?? []) as any[];
+  const assignable = roleList.filter((r) => !r.is_leader);
+  const pakai = (id: string) => ((members ?? []) as any[]).filter((m) => m.role_id === id).length;
+  const nm = (x: any) => (Array.isArray(x) ? x[0] : x)?.name as string | undefined;
+  const RoleSelect = ({ id, def }: { id: string; def?: string }) => (
+    <select id={id} name="role_id" defaultValue={def} className="input !min-h-[32px] w-auto" required>{assignable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>);
   return (
     <>
       <PageHeader title="Team" sub={`${members?.length ?? 0} anggota`} />
@@ -51,22 +83,42 @@ export default async function Team({ searchParams }: { searchParams: { error?: s
         <code className="break-all">{`/invite/${searchParams.link}`}</code> — tambahkan domain aplikasi di depannya.</div>}
       {leader && <form action={invite} className="card mb-4 flex flex-wrap items-end gap-2">
         <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required className="input" /></div>
-        <div><label className="label" htmlFor="role">Role</label><select id="role" name="role" className="input"><option value="member">Member</option><option value="management">Management</option></select></div>
+        <div><label className="label" htmlFor="role">Role</label><RoleSelect id="role" /></div>
         <button className="btn btn-primary">Buat undangan</button></form>}
       <div className="card divide-y divide-line">{(members ?? []).map((m: any) => (
         <div key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
           <div><p className="font-medium">{m.profiles?.display_name}</p><p className="text-xs text-muted">{m.profiles?.email} · bergabung {fmt(m.joined_at)}</p></div>
-          <div className="flex items-center gap-2"><span className="text-xs">{m.role} · {m.status}</span>
+          <div className="flex items-center gap-2"><span className="text-xs">{nm(m.workspace_roles) ?? m.role} · {m.status}</span>
             {leader && m.role !== 'leader' && <>
               <form action={setRole.bind(null, m.user_id)} className="flex gap-1"><label className="sr-only" htmlFor={`r-${m.user_id}`}>Role</label>
-                <select id={`r-${m.user_id}`} name="role" defaultValue={m.role} className="input !min-h-[32px] w-auto"><option value="member">Member</option><option value="management">Management</option></select><button className="btn !min-h-[32px]">Simpan</button></form>
+                <RoleSelect id={`r-${m.user_id}`} def={m.role_id ?? undefined} /><button className="btn !min-h-[32px]">Simpan</button></form>
               <form action={setStatus.bind(null, m.user_id, m.status === 'active' ? 'suspended' : 'active')}><button className="btn !min-h-[32px]">{m.status === 'active' ? 'Suspend' : 'Aktifkan'}</button></form></>}
           </div></div>))}</div>
+
+      {leader && <>
+        <h2 className="mb-1 mt-6 text-sm font-semibold">Role &amp; hak akses</h2>
+        <p className="mb-2 text-xs text-muted">Leader tetap yang berkuasa: hanya Leader yang bisa mengundang, mengubah role, mengelola integrasi, dan transfer kepemilikan. Role lain diatur hak tugasnya di sini.</p>
+        <div className="card divide-y divide-line">{roleList.map((r) => (
+          <form key={r.id} action={saveRole.bind(null, r.id)} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+            <div><label className="sr-only" htmlFor={`n-${r.id}`}>Nama role</label><input id={`n-${r.id}`} name="name" defaultValue={r.name} required maxLength={40} className="input !min-h-[32px] w-44" /></div>
+            <Cek name="view_all" label="Lihat semua tugas" on={r.can_view_all} disabled={r.is_leader} />
+            <Cek name="create" label="Tambah tugas" on={r.can_create_task} disabled={r.is_leader} />
+            <Cek name="delete" label="Hapus tugas" on={r.can_delete_task} disabled={r.is_leader} />
+            <span className="text-xs text-muted">{pakai(r.id)} anggota{r.is_leader ? ' · semua hak' : ''}</span>
+            <span className="ml-auto flex gap-1"><button className="btn !min-h-[32px]">Simpan</button>
+              {!r.is_leader && <button formAction={removeRole.bind(null, r.id)} disabled={pakai(r.id) > 0} title={pakai(r.id) > 0 ? 'Pindahkan anggotanya dulu' : undefined} className="btn !min-h-[32px] disabled:opacity-50">Hapus</button>}</span>
+          </form>))}</div>
+        <form action={addRole} className="card mt-3 flex flex-wrap items-end gap-3">
+          <div><label className="label" htmlFor="role-baru">Role baru</label><input id="role-baru" name="name" required maxLength={40} className="input" placeholder="mis. UI Designer" /></div>
+          <Cek name="view_all" label="Lihat semua tugas" on /><Cek name="create" label="Tambah tugas" on /><Cek name="delete" label="Hapus tugas" on />
+          <button className="btn btn-primary">Tambah role</button>
+        </form></>}
+
       {leader && invites && invites.length > 0 && <><h2 className="mb-2 mt-6 text-sm font-semibold">Undangan terakhir</h2>
-        <div className="card divide-y divide-line text-sm">{invites.map((i: any) => <div key={i.id} className="flex justify-between py-2"><span>{i.email} · {i.role}</span><span className="text-muted">{i.status}</span></div>)}</div></>}
+        <div className="card divide-y divide-line text-sm">{invites.map((i: any) => <div key={i.id} className="flex justify-between py-2"><span>{i.email} · {nm(i.workspace_roles) ?? i.role}</span><span className="text-muted">{i.status}</span></div>)}</div></>}
       {leader && <form action={transfer} className="card mt-6 flex flex-wrap items-end gap-2"><div><label className="label" htmlFor="to">Transfer kepemilikan ke</label>
         <select id="to" name="to" required className="input">{(members ?? []).filter((m: any) => m.user_id !== user.id && m.status === 'active').map((m: any) => <option key={m.user_id} value={m.user_id}>{m.profiles?.display_name}</option>)}</select></div>
-        <button className="btn">Transfer (Anda menjadi Management)</button></form>}
+        <button className="btn">Transfer (Anda menukar role dengan Leader baru)</button></form>}
     </>
   );
 }

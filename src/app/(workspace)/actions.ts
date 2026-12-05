@@ -12,6 +12,20 @@ export async function createWorkspace(_prev: SetupState, fd: FormData): Promise<
   if (error) return { error: error.message };
   redirect('/');
 }
+/** Pindah workspace aktif (database menyimpannya, jadi semua halaman otomatis memakai workspace yang dipilih). */
+export async function switchWorkspace(id: string) {
+  const { error } = await createClient().rpc('set_active_workspace', { p_ws: id });
+  revalidatePath('/', 'layout');
+  redirect(error ? `/?error=${encodeURIComponent(error.message)}` : '/');
+}
+/** Leader membuat workspace tambahan (mis. satu untuk development web, satu untuk tugas real). */
+export async function buatWorkspaceBaru(fd: FormData) {
+  const name = String(fd.get('name') ?? '').trim();
+  if (!name) redirect('/?error=' + encodeURIComponent('Nama workspace wajib diisi'));
+  const { error } = await createClient().rpc('create_workspace', { p_name: name });
+  revalidatePath('/', 'layout');
+  redirect(error ? `/?error=${encodeURIComponent(error.message)}` : '/');
+}
 export async function signOut() { await createClient().auth.signOut(); redirect('/login'); }
 export async function markAllRead() {
   const sb = createClient(); const { data: { user } } = await sb.auth.getUser();

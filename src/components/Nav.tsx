@@ -4,15 +4,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Icon from './Icon';
 import Avatar from './Avatar';
+import WorkspaceSwitcher, { type WsItem } from './WorkspaceSwitcher';
 
 export type NavProject = { id: string; name: string; count: number; color: string; href: string };
 type Props = {
   workspace: string; roleLabel: string; memberCount: number; myCount: number; reviewCount: number;
-  showAllTasks: boolean; mgr: boolean; projects: NavProject[]; userName: string; wsInitials: string; signOut: ReactNode;
+  showAllTasks: boolean; mgr: boolean; workspaces: WsItem[]; canCreateWorkspace: boolean; projects: NavProject[]; userName: string; wsInitials: string; signOut: ReactNode;
 };
 type Item = { href: string; label: string; icon: string; badge?: number };
 
-export default function Nav({ workspace, roleLabel, memberCount, myCount, reviewCount, showAllTasks, mgr, projects, userName, wsInitials, signOut }: Props) {
+export default function Nav({ workspace, roleLabel, memberCount, myCount, reviewCount, showAllTasks, mgr, workspaces, canCreateWorkspace, projects, userName, wsInitials, signOut }: Props) {
   const p = usePathname();
   const on = (h: string) => (h === '/' ? p === '/' : p.startsWith(h));
   const main: Item[] = [
@@ -56,10 +57,10 @@ export default function Nav({ workspace, roleLabel, memberCount, myCount, review
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-xl font-bold text-on-primary">T</span>
           <span className="text-xl font-bold tracking-tight text-ink">Teamspace</span>
         </Link>
-        <div className="mb-[26px] flex h-[52px] items-center gap-3 rounded-2xl bg-sunken px-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-xs font-bold text-primary-dark">{wsInitials}</span>
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold leading-tight text-ink">{workspace}</p><p className="truncate text-xs leading-tight text-muted">{roleLabel} · {memberCount} anggota</p></div>
-          <Icon name="chevron" className="h-4 w-4 shrink-0 text-faint" />
+        <div className="mb-[26px]">
+          <WorkspaceSwitcher items={workspaces} canCreate={canCreateWorkspace} summary={<>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-xs font-bold text-primary-dark">{wsInitials}</span>
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold leading-tight text-ink">{workspace}</p><p className="truncate text-xs leading-tight text-muted">{roleLabel} · {memberCount} anggota</p></div></>} />
         </div>
         <p className={`${head} mb-2.5`}>Utama</p>
         <nav aria-label="Navigasi utama" className="flex flex-col gap-1">{main.map(link)}</nav>

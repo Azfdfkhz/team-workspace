@@ -1,4 +1,4 @@
-import { getCtx, getProfile, isMgr } from '@/lib/auth/session';
+import { getCtx, getProfile, isMgr, perm, roleLabel as labelRole } from '@/lib/auth/session';
 import { signOut, tandaiTutorialSelesai } from './actions';
 import TopBar from '@/components/TopBar';
 import Icon from '@/components/Icon';
@@ -9,7 +9,7 @@ import SetupForm from '@/components/SetupForm';
 import Tutorial from '@/components/Tutorial';
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-  const { member, sb, user } = await getCtx();
+  const { member, sb, user, workspaces } = await getCtx();
 
   if (!member) {
     return (
@@ -25,14 +25,13 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   }
 
   const mgr = isMgr(member.role as string);
-  const ROLE: Record<string, string> = { leader: 'Leader', management: 'Management', member: 'Member' };
   const open = (t: any) => t && !t.archived_at && !['completed', 'cancelled'].includes(t.status);
   // Semua pertanyaan ke Supabase berjalan bersamaan.
   const [{ name }, unreadQ, myQ, memQ, projQ, reviewQ] = await Promise.all([
     getProfile(),
     sb.from('notifications').select('id', { count: 'exact', head: true }).eq('recipient_id', user.id).is('read_at', null),
     sb.from('task_assignees').select('tasks!inner(id)', { count: 'exact', head: true }).eq('user_id', user.id).is('tasks.archived_at', null).not('tasks.status', 'in', '(completed,cancelled)'),
-    sb.from('workspace_members').select('user_id', { count: 'exact', head: true }).eq('status', 'active'),
+    sb.from('workspace_members').select('user_id', { count: 'exact', head: true }).eq('status', 'active').eq('workspace_id', member.workspace_id),
     sb.from('projects').select('id,name,tasks(status,archived_at)').eq('status', 'active').order('name').limit(8),
         // Lencana "Semua Tugas" = jumlah tugas yang menunggu review. Untuk Member, database (RLS) otomatis membatasinya ke tugas miliknya.
     sb.from('tasks').select('id', { count: 'exact', head: true }).eq('status', 'in_review').is('archived_at', null),
@@ -47,11 +46,12 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   );
   return (
     <div className="min-h-screen">
-      <Nav workspace={wsName} roleLabel={ROLE[member.role as string] ?? 'Member'} memberCount={memQ.count ?? 0} myCount={myQ.count ?? 0}
-        reviewCount={reviewQ.count ?? 0} showAllTasks={mgr || MEMBER_LIHAT_SEMUA_TUGAS} mgr={mgr}
+      <Nav workspace={wsName} roleLabel={labelRole(member)} memberCount={memQ.count ?? 0} myCount={myQ.count ?? 0}
+        reviewCount={reviewQ.count ?? 0} showAllTasks={perm(member, 'viewAll') || MEMBER_LIHAT_SEMUA_TUGAS} mgr={mgr}
+        workspaces={workspaces} canCreateWorkspace={member.role === 'leader'}
         projects={projects} userName={name} wsInitials={ini(wsName)} signOut={signOutBtn} />
       <main className="min-h-screen px-4 pb-28 pt-4 md:ml-[304px] md:px-0 md:pb-5 md:pr-5 md:pt-5">
-        <TopBar unread={unreadQ.count ?? 0} initials={ini(name)} canCreate={mgr} />
+        <TopBar unread={unreadQ.count ?? 0} initials={ini(name)} canCreate={perm(member, 'create')} />
         {children}
       </main>
             {/* Tutorial sorot: otomatis sekali untuk pengguna yang belum melihatnya; dibuka lagi lewat Pengaturan. */}

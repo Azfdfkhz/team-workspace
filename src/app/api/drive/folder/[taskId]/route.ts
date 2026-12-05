@@ -19,10 +19,10 @@ export async function GET(req: NextRequest, { params }: { params: { taskId: stri
   if (!z.string().uuid().safeParse(params.taskId).success) return text('Tugas tidak ditemukan.', 404);
 
   // RLS: tugas yang tidak boleh dilihat pengguna tidak akan terbaca.
-  const { data: t } = await sb.from('tasks').select('id, title, project_id, projects(name)').eq('id', params.taskId).maybeSingle();
+  const { data: t } = await sb.from('tasks').select('id, title, workspace_id, project_id, projects(name)').eq('id', params.taskId).maybeSingle();
   if (!t) return text('Tugas tidak ditemukan.', 404);
   const [{ data: m }, { data: a }] = await Promise.all([
-    sb.from('workspace_members').select('role').eq('user_id', user.id).eq('status', 'active').maybeSingle(),
+    sb.from('workspace_members').select('role').eq('user_id', user.id).eq('status', 'active').eq('workspace_id', (t as any).workspace_id).maybeSingle(),
     sb.from('task_assignees').select('user_id').eq('task_id', params.taskId).eq('user_id', user.id).maybeSingle(),
   ]);
   if (!(isMgr(m?.role) || a)) return text('Hanya PIC tugas atau Management yang boleh membuka folder ini.', 403);

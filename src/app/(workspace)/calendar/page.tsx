@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { requireMember, isMgr } from '@/lib/auth/session';
+import { requireMember, isMgr, perm } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import KalenderView from '@/components/KalenderView';
 import { inputToIso, todayKey } from '@/lib/datetime';
@@ -41,7 +41,7 @@ async function tambah(fd: FormData) {
 
 export default async function Calendar({ searchParams }: { searchParams: { v?: string; d?: string; p?: string; error?: string; dibuat?: string } }) {
   const { sb, member } = await requireMember();
-  const mgr = isMgr(member.role);
+  const mgr = isMgr(member.role); const bisaTambah = perm(member, 'create');
   const hariIni = todayKey();
   const v = tampilanValid(searchParams.v);
   const d = keyValid(searchParams.d, hariIni);
@@ -57,7 +57,7 @@ export default async function Calendar({ searchParams }: { searchParams: { v?: s
     aktifSaja(sb.from('tasks').select(KOLOM)).not('due_at', 'is', null).lt('due_at', awalWibIso(tambahHari(hariIni, 4))).order('due_at').limit(60),
     // Panel tanggal yang diklik: SEMUA tugas (apa pun statusnya) yang deadline-nya di tanggal itu.
     sb.from('tasks').select(KOLOM).is('archived_at', null).gte('due_at', awalWibIso(pilih)).lt('due_at', awalWibIso(tambahHari(pilih, 1))).order('due_at').limit(100),
-    mgr ? sb.from('workspace_members').select('user_id,profiles(display_name)').eq('status', 'active') : Promise.resolve({ data: [] as any[] }),
+    mgr ? sb.from('workspace_members').select('user_id,profiles(display_name)').eq('status', 'active').eq('workspace_id', member.workspace_id) : Promise.resolve({ data: [] as any[] }),
     mgr ? sb.from('projects').select('id,name').order('name') : Promise.resolve({ data: [] as any[] }),
   ]);
   if (error) throw new Error(`Gagal membaca kalender: ${error.message}`);
@@ -65,6 +65,6 @@ export default async function Calendar({ searchParams }: { searchParams: { v?: s
   const panel = pilih === hariIni ? panelHariIni : ((hariPilihan ?? []) as any[]).map(ke);
   return <KalenderView v={v} d={d} hariIni={hariIni} pilih={pilih} tugas={((data ?? []) as any[]).map(ke)} panel={panel} error={searchParams.error}
     notice={searchParams.dibuat ? 'Tugas berhasil dibuat.' : undefined}
-    form={mgr ? { action: tambah, anggota: ((anggota ?? []) as any[]).map((m) => ({ id: m.user_id as string, nama: (arr<any>(m.profiles)[0]?.display_name ?? '—') as string })),
+    form={bisaTambah ? { action: tambah, anggota: ((anggota ?? []) as any[]).map((m) => ({ id: m.user_id as string, nama: (arr<any>(m.profiles)[0]?.display_name ?? '—') as string })),
       proyek: ((proyek ?? []) as any[]).map((p) => ({ id: p.id as string, nama: p.name as string })) } : undefined} />;
 }

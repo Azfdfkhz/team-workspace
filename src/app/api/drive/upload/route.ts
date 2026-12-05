@@ -43,10 +43,10 @@ export async function POST(req: NextRequest) {
   const { sb, user } = c;
 
   // Hak akses dicek database (RLS). Tambahan di sini: hanya PIC tugas atau Management/Leader yang boleh mengunggah.
-  const { data: t } = await sb.from('tasks').select('id, title, project_id, projects(name)').eq('id', taskId).maybeSingle();
+  const { data: t } = await sb.from('tasks').select('id, title, workspace_id, project_id, projects(name)').eq('id', taskId).maybeSingle();
   if (!t) return err('Tugas tidak ditemukan.', 404);
   const [{ data: m }, { data: a }] = await Promise.all([
-    sb.from('workspace_members').select('role').eq('user_id', user.id).eq('status', 'active').maybeSingle(),
+    sb.from('workspace_members').select('role').eq('user_id', user.id).eq('status', 'active').eq('workspace_id', (t as any).workspace_id).maybeSingle(),
     sb.from('task_assignees').select('user_id').eq('task_id', taskId).eq('user_id', user.id).maybeSingle(),
   ]);
   if (!(isMgr(m?.role) || a)) return err('Hanya PIC tugas atau Management yang boleh mengunggah file.', 403);

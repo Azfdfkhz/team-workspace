@@ -26,7 +26,7 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
   const [{ data, error }, { data: projects }, { data: members }, telat, review] = await Promise.all([
     query.order('due_at', { ascending: true, nullsFirst: false }).limit(200),
     sb.from('projects').select('id,name').order('name'),
-    sb.from('workspace_members').select('user_id,profiles(display_name)').eq('status', 'active'),
+    sb.from('workspace_members').select('user_id,profiles(display_name)').eq('status', 'active').eq('workspace_id', member.workspace_id),
     // Jumlah di chip dihitung dari semua tugas aktif (tidak ikut terpengaruh filter lain).
     sb.from('tasks').select('id', { count: 'exact', head: true }).is('archived_at', null).lt('due_at', nowIso).not('status', 'in', SELESAI),
     sb.from('tasks').select('id', { count: 'exact', head: true }).is('archived_at', null).eq('status', 'in_review'),

@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
-import { requireMember } from '@/lib/auth/session';
+import { requireMember, roleLabel as labelRole } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { ErrorBanner, fmt, arr } from '@/components/ui';
 import { missingConfig } from '@/lib/google/oauth';
@@ -91,7 +91,7 @@ export default async function Settings({ searchParams }: { searchParams: { tab?:
             <div><label className="label" htmlFor="email">Email (dari akun Google)</label><input id="email" value={(p?.email as string) || user.email || ''} readOnly className="input bg-sunken text-muted" /></div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="badge bg-primary-soft text-primary-dark"><span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" />{NAMA_PERAN[role] ?? role}</span>
+            <span className="badge bg-primary-soft text-primary-dark"><span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" />{labelRole(member)}</span>
             <button className="btn btn-primary">Simpan profil</button>
           </div>
         </form>
@@ -120,7 +120,7 @@ export default async function Settings({ searchParams }: { searchParams: { tab?:
   if (tab === 'workspace') {
     const [{ data: w }, { data: ang }] = await Promise.all([
       sb.from('workspaces').select('name,description,timezone').single(),
-      sb.from('workspace_members').select('role, profiles(display_name)').eq('status', 'active'),
+      sb.from('workspace_members').select('role, workspace_roles(name), profiles(display_name)').eq('status', 'active').eq('workspace_id', member.workspace_id),
     ]);
     const daftar = (ang ?? []) as any[];
     const jml = (r: string) => daftar.filter((a) => a.role === r).length;
@@ -130,14 +130,14 @@ export default async function Settings({ searchParams }: { searchParams: { tab?:
         <WorkspaceForm aksi={simpanWorkspace} nama={w?.name ?? ''} deskripsi={w?.description ?? ''} zona={w?.timezone ?? 'Asia/Jakarta'} />
         <section className="card mt-4 flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-base">Anggota</h2>
-            <p className="mt-0.5 text-sm text-muted">{daftar.length} anggota · {jml('leader')} Leader · {jml('management')} Management</p></div>
+            <p className="mt-0.5 text-sm text-muted">{daftar.length} anggota · {jml('leader')} Leader</p></div>
           <Link href="/team" className="btn">Kelola anggota</Link>
         </section>
       </>);
     } else {
       konten = (<>
         <Terkunci judul="Workspace">
-          <Baris k="Nama" v={w?.name ?? '—'} /><Baris k="Anggota" v={daftar.length} /><Baris k="Peranmu" v={NAMA_PERAN[role] ?? role} />
+          <Baris k="Nama" v={w?.name ?? '—'} /><Baris k="Anggota" v={daftar.length} /><Baris k="Peranmu" v={labelRole(member)} />
         </Terkunci>
         <p role="note" className="mt-4 rounded-2xl bg-info-soft p-4 text-sm text-info">Hanya Leader yang dapat mengubah bagian ini.{namaLeader && <> Hubungi <b>{namaLeader}</b> bila perlu perubahan.</>}</p>
       </>);

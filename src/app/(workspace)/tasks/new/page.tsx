@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { requireMember, isMgr } from '@/lib/auth/session';
+import { requireMember, perm } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { ErrorBanner, PRIORITY, arr } from '@/components/ui';
 import Avatar from '@/components/Avatar';
@@ -146,7 +146,7 @@ export default async function NewTask({
 }) {
   const { sb, member } = await requireMember();
 
-  if (!isMgr(member.role)) redirect('/my-tasks');
+  if (!perm(member, 'create')) redirect('/my-tasks');
 
   const [
     { data: members },
@@ -157,7 +157,8 @@ export default async function NewTask({
     sb
       .from('workspace_members')
       .select('user_id,role,profiles(display_name,email)')
-      .eq('status', 'active'),
+      .eq('status', 'active')
+      .eq('workspace_id', member.workspace_id),
 
     sb
       .from('projects')

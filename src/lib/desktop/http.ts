@@ -30,7 +30,13 @@ export async function ctx(req: Request) {
   const sb = anonClient(token);
   const { data, error } = await sb.auth.getUser(token);
   if (error || !data.user) throw new ApiError(401, 'unauthorized', 'Sesi kedaluwarsa. Silakan masuk kembali.');
-  const m = await sb.from('workspace_members').select('workspace_id, role, workspaces(name)').eq('user_id', data.user.id).eq('status', 'active').maybeSingle();
+  // Workspace aktif (mendukung banyak workspace): ditentukan database lewat my_workspaces().
+  const wl = await sb.rpc('my_workspaces');
+  if (wl.error) throw new ApiError(500, 'server', 'Gagal membaca keanggotaan workspace.');
+  const aktif = ((wl.data ?? []) as any[]).find((w) => w.is_active);
+  const m = aktif
+    ? await sb.from('workspace_members').select('workspace_id, role, workspaces(name)').eq('user_id', data.user.id).eq('status', 'active').eq('workspace_id', aktif.id).maybeSingle()
+    : { data: null, error: null } as any;
   if (m.error) throw new ApiError(500, 'server', 'Gagal membaca keanggotaan workspace.');
   if (!m.data) throw new ApiError(403, 'forbidden', 'Akun ini belum menjadi anggota aktif workspace.');
   const row = m.data as any;
