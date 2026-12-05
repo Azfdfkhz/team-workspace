@@ -27,6 +27,14 @@ const P: Record<string, ReactNode> = {
   arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
   logout: <path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M16 8l4 4-4 4M20 12H9" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
+  pause: <><rect x="6.5" y="5" width="3.5" height="14" rx="1.2" /><rect x="14" y="5" width="3.5" height="14" rx="1.2" /></>,
+  play: <path d="M8 5.5v13l10.5-6.5L8 5.5Z" />,
+  coffee: <><path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9Z" /><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M12 3.5v2" /></>,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  history: <><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" /><path d="M3.5 4.5v4h4M12 7.5V12l3 2" /></>,
+  chart: <path d="M5 20V10M12 20V4M19 20v-7" />,
+  download: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 17v2a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2" />,
+  trash: <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1 1 0 0 0 1 .9h7.4a1 1 0 0 0 1-.9l.8-12" />,
   upload: <path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4.5 16.5v2a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2" />,
 };
 export default function Icon({ name, className = 'h-5 w-5' }: { name: string; className?: string }) {

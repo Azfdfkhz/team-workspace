@@ -9,6 +9,11 @@ import HeroArt from '@/components/HeroArt';
 import MiniCalendar from '@/components/MiniCalendar';
 import { dueLabel, greeting } from '@/lib/datetime';
 import { ago, colorFor, describeActivity, initials } from '@/lib/activity';
+import TimerCard, { FokusHariIni } from '@/components/waktu/TimerCard';
+import { ambilTimer, sesiRentang, type Kandidat } from '@/lib/waktu-data';
+import { batasIso, perHari } from '@/lib/waktu';
+import { todayKey } from '@/lib/datetime';
+import { tambahHari } from '@/lib/kalender';
 
 async function startTask(id: string) {
   'use server';
@@ -63,6 +68,16 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
     review: ['menunggu review', 'Buka review'], late: ['tugas terlambat', 'Buka tugas'], revision: [mgr ? 'butuh revisi' : 'revisi diminta', mgr ? 'Buka tugas' : 'Buka revisi'], safe: ['', ''],
   }[kind as 'review'];
 
+  // Calm Productivity: timer fokus + ringkasan 5 hari. Kandidat = tugas milikku yang bisa dikerjakan (Dikerjakan → Revisi → To do → Belum mulai).
+  const URUT = ['in_progress', 'revision', 'todo', 'not_started'];
+  const kandidat: Kandidat[] = active.filter((t) => isMine(t) && URUT.includes(t.status))
+    .sort((a, b) => URUT.indexOf(a.status) - URUT.indexOf(b.status))
+    .map((t) => ({ id: t.id, judul: t.title, project: arr<any>(t.projects)[0]?.name ?? null }));
+  const hariIniKey = todayKey();
+  const { dariIso, sampaiIso } = batasIso(tambahHari(hariIniKey, -4), hariIniKey);
+  const [timer, sesi5] = await Promise.all([ambilTimer(sb, kandidat), sesiRentang(sb, dariIso, sampaiIso)]);
+  const hari5 = perHari(sesi5, tambahHari(hariIniKey, -4), hariIniKey);
+
   const { data: logs } = await sb.from('activity_logs').select('id,event_type,resource_type,resource_id,metadata,created_at,profiles:actor_id(display_name)').order('created_at', { ascending: false }).limit(5);
   const titles = new Map(all.map((t) => [t.id, t.title as string]));
 
@@ -84,6 +99,11 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
           </div>
           <div className="h-16 lg:h-24" aria-hidden />
         </section>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <TimerCard s={timer} back="/" />
+          <FokusHariIni hari={hari5} />
+        </div>
 
         <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {stats.map(([l, n, h, ic, tone]) => (

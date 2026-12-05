@@ -1,6 +1,7 @@
 import { requireMember } from '@/lib/auth/session';
 import MyTasksView from '@/components/MyTasksView';
 import { bagiTugas, ringkas, tabValid, type Tugas } from '@/lib/tugas';
+import { fokusSelesaiPerTugas } from '@/lib/waktu-data';
 
 export default async function MyTasks({ searchParams }: { searchParams: { tab?: string; error?: string } }) {
   const { sb, user } = await requireMember();
@@ -12,6 +13,9 @@ export default async function MyTasks({ searchParams }: { searchParams: { tab?: 
     project_name: (Array.isArray(t.projects) ? t.projects[0]?.name : t.projects?.name) ?? null,
     priority: t.priority, cek_total: (t.task_checklist_items ?? []).length, cek_done: (t.task_checklist_items ?? []).filter((c: any) => c.done).length,
   }));
+  // Waktu tercatat per tugas (sesi yang sedang berjalan baru masuk setelah dijeda/selesai, supaya angka tidak berubah-ubah di daftar).
+  const waktu = await fokusSelesaiPerTugas(sb, semua.map((t) => t.id));
+  for (const t of semua) t.waktu = waktu.get(t.id) ?? 0;
   const tab = tabValid(searchParams.tab);
   return <MyTasksView tab={tab} bagian={bagiTugas(semua, tab)} ringkasan={ringkas(semua)} error={searchParams.error} />;
 }

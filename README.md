@@ -4,13 +4,16 @@ Next.js 14 (App Router) + Supabase. Login Google / magic link; role Leader · Ma
 
 ## Setup
 1. `cp .env.example .env.local` lalu isi URL & anon key Supabase.
-2. Jalankan migrasi berurutan `0001` … `0007` di `supabase/migrations/` (`supabase db push` atau SQL Editor). 0003 = perbaikan grants/workspace, 0004 = Google Drive, 0005 = manajemen tugas (edit, assignee, arsip, checklist, komentar), 0006 = halaman Dokumen (daftar Google Docs/Sheets + folder file), 0007 = hapus tugas/project + nama project unik.
+2. Jalankan migrasi berurutan `0001` … `0011` di `supabase/migrations/` (`supabase db push` atau SQL Editor). 0003 = perbaikan grants/workspace, 0004 = Google Drive, 0005 = manajemen tugas (edit, assignee, arsip, checklist, komentar), 0006 = halaman Dokumen (daftar Google Docs/Sheets + folder file), 0007 = hapus tugas/project + nama project unik, 0011 = pencatatan waktu (Calm Productivity).
 3. Supabase Auth → aktifkan provider Google; tambahkan `http://localhost:3000/auth/callback` ke Redirect URLs.
 4. `npm install && npm run dev` → login → "Buat workspace" (Anda menjadi Leader) → Team → buat undangan.
 5. `npm test` (unit), `npm run typecheck`. Tes database (RLS/RPC): `psql -v ON_ERROR_STOP=1 -d <db> -f tests/db/0005_task_management.test.sql` setelah migrasi diterapkan.
 
 ## Tercakup
 Login/undangan · dashboard per role (metrik → daftar terfilter) · My Tasks · All Tasks (list/board, filter status/prioritas/project/assignee/overdue, cari) · buat tugas multi-assignee + checklist · detail tugas (status dengan alasan blokir, checklist, komentar) · submit (file/teks/link, versi tersimpan) · review (setujui / revisi + feedback) · riwayat submission · preview gambar & PDF (signed URL 5 menit) · projects · calendar (agenda) · dokumen (menggantikan Files, lihat bagian bawah) · notifikasi · activity · team (role, suspend, transfer kepemilikan) · navigasi mobile.
+
+## Calm Productivity (pencatatan waktu)
+Menu **Fokus** di sidebar: **Focus** (`/focus`), **Riwayat Waktu** (`/time`), **Insights** (`/insights`). Timer Jeda · Istirahat · Selesai juga ada di Dashboard dan Detail Tugas; Tugas Saya menampilkan waktu tercatat per tugas. Waktu bersifat pribadi (hanya pemilik yang bisa melihat), tanpa batas waktu dan tanpa target. Rincian: `CHANGES-calm-productivity.md`. Tes: `tests/unit/waktu.test.ts`, `tests/db/0011_time_tracking.test.sql`.
 
 ## Belum tercakup (butuh keputusan/kredensial)
 Google Picker · preview DOCX/XLSX/PPTX · paginasi (daftar dibatasi 100–500 baris) · mention · E2E Playwright & tes RLS terhadap DB nyata · kalender grid bulanan.

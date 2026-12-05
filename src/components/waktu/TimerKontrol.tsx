@@ -1,0 +1,51 @@
+import PendingButton from '@/components/PendingButton';
+import Icon from '@/components/Icon';
+import { hapusSesi, jedaTimer, mulaiFokus, mulaiIstirahat, selesaiTimer } from '@/app/(workspace)/time/actions';
+
+const DASAR = 'inline-flex items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-colors disabled:cursor-wait';
+const UKURAN = { besar: 'h-11 px-5', kecil: 'h-8 px-3.5 !text-xs !rounded-xl' };
+const GAYA = {
+  jeda: 'border border-line bg-surface text-ink hover:bg-sunken',
+  istirahat: 'bg-primary-soft text-primary-dark hover:bg-primary-soft/70',
+  utama: 'bg-primary-deep text-on-primary hover:bg-forest',
+};
+
+type Props = {
+  /** Timer yang sedang berjalan milik pengguna (di tugas mana pun), atau null. */
+  aktif: { task_id: string; kind: 'focus' | 'break' } | null;
+  /** Tugas yang dikendalikan tombol ini. Kosong = kendalikan timer yang sedang berjalan saja. */
+  taskId?: string;
+  back: string;
+  ukuran?: keyof typeof UKURAN;
+  labelMulai?: string;
+};
+
+/** Tombol timer sesuai keadaan: Jeda · Istirahat · Selesai (fokus berjalan) / Lanjut fokus · Selesai (istirahat) / Mulai fokus. */
+export default function TimerKontrol({ aktif, taskId, back, ukuran = 'besar', labelMulai }: Props) {
+  const u = UKURAN[ukuran]; const ico = ukuran === 'besar' ? 'h-4 w-4' : 'h-3.5 w-3.5';
+  const diTugasIni = !!aktif && (!taskId || aktif.task_id === taskId);
+  const tombol = (aksi: (...a: any[]) => Promise<void>, args: any[], cls: string, ikon: string, teks: string, pending: string) => (
+    <form key={teks} action={aksi.bind(null, ...args)}><PendingButton pendingText={pending} className={`${DASAR} ${u} ${cls}`}><Icon name={ikon} className={ico} />{teks}</PendingButton></form>
+  );
+  if (diTugasIni && aktif!.kind === 'focus') return (
+    <div className="flex flex-wrap gap-2.5">
+      {tombol(jedaTimer, [back], GAYA.jeda, 'pause', 'Jeda', 'Menjeda…')}
+      {tombol(mulaiIstirahat, [back], GAYA.istirahat, 'coffee', 'Istirahat', 'Memulai…')}
+      {tombol(selesaiTimer, [back], GAYA.utama, 'check', 'Selesai', 'Menyimpan…')}
+    </div>);
+  if (diTugasIni) return (   // sedang istirahat
+    <div className="flex flex-wrap gap-2.5">
+      {tombol(mulaiFokus, [aktif!.task_id, back], GAYA.utama, 'play', 'Lanjut fokus', 'Memulai…')}
+      {tombol(selesaiTimer, [back], GAYA.jeda, 'check', 'Selesai', 'Menyimpan…')}
+    </div>);
+  if (!taskId) return null;
+  return <div className="flex flex-wrap gap-2.5">{tombol(mulaiFokus, [taskId, back], GAYA.utama, 'play', labelMulai ?? 'Mulai fokus', 'Memulai…')}</div>;
+}
+
+/** Tombol hapus kecil untuk satu sesi yang sudah selesai (Riwayat Waktu). */
+export function HapusSesi({ id, back }: { id: string; back: string }) {
+  return (
+    <form action={hapusSesi.bind(null, id, back)}>
+      <PendingButton aria-label="Hapus sesi ini" title="Hapus sesi ini (mis. timer lupa dimatikan)" className="flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-bad-soft hover:text-bad"><Icon name="trash" className="h-4 w-4" /></PendingButton>
+    </form>);
+}

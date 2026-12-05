@@ -22,6 +22,12 @@ export default function Nav({ workspace, roleLabel, memberCount, myCount, review
     { href: '/calendar', label: 'Kalender', icon: 'calendar' },
     { href: '/documents', label: 'Dokumen', icon: 'file' },
   ];
+  // Calm Productivity: pencatatan waktu pribadi (tanpa lencana angka — tidak ada yang perlu "dikejar").
+  const fokus: Item[] = [
+    { href: '/focus', label: 'Focus', icon: 'clock' },
+    { href: '/time', label: 'Riwayat Waktu', icon: 'history' },
+    { href: '/insights', label: 'Insights', icon: 'chart' },
+  ];
   const ws: Item[] = [
     ...(mgr ? [{ href: '/team', label: 'Team', icon: 'users' }] : []),
     { href: '/activity', label: 'Aktivitas', icon: 'activity' },
@@ -57,6 +63,9 @@ export default function Nav({ workspace, roleLabel, memberCount, myCount, review
         </div>
         <p className={`${head} mb-2.5`}>Utama</p>
         <nav aria-label="Navigasi utama" className="flex flex-col gap-1">{main.map(link)}</nav>
+
+        <p className={`${head} mb-2.5 mt-5`}>Fokus</p>
+        <nav aria-label="Fokus" className="flex flex-col gap-1">{fokus.map(link)}</nav>
 
         <div className="mb-0 mt-4 flex h-6 items-center justify-between pr-1.5">
           <Link href="/projects" className={`${head} hover:text-ink`}>Project</Link>

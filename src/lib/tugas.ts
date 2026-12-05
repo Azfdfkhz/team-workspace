@@ -8,7 +8,8 @@ export const TABS: { key: Tab; label: string }[] = [
 export const tabValid = (v?: string): Tab => (TABS.find((t) => t.key === v)?.key ?? 'hari-ini');
 
 export type Tugas = { id: string; title: string; status: string; due_at: string | null; project_id: string | null; project_name: string | null; updated_at?: string | null;
-  priority?: string | null; cek_done?: number; cek_total?: number; pic?: string[] };
+  priority?: string | null; cek_done?: number; cek_total?: number; pic?: string[];
+  /** Detik fokus tercatat (hanya Tugas Saya; kosong = jangan tampilkan). */ waktu?: number };
 export type Bagian = { judul: string; items: Tugas[] };
 
 const SELESAI = ['completed', 'cancelled'];

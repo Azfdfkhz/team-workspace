@@ -15,6 +15,8 @@ import Icon from '@/components/Icon';
 import TaskStepper from '@/components/task/TaskStepper';
 import { ago, shortActivity } from '@/lib/activity';
 import { jenisFile, ukuranFile, SUMBER_FILE } from '@/lib/task-detail';
+import WaktuTugasCard, { ReferensiWaktu } from '@/components/waktu/WaktuTugasCard';
+import { sesiTerbuka, sesiUntukTugas } from '@/lib/waktu-data';
 
 type Tab = 'detail' | 'submission' | 'komentar';
 const H2 = 'text-base font-semibold text-ink';
@@ -78,6 +80,12 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
   const driveReady = !!(ds as { connected: boolean }[] | null)?.[0]?.connected;
   const signed = async (v: any) => v.provider_file_id ? `/api/files/${v.id}` : v.storage_path ? (await sb.storage.from('task-files').createSignedUrl(v.storage_path, 300)).data?.signedUrl : v.external_url;
   const isAssignee = arr<any>(t.task_assignees).some((a) => a.user_id === user.id);
+  // Calm Productivity: waktu tercatat & referensi hanya untuk PIC tugas ini (waktu bersifat pribadi).
+  const [sesiTugas, sesiBerjalan, refRes] = isAssignee
+    ? await Promise.all([sesiUntukTugas(sb, id), sesiTerbuka(sb), sb.rpc('time_reference', { p_task: id })])
+    : [[], null, { data: null }] as const;
+  const ref = ((refRes as { data: { stage: string; n: number; avg_seconds: number | null }[] | null }).data ?? [])[0];
+  const bolehCatat = isAssignee && !archived && ['not_started', 'todo', 'in_progress', 'revision'].includes(t.status);
   const canSubmit = !archived && (isAssignee || mgr) && ['in_progress', 'revision'].includes(t.status);
   const doneCount = (items ?? []).filter((i: any) => i.done).length;
   const pending = (subs ?? []).find((s: any) => !arr(s.task_reviews).length);
@@ -315,6 +323,12 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
 
         {/* ════ Kolom kanan: kartu aksi sesuai tahap + Aktivitas ════ */}
         <aside className="space-y-4 lg:sticky lg:top-4" aria-label="Aksi dan aktivitas">
+          {isAssignee && (
+            <>
+              <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
+              {ref?.avg_seconds ? <ReferensiWaktu tahap={ref.stage} n={ref.n} rata={ref.avg_seconds} /> : null}
+            </>)}
+
           {revisi && (
             <div role="note" className="rounded-2xl border border-bad-line bg-bad-soft p-4 text-sm leading-6 text-bad">
               <p className="font-semibold">Catatan revisi dari {revisi.profiles?.display_name ?? 'reviewer'}</p>

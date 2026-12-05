@@ -3,6 +3,7 @@ import { StatusBadge, isOverdue } from '@/components/ui';
 import PendingButton from '@/components/PendingButton';
 import { dueLabel } from '@/lib/datetime';
 import { colorFor } from '@/lib/activity';
+import { jam } from '@/lib/waktu';
 import { mulaiTugas } from '@/app/(workspace)/actions';
 import type { Tugas } from '@/lib/tugas';
 
@@ -50,6 +51,7 @@ export default function TugasRow({ t, kembali = '/my-tasks' }: { t: Tugas; kemba
         <Link href={`/tasks/${t.id}`} className="block truncate text-sm font-semibold leading-tight text-ink hover:underline">{t.title}</Link>
         <div className="mt-[5px]"><MetaTugas t={t} /></div>
       </div>
+      {t.waktu !== undefined && <span className="hidden w-[72px] shrink-0 text-right text-xs tabular-nums text-muted sm:block" title="Waktu tercatat"><span className="sr-only">Waktu tercatat </span>{jam(t.waktu)}</span>}
       <StatusBadge s={t.status} />
       <div className="shrink-0"><AksiTugas t={t} kembali={kembali} /></div>
     </li>

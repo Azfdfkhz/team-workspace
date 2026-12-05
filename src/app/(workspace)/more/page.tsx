@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/ui';
 import { signOut } from '../actions';
 export default async function More() {
   const { member, user } = await requireMember();
-  const links = [['/projects', 'Projects'], ['/calendar', 'Calendar'], ['/activity', 'Activity'],
+  const links = [['/projects', 'Projects'], ['/calendar', 'Calendar'], ['/focus', 'Focus'], ['/time', 'Riwayat Waktu'], ['/insights', 'Insights'], ['/activity', 'Activity'],
     ...(isMgr(member.role) ? [['/tasks', 'All Tasks'], ['/team', 'Team']] : []), ['/settings', 'Settings']];
   return (
     <>
