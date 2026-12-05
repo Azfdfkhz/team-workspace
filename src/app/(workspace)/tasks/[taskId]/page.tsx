@@ -81,9 +81,11 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
   const signed = async (v: any) => v.provider_file_id ? `/api/files/${v.id}` : v.storage_path ? (await sb.storage.from('task-files').createSignedUrl(v.storage_path, 300)).data?.signedUrl : v.external_url;
   const isAssignee = arr<any>(t.task_assignees).some((a) => a.user_id === user.id);
   // Calm Productivity: waktu tercatat & referensi hanya untuk PIC tugas ini (waktu bersifat pribadi).
+  // Catatan tipe: cabang kosong dianotasi sebagai tuple eksplisit (bukan `as const`) agar `sesiTugas`
+  // tetap bertipe Sesi[] dan kompatibel dengan prop WaktuTugasCard.
   const [sesiTugas, sesiBerjalan, refRes] = isAssignee
     ? await Promise.all([sesiUntukTugas(sb, id), sesiTerbuka(sb), sb.rpc('time_reference', { p_task: id })])
-    : [[], null, { data: null }] as const;
+    : ([[], null, { data: null }] as [any[], null, { data: null }]);
   const ref = ((refRes as { data: { stage: string; n: number; avg_seconds: number | null }[] | null }).data ?? [])[0];
   const bolehCatat = isAssignee && !archived && ['not_started', 'todo', 'in_progress', 'revision'].includes(t.status);
   const canSubmit = !archived && (isAssignee || mgr) && ['in_progress', 'revision'].includes(t.status);
