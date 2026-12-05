@@ -158,3 +158,18 @@ export function csvSesi(sesi: Sesi[], now = Date.now()): string {
   }
   return `﻿${rows.map((r) => r.map(sel).join(',')).join('\r\n')}\r\n`;
 }
+
+// ---------- Timer lupa dijeda (migration 0013). Cermin dari _time_sweep() di SQL; dipakai untuk tes & banner. ----------
+export const BATAS = { idleMs: 30 * 60_000, tanyaMs: 90 * 60_000, limitMs: 4 * 3600_000, aktifMs: 5 * 60_000, heartbeatMs: 60_000 };
+export type SesiBerjalan = { started_at: string; last_seen_at: string; confirmed_at: string };
+/** Bila sesi harus ditutup otomatis pada `now`: kapan berakhir & alasannya; null bila masih sah. */
+export function potongOtomatis(s: SesiBerjalan, now: number): { ended_at: string; alasan: 'idle' | 'limit' } | null {
+  const seen = Date.parse(s.last_seen_at), conf = Date.parse(s.confirmed_at), mulai = Date.parse(s.started_at);
+  const idle = now > seen + BATAS.idleMs, lim = now > conf + BATAS.limitMs;
+  if (!idle && !lim) return null;
+  const idleDulu = idle && (!lim || seen <= conf + BATAS.limitMs);
+  const e = idleDulu ? seen : conf + BATAS.limitMs;
+  return { ended_at: new Date(Math.max(e, mulai)).toISOString(), alasan: idleDulu ? 'idle' : 'limit' };
+}
+/** Tampilkan "Masih mengerjakan?" bila sudah lama tanpa konfirmasi aktivitas. */
+export const perluTanya = (confirmedAt: string, now: number): boolean => now - Date.parse(confirmedAt) > BATAS.tanyaMs;

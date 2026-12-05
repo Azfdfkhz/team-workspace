@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireMember } from '@/lib/auth/session';
+import { createClient } from '@/lib/supabase/server';
 import { syncTaskToSheet } from '@/lib/documents/task-sync';
 
 /** Hanya halaman ini yang boleh menjadi tujuan kembali (mencegah open-redirect lewat field tersembunyi). */
@@ -35,4 +36,17 @@ export async function selesaiTimer(back: string) {
 }
 export async function hapusSesi(id: string, back: string) {
   const { sb } = await requireMember(); selesai(back, (await sb.rpc('time_delete_session', { p_id: id })).error?.message);
+}
+
+/** Sinyal "masih hidup" dari tab yang terbuka (tiap ~1 menit). active = pengguna benar-benar aktif. open=false: sesi sudah ditutup otomatis. */
+export async function heartbeatTimer(active: boolean): Promise<{ open: boolean }> {
+  const { data, error } = await createClient().rpc('time_heartbeat', { p_active: active === true });
+  return { open: !error && data === true };
+}
+/** "Jeda sejak jam ...": tutup sesi berjalan pada waktu terakhir pengguna terkonfirmasi aktif. */
+export async function jedaSejak(iso: string): Promise<{ ok: boolean }> {
+  const t = Date.parse(iso); if (!Number.isFinite(t)) return { ok: false };
+  const { error } = await createClient().rpc('time_pause_at', { p_at: new Date(t).toISOString() });
+  if (!error) for (const p of HALAMAN) revalidatePath(p);
+  return { ok: !error };
 }

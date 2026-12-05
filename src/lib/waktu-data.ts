@@ -24,6 +24,7 @@ export async function sesiUntukTugas(sb: SupabaseClient, taskId: string, batas =
 }
 /** Sesi yang sedang berjalan (maksimal satu, dijamin index unik di database). */
 export async function sesiTerbuka(sb: SupabaseClient): Promise<Sesi | null> {
+  try { await sb.rpc('time_sweep'); } catch { /* pembersihan sesi basi hanya pelengkap */ }   // sesi idle/terlalu lama ditutup dulu (0013)
   const { data, error } = await sb.from('time_sessions').select(KOLOM).is('ended_at', null).maybeSingle();
   if (error) throw new Error(`Gagal membaca timer: ${error.message}`);
   return data ? keSesi(data) : null;
