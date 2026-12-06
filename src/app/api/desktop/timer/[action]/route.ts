@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { syncTaskToSheet } from '@/lib/documents/task-sync';
 import { ApiError, ctx, dbError, json, parseBody, route, uuid } from '@/lib/desktop/http';
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,10 @@ export const POST = route(async (req, { params }: { params: { action: string } }
   switch (params.action) {
     case 'start': {
       const b = await parseBody(req, z.object({ task_id: uuid }));
+      const { data: sebelum } = await c.sb.from('tasks').select('status').eq('id', b.task_id).maybeSingle();
       const { data, error } = await c.sb.rpc('time_start', { p_task: b.task_id }); if (error) dbError(error);
+      // Sama dengan website (time/actions.ts mulaiFokus): status ikut jadi Dikerjakan -> baris Spreadsheet diperbarui. Kegagalan Sheets tidak menghalangi timer.
+      if (sebelum && (sebelum as any).status !== 'in_progress') { try { await syncTaskToSheet(c.sb, b.task_id, ['status']); } catch { /* hanya pelengkap */ } }
       return json({ ok: true, session_id: data });
     }
     case 'break': { const { error } = await c.sb.rpc('time_break'); if (error) dbError(error); return json({ ok: true }); }
