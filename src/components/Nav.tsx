@@ -52,7 +52,7 @@ export default function Nav({ workspace, roleLabel, memberCount, myCount, review
 
   return (
     <>
-      <aside className="fixed bottom-5 left-5 top-5 z-20 hidden w-[264px] flex-col overflow-y-auto rounded-[28px] bg-surface p-5 shadow-card md:flex [&>*]:shrink-0">
+      <aside className="fixed bottom-5 left-5 top-5 z-20 hidden w-[264px] flex-col overflow-y-auto rounded-[28px] bg-surface p-5 shadow-card lg:flex [&>*]:shrink-0">
         <Link href="/" className="mb-5 flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-xl font-bold text-on-primary">T</span>
           <span className="text-xl font-bold tracking-tight text-ink">Teamspace</span>
@@ -94,12 +94,12 @@ export default function Nav({ workspace, roleLabel, memberCount, myCount, review
         </div>
       </aside>
 
-      <nav aria-label="Navigasi bawah" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav aria-label="Navigasi bawah" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {mobile.map((i) => (
           <Link key={i.href} href={i.href} aria-current={on(i.href) ? 'page' : undefined}
-            className={`relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] transition-colors ${on(i.href) ? 'font-semibold text-primary-dark' : 'text-muted'}`}>
+            className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] transition-colors ${on(i.href) ? 'font-semibold text-primary-dark' : 'text-muted hover:text-ink'}`}>
             <Icon name={i.icon} className="h-5 w-5" />{i.label}
-            {!!i.badge && <span className="absolute right-[28%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[9px] font-semibold text-white">{i.badge}</span>}
+            {!!i.badge && <span className="absolute right-[28%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-bad px-1 text-[10px] font-semibold text-white" aria-label={`${i.badge} perlu perhatian`}>{i.badge}</span>}
           </Link>))}
       </nav>
     </>

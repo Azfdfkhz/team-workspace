@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import Icon from './Icon';
 
 export const arr = <T,>(x: T | T[] | null | undefined): T[] =>
   x == null ? [] : Array.isArray(x) ? x : [x];
@@ -47,7 +48,7 @@ export const StatusBadge = ({ s }: { s: string }) => {
   const st = STATUS[s];
   return (
     <span className={`badge ${st?.cls ?? 'bg-neutral-soft text-muted'}`}>
-      <span className={`inline-block h-1 w-1 rounded-full ${st?.dot ?? 'bg-muted'}`} />
+      <span aria-hidden className={`inline-block h-1.5 w-1.5 rounded-full ${st?.dot ?? 'bg-muted'}`} />
       {st?.label ?? s}
     </span>
   );
@@ -63,9 +64,9 @@ export const PageHeader = ({
   sub?: string;
   action?: ReactNode;
 }) => (
-  <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <h1 className="text-[26px] font-semibold tracking-tight text-ink">{title}</h1>
+  <div className="mb-6 flex flex-wrap items-start justify-between gap-4 md:mb-8">
+    <div className="min-w-0">
+      <h1 className="text-2xl font-semibold tracking-tight text-ink md:text-[26px]">{title}</h1>
       {sub && <p className="mt-1 text-sm leading-6 text-muted">{sub}</p>}
     </div>
     {action && <div className="shrink-0">{action}</div>}
@@ -74,32 +75,27 @@ export const PageHeader = ({
 
 /* ── Empty state ───────────────────────────────────────── */
 export const Empty = ({ children, icon }: { children: ReactNode; icon?: string }) => (
-  <div className="card flex flex-col items-center gap-2 border-dashed bg-sunken py-14 text-center">
+  <div className="card flex flex-col items-center gap-2 border-dashed bg-sunken px-4 py-12 text-center sm:py-14">
     {icon && <span className="text-3xl" aria-hidden>{icon}</span>}
     <p className="text-sm text-muted">{children}</p>
   </div>
 );
 
-/* ── Error / success banner ────────────────────────────── */
-export const ErrorBanner = ({ msg }: { msg?: string }) =>
+/* ── Banners (galat / peringatan) ──────────────────────── */
+/** Kerangka bersama banner. Nama kelas ditulis utuh (bukan disusun dari teks) supaya Tailwind tidak membuangnya saat build. */
+const BANNER_TONE = { bad: 'banner banner-bad', warn: 'banner banner-warn' } as const;
+const Banner = ({ tone, role, icon, msg }: { tone: 'bad' | 'warn'; role: 'alert' | 'status'; icon: string; msg?: string }) =>
   msg ? (
-    <div
-      role="alert"
-      className="mb-4 flex items-start gap-2 rounded-xl border border-bad-line bg-bad-soft p-3 text-sm text-bad"
-    >
-      <span aria-hidden className="mt-0.5 shrink-0">⚠</span>
-      <span>{msg}</span>
+    <div role={role} className={`${BANNER_TONE[tone]} mb-4`}>
+      <Icon name={icon} className="mt-0.5 h-4 w-4 shrink-0" />
+      <span className="min-w-0 break-words">{msg}</span>
     </div>
   ) : null;
 
+export const ErrorBanner = ({ msg }: { msg?: string }) => <Banner tone="bad" role="alert" icon="alert" msg={msg} />;
+
 /** Peringatan (kuning): hal yang berhasil, tetapi ada bagian yang perlu perhatian. */
-export const NoticeBanner = ({ msg }: { msg?: string }) =>
-  msg ? (
-    <div role="status" className="mb-4 flex items-start gap-2 rounded-xl border border-warn bg-warn-soft p-3 text-sm text-warn">
-      <span aria-hidden className="mt-0.5 shrink-0">!</span>
-      <span>{msg}</span>
-    </div>
-  ) : null;
+export const NoticeBanner = ({ msg }: { msg?: string }) => <Banner tone="warn" role="status" icon="info" msg={msg} />;
 
 /* ── Task row (list view) ──────────────────────────────── */
 export function TaskRow({ t }: { t: any }) {
@@ -127,7 +123,7 @@ export function TaskRow({ t }: { t: any }) {
               overdue ? 'bg-bad-soft font-medium text-bad' : 'bg-sunken text-muted'
             }`}
           >
-            {overdue ? '⏰ Terlambat · ' : ''}{fmt(t.due_at)}
+            {overdue ? 'Terlambat · ' : ''}{fmt(t.due_at)}
           </span>
         )}
         <StatusBadge s={t.status} />
@@ -152,6 +148,7 @@ export function Preview({
       <img
         src={url}
         alt={name ?? ''}
+        loading="lazy"
         className="max-h-72 rounded-lg border border-line object-contain"
       />
     );
@@ -170,7 +167,7 @@ export function Preview({
       rel="noopener noreferrer"
       className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-2 hover:underline"
     >
-      📎 Buka / unduh {name}
+      <Icon name="external" className="h-4 w-4" />Buka / unduh {name}
     </a>
   );
 }

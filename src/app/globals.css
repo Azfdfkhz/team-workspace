@@ -169,30 +169,52 @@ body { @apply bg-canvas text-sm text-ink antialiased; }
   h1,h2,h3,h4 { letter-spacing: -0.02em; }
   button,a,input,select,textarea { outline-offset: 3px; }
   a { text-decoration: none; }
+  /* Cincin fokus bawaan untuk SEMUA elemen interaktif (tautan menu, tab, kartu, dsb.).
+     Komponen yang punya gaya fokus sendiri (.btn, .input) tetap memakai miliknya,
+     karena layer "components" lebih kuat daripada layer "base". */
+  :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
+  /* Hormati pengaturan "kurangi gerakan" di perangkat pengguna. */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
   .card {
     @apply rounded-3xl border border-line bg-surface p-5;
   }
-  .card-flat { @apply rounded-3xl border border-line bg-surface p-5; }
   .btn {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink transition duration-150 hover:bg-sunken hover:border-line-strong active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink transition duration-150 hover:bg-sunken hover:border-line-strong active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 aria-busy:cursor-wait aria-busy:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary;
   }
     .btn-primary {
     @apply border-primary-deep bg-primary-deep text-on-primary hover:border-forest hover:bg-forest active:bg-forest;
   }
-  .btn-danger { @apply border-bad-line bg-bad-soft text-bad hover:border-bad hover:bg-bad-soft; }
+  .btn-danger { @apply border-bad-line bg-bad-soft text-bad hover:border-bad; }
   .btn-sm { @apply min-h-8 rounded-lg px-3 text-xs; }
   .btn-icon { @apply min-h-9 w-9 rounded-xl p-0; }
   .input {
-    @apply min-h-10 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink transition placeholder:text-muted/70 hover:border-line-strong focus-visible:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/30;
+    @apply min-h-10 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink transition placeholder:text-muted hover:border-line-strong focus-visible:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/30;
   }
+  /* Status galat: pasang aria-invalid="true" pada kolom yang salah. */
+  .input[aria-invalid='true'] { @apply border-bad focus-visible:outline-bad/30; }
+  .input:disabled { @apply cursor-not-allowed bg-sunken opacity-60; }
   textarea.input { @apply py-3; }
   select.input { @apply pr-8; }
   .label { @apply mb-1.5 block text-xs font-medium tracking-wide text-muted; }
   .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium; }
   .divider { @apply border-t border-line; }
+  /* Banner pesan (galat / peringatan / berhasil). Dipakai ErrorBanner, NoticeBanner, dan halaman login. */
+  .banner { @apply flex items-start gap-2 rounded-xl border p-3 text-sm; }
+  .banner-bad { @apply border-bad-line bg-bad-soft text-bad; }
+  .banner-warn { @apply border-warn/40 bg-warn-soft text-warn; }
+  .banner-ok { @apply border-ok/30 bg-ok-soft text-ok; }
+  /* Tautan "Lewati ke konten": hanya terlihat saat menerima fokus keyboard. */
+  .skip-link { @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-ink focus:shadow-card; }
   main { min-width: 0; }
   .card h2 { @apply text-base font-semibold; }
   .card a { @apply transition-colors; }
@@ -206,4 +228,15 @@ body { @apply bg-canvas text-sm text-ink antialiased; }
   .doc-table tr:first-child td { @apply bg-sunken font-semibold; }
   .sheet-table { @apply w-full border-collapse text-sm; }
   .sheet-table td, .sheet-table th, .sheet-table tr:last-child td { @apply border border-line px-3 py-2.5 align-top; }
+
+  /* Layar sentuh: target sentuh minimal ~44px. */
+  @media (pointer: coarse) {
+    .btn, .input { min-height: 2.75rem; }
+    .btn-sm { min-height: 2.5rem; }
+    .btn-icon { min-height: 2.75rem; width: 2.75rem; }
+  }
+  /* Ponsel: font kolom isian 16px agar iOS Safari tidak memperbesar halaman saat kolom difokuskan. */
+  @media (max-width: 767px) {
+    .input { font-size: 1rem; }
+  }
 }

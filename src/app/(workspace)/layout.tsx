@@ -50,11 +50,12 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   );
   return (
     <div className="min-h-screen">
+      <a href="#konten" className="skip-link">Lewati ke konten</a>
       <Nav workspace={wsName} roleLabel={labelRole(member)} memberCount={memQ.count ?? 0} myCount={myQ.count ?? 0}
         reviewCount={reviewQ.count ?? 0} showAllTasks={perm(member, 'viewAll') || MEMBER_LIHAT_SEMUA_TUGAS} mgr={mgr}
         workspaces={workspaces} canCreateWorkspace={member.role === 'leader'}
         projects={projects} userName={name} wsInitials={ini(wsName)} signOut={signOutBtn} />
-      <main className="min-h-screen px-4 pb-28 pt-4 md:ml-[304px] md:px-0 md:pb-5 md:pr-5 md:pt-5">
+      <main id="konten" tabIndex={-1} className="min-h-screen px-4 pb-28 pt-4 focus:outline-none sm:px-6 lg:ml-[304px] lg:px-0 lg:pb-5 lg:pr-5 lg:pt-5">
         <TopBar unread={unreadQ.count ?? 0} initials={ini(name)} canCreate={perm(member, 'create')} />
         {children}
         {timer && <TimerGuard key={timer.id} kind={timer.kind} confirmedAt={timer.confirmed_at} judul={(Array.isArray(timer.tasks) ? timer.tasks[0]?.title : timer.tasks?.title) ?? null} />}

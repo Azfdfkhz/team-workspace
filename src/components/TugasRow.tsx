@@ -17,7 +17,7 @@ const TOMBOL = {
   lembut: 'bg-primary-soft text-primary-dark hover:bg-primary-soft/70',
   garis: 'border border-line bg-surface text-ink hover:bg-sunken',
 };
-const tombol = 'inline-flex h-7 items-center justify-center rounded-[10px] px-4 text-xs font-medium transition-colors';
+const tombol = 'inline-flex h-9 items-center justify-center rounded-[10px] px-4 text-xs font-medium transition-colors sm:h-7';
 
 /** Tombol aksi sesuai status: Lihat revisi · Submit · Mulai · Lihat. */
 export function AksiTugas({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: string }) {
@@ -45,15 +45,17 @@ export function MetaTugas({ t }: { t: Tugas }) {
 /** Satu baris tugas: cincin status · judul · proyek & deadline · lencana status · tombol aksi. */
 export default function TugasRow({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: string }) {
   return (
-    <li className="flex items-center gap-3.5 border-t border-line/70 py-3.5">
+    <li className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 border-t border-line/70 py-3.5 sm:flex-nowrap">
       <span aria-hidden className={`h-5 w-5 shrink-0 rounded-full border-2 ${RING[t.status] ?? 'border-faint'}`} />
-      <div className="min-w-0 flex-1 pb-1.5">
+      <div className="min-w-0 flex-1 basis-40 pb-1.5">
         <Link href={`/tasks/${t.id}`} className="block truncate text-sm font-semibold leading-tight text-ink hover:underline">{t.title}</Link>
         <div className="mt-[5px]"><MetaTugas t={t} /></div>
       </div>
       {t.waktu !== undefined && <span className="hidden w-[72px] shrink-0 text-right text-xs tabular-nums text-muted sm:block" title="Waktu tercatat"><span className="sr-only">Waktu tercatat </span>{jam(t.waktu)}</span>}
-      <StatusBadge s={t.status} />
-      <div className="shrink-0"><AksiTugas t={t} kembali={kembali} /></div>
+      <div className="flex shrink-0 items-center gap-3.5 max-sm:w-full max-sm:justify-between max-sm:pl-[34px]">
+        <StatusBadge s={t.status} />
+        <AksiTugas t={t} kembali={kembali} />
+      </div>
     </li>
   );
 }

@@ -124,7 +124,7 @@ export default function Login() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas p-6">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:p-6">
       <div className="w-full max-w-sm space-y-5">
         <div className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-2xl font-bold text-on-primary shadow">
@@ -135,12 +135,12 @@ export default function Login() {
         </div>
 
         {err && (
-          <div role="alert" className="rounded-xl border border-bad/30 bg-bad-soft p-3 text-sm text-bad">
+          <div role="alert" className="banner banner-bad">
             {err}
           </div>
         )}
         {info && (
-          <div role="status" className="rounded-xl border border-ok/30 bg-ok-soft p-3 text-sm text-ok">
+          <div role="status" className="banner banner-ok">
             {info}
           </div>
         )}
@@ -149,6 +149,7 @@ export default function Login() {
           className="btn btn-primary w-full gap-2 py-2.5"
           onClick={google}
           disabled={loading}
+          aria-busy={loading}
           type="button"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden>
@@ -174,7 +175,8 @@ export default function Login() {
           <button
             type="button"
             onClick={() => { setMode('otp'); setErr(''); setInfo(''); }}
-            className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${
+            aria-pressed={mode === 'otp'}
+            className={`min-h-9 rounded-lg py-1.5 text-xs font-medium transition-colors ${
               mode === 'otp' ? 'bg-primary text-on-primary' : 'text-muted hover:text-ink'
             }`}
           >
@@ -183,7 +185,8 @@ export default function Login() {
           <button
             type="button"
             onClick={() => { setMode('password'); setErr(''); setInfo(''); }}
-            className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${
+            aria-pressed={mode === 'password'}
+            className={`min-h-9 rounded-lg py-1.5 text-xs font-medium transition-colors ${
               mode === 'password' ? 'bg-primary text-on-primary' : 'text-muted hover:text-ink'
             }`}
           >
@@ -199,6 +202,7 @@ export default function Login() {
                 <input
                   id="email-otp"
                   type="email"
+                  autoComplete="email"
                   required
                   className="input"
                   placeholder="nama@email.com"
@@ -206,7 +210,7 @@ export default function Login() {
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
-              <button className="btn btn-primary w-full" disabled={loading}>
+              <button className="btn btn-primary w-full" disabled={loading} aria-busy={loading}>
                 {loading ? 'Mengirim…' : 'Kirim tautan / kode masuk'}
               </button>
             </form>
@@ -231,13 +235,13 @@ export default function Login() {
                   onChange={(e) => setOtpCode(e.target.value)}
                 />
               </div>
-              <button className="btn btn-primary w-full" disabled={loading}>
+              <button className="btn btn-primary w-full" disabled={loading} aria-busy={loading}>
                 {loading ? 'Memverifikasi…' : 'Verifikasi & Masuk'}
               </button>
               <div className="flex items-center justify-between text-xs">
                 <button
                   type="button"
-                  className="text-primary hover:underline"
+                  className="py-2 text-primary hover:underline disabled:opacity-40"
                   disabled={loading}
                   onClick={sendOtp}
                 >
@@ -245,7 +249,7 @@ export default function Login() {
                 </button>
                 <button
                   type="button"
-                  className="text-muted hover:text-ink"
+                  className="py-2 text-muted hover:text-ink"
                   onClick={() => { setOtpSent(false); setOtpCode(''); setInfo(''); setErr(''); }}
                 >
                   Ganti email
@@ -260,6 +264,7 @@ export default function Login() {
               <input
                 id="email-pw"
                 type="email"
+                autoComplete="email"
                 required
                 className="input"
                 placeholder="nama@email.com"
@@ -272,6 +277,7 @@ export default function Login() {
               <input
                 id="pw"
                 type="password"
+                autoComplete={isRegister ? 'new-password' : 'current-password'}
                 required
                 minLength={6}
                 className="input"
@@ -280,7 +286,7 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
-            <button className="btn btn-primary w-full" disabled={loading}>
+            <button className="btn btn-primary w-full" disabled={loading} aria-busy={loading}>
               {loading ? 'Memproses…' : isRegister ? 'Daftar & Masuk' : 'Masuk'}
             </button>
             <p className="text-center text-xs text-muted">

@@ -211,12 +211,12 @@ export default async function NewTask({
       <div className="mb-6">
         <Link
           href={batal}
-          className="text-xs font-medium text-muted transition hover:text-ink"
+          className="inline-flex min-h-8 items-center text-xs font-medium text-muted transition hover:text-ink"
         >
           ← {dariKalender ? 'Kembali ke Kalender' : 'Semua Tugas'}
         </Link>
 
-        <h1 className="mt-2 text-[26px] font-semibold tracking-tight text-ink">
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink md:text-[26px]">
           Buat tugas
         </h1>
 
@@ -396,29 +396,6 @@ export default async function NewTask({
               </span>
             </div>
 
-            {/* PENCARIAN PIC */}
-            <div className="relative min-w-0">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m16 16 4 4" />
-              </svg>
-
-              <input
-                type="search"
-                placeholder="Cari anggota..."
-                className="input !min-h-10 pl-9 text-sm"
-                aria-label="Cari anggota PIC"
-                disabled
-              />
-            </div>
-
             <fieldset className="min-w-0 space-y-2">
               <legend className="mb-2 text-xs font-medium text-muted">
                 Daftar anggota tim
@@ -502,7 +479,7 @@ export default async function NewTask({
             </fieldset>
 
             <p className="text-xs leading-relaxed text-muted">
-              Kamu bisa memilih lebih dari satu anggota untuk mengerjakan tugas ini.
+              Anda bisa memilih lebih dari satu anggota untuk mengerjakan tugas ini.
             </p>
           </section>
 
@@ -517,7 +494,7 @@ export default async function NewTask({
           />
 
           {/* ACTION */}
-          <div className="flex items-center justify-end gap-2 lg:sticky lg:bottom-4">
+          <div className="flex items-center justify-end gap-2 lg:sticky lg:bottom-4 [&>*]:max-sm:flex-1">
             <Link href={batal} className="btn">
               Batal
             </Link>
