@@ -24,3 +24,6 @@ Hanya tampilan; server actions & database tidak berubah.
 - Kolom kanan tidak lagi `sticky` (kolom yang lebih tinggi dari layar sebelumnya tidak bisa digulir sampai bawah); titik Aktivitas sejajar dengan baris teks.
 
 Belum dijalankan: `npm install`, build, dan lihat di browser (tidak ada akses jaringan di sini); hanya cek sintaks.
+
+## Perbaikan build
+- Hapus `src/app/(workspace)/page.tsx` (salinan lama yang identik dengan `(dashboard)/page.tsx`). Keduanya sama-sama melayani `/`, sehingga build gagal: "Error occurred prerendering page /" / "clientModules". Sesuai catatan CHANGES-fix-ui-1.md.
