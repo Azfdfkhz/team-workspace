@@ -22,7 +22,7 @@ import { sesiTerbuka, sesiUntukTugas } from '@/lib/waktu-data';
 
 type Tab = 'detail' | 'submission' | 'komentar';
 const H2 = 'text-base font-semibold text-ink';
-const CHIP = 'inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs';
+const CHIP = 'inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1 text-xs';
 const SUMMARY = 'cursor-pointer list-none [&::-webkit-details-marker]:hidden';
 const MENU_ITEM = 'flex min-h-9 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-sunken';
 
@@ -149,16 +149,16 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
   return (
     <>
       {/* ── Ringkasan: judul, status, aksi utama, tahap, info ── */}
-      <header className="card mb-4 mt-3 space-y-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> / {namaProject}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="min-w-0 text-[26px] font-semibold leading-tight tracking-tight text-ink [overflow-wrap:anywhere]">{t.title}</h1>
+      <header className="card mb-4 space-y-6 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0 flex-1 basis-72">
+            <p className="text-xs leading-4 text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> / {namaProject}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="min-w-0 text-2xl font-semibold leading-snug tracking-tight text-ink [overflow-wrap:anywhere] sm:text-[26px] sm:leading-9">{t.title}</h1>
               <StatusBadge s={t.status} />
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full">
             {bisaMulai && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn btn-primary">Mulai kerjakan</PendingButton></form>}
             {canSubmit && <a href="#kirim-hasil" className="btn btn-primary">{t.status === 'revision' ? 'Kirim ulang' : isLeader ? 'Kirim hasil' : 'Kirim untuk review'}</a>}
             {bisaReviseOwn && <form action={reviseOwn.bind(null, id)}><PendingButton className="btn" pendingText="Membuka…">Revisi</PendingButton></form>}
@@ -188,10 +188,12 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           </div>
         </div>
 
-        <div className="px-1 sm:px-4"><TaskStepper status={t.status} /></div>
-        <p className="text-center text-xs leading-5 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
+        <div className="space-y-4">
+          <div className="px-1 sm:px-4"><TaskStepper status={t.status} /></div>
+          <p className="mx-auto max-w-xl text-center text-[13px] leading-5 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
+        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-5">
           <Chip label="Project" edit={editable ? (
             <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('project')}
               <label className="label" htmlFor="c-project">Pindahkan ke project</label>
@@ -241,10 +243,10 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* ════ Kolom kiri: tab Detail / Submission / Komentar ════ */}
         <div className="min-w-0">
-          <nav aria-label="Bagian tugas" className="mb-4 flex gap-6 border-b border-line px-1 text-sm">
+          <nav aria-label="Bagian tugas" className="mb-5 flex gap-7 overflow-x-auto border-b border-line px-1 text-sm">
             {tabs.map(([k, nama, n]) => (
               <Link key={k} href={k === 'detail' ? `/tasks/${id}` : `/tasks/${id}?tab=${k}`} scroll={false} aria-current={tab === k ? 'page' : undefined}
-                className={`-mb-px border-b-2 pb-3 font-medium transition-colors ${tab === k ? 'border-primary-deep text-primary-deep' : 'border-transparent text-muted hover:text-ink'}`}>
+                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 pt-1 font-medium transition-colors ${tab === k ? 'border-primary-deep text-primary-deep' : 'border-transparent text-muted hover:text-ink'}`}>
                 {nama}{n !== null && <span className="font-normal"> · {n}</span>}</Link>))}
           </nav>
 
@@ -254,9 +256,9 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                 <details className="group card">
                   <summary className={`${SUMMARY} flex items-center justify-between`}>
                     <h2 className={H2}>Deskripsi</h2>
-                    <span className="btn btn-sm"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Batal</span></span>
+                    <span className="btn btn-sm shrink-0"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Batal</span></span>
                   </summary>
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-ink/90 group-open:hidden">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p>
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink/90 group-open:hidden">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p>
                   <form action={updateTask.bind(null, id)} className="mt-3 hidden space-y-3 group-open:block">
                     {simpan('title', 'description')}
                     <div><label className="label" htmlFor="e-title">Judul *</label><input id="e-title" name="title" defaultValue={t.title} required maxLength={200} className="input" /></div>
@@ -266,70 +268,71 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                 </details>
               ) : (
                 <section className="card"><h2 className={`${H2} mb-3`}>Deskripsi</h2>
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-ink/90">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p></section>)}
+                  <p className="whitespace-pre-wrap text-sm leading-7 text-ink/90">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p></section>)}
 
               <section className="card" aria-labelledby="h-cek">
-                <h2 id="h-cek" className={`${H2} flex items-center justify-between`}>Checklist <span className="text-xs font-normal text-muted">{doneCount}/{items?.length ?? 0}</span></h2>
-                {!!items?.length && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Progres checklist" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((doneCount / items.length) * 100)}>
+                <h2 id="h-cek" className={`${H2} flex items-center justify-between gap-3`}>Checklist <span className="text-xs font-normal text-muted">{doneCount}/{items?.length ?? 0}</span></h2>
+                {!!items?.length && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Progres checklist" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((doneCount / items.length) * 100)}>
                   <div className="h-full rounded-full bg-primary-deep" style={{ width: `${Math.round((doneCount / items.length) * 100)}%` }} /></div>}
-                {!items?.length && <p className="mt-2 text-sm leading-6 text-muted">Belum ada langkah. Pecah tugas jadi langkah kecil agar mudah dipantau.</p>}
-                {!!items?.length && <ul className="mt-2 divide-y divide-line">
+                {!items?.length && <p className="mt-3 text-sm leading-6 text-muted">Belum ada langkah. Pecah tugas jadi langkah kecil agar mudah dipantau.</p>}
+                {!!items?.length && <ul className="mt-3 divide-y divide-line">
                   {items.map((i: any) => (
-                    <li key={i.id} className="flex flex-wrap items-center gap-x-3 py-1.5">
+                    <li key={i.id} className="flex flex-wrap items-start gap-x-3 py-1">
                       <form action={toggleItem.bind(null, id, i.id, !i.done)} className="min-w-0 flex-1">
-                        <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-[36px] w-full items-center gap-3 text-left text-sm disabled:opacity-60">
-                          <CheckMark on={i.done} /><span className={i.done ? 'text-muted line-through' : 'text-ink'}>{i.title}</span></PendingButton></form>
+                        <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-10 w-full items-start gap-3 py-2 text-left text-sm leading-6 disabled:opacity-60">
+                          <CheckMark on={i.done} /><span className={`min-w-0 ${i.done ? 'text-muted line-through' : 'text-ink'}`}>{i.title}</span></PendingButton></form>
                       {mgr && !archived && (
-                        <details className="text-xs"><summary className="cursor-pointer text-muted hover:text-ink">Edit</summary>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 pb-1">
+                        <details className="text-xs open:w-full"><summary className="flex min-h-10 cursor-pointer list-none items-center rounded-lg px-2 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">Edit</summary>
+                          <div className="flex flex-wrap items-center gap-2 pb-2">
                             <form action={renameItem.bind(null, id, i.id)} className="flex gap-2"><label className="sr-only" htmlFor={`ci-${i.id}`}>Judul item</label>
                               <input id={`ci-${i.id}`} name="title" defaultValue={i.title} required maxLength={300} className="input !min-h-[32px]" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>
                             <form action={deleteItem.bind(null, id, i.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
                     </li>))}
                 </ul>}
-                {mgr && !archived && <form action={addItem.bind(null, id)} className="mt-4 flex gap-3"><label className="sr-only" htmlFor="new-item">Langkah baru</label>
+                {mgr && !archived && <form action={addItem.bind(null, id)} className="mt-5 flex gap-3"><label className="sr-only" htmlFor="new-item">Langkah baru</label>
                   <input id="new-item" name="title" required maxLength={300} placeholder="Tambah langkah..." className="input !bg-sunken" />
                   <PendingButton className="btn shrink-0 border-transparent bg-primary-soft px-6 font-semibold text-primary-dark hover:bg-hero-a">Tambah</PendingButton></form>}
               </section>
             </div>)}
 
           {tab === 'submission' && (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {!cards.length && <p className="card text-sm text-muted">Belum ada submission.</p>}
               {cards.map(({ s, vs, urls, rv }: any) => (
-                <article key={s.id} className="card space-y-3">
-                  <p className="text-sm font-semibold">Submission #{s.submission_number} <span className="font-normal text-muted">· {s.profiles?.display_name} · {fmt(s.submitted_at)}</span></p>
+                <article key={s.id} className="card space-y-4">
+                  <div><p className="text-sm font-semibold">Submission #{s.submission_number}</p>
+                    <p className="mt-0.5 text-xs text-muted">{s.profiles?.display_name} · {fmt(s.submitted_at)}</p></div>
                   {s.message && <p className="whitespace-pre-wrap text-sm leading-6 text-ink/90">{s.message}</p>}
                   {vs.map((v: any, i: number) => v.text_content
                     ? <p key={v.id} className="whitespace-pre-wrap rounded-2xl bg-sunken p-3 text-sm">{v.text_content}</p>
                     : <div key={v.id} className="space-y-2"><FileRow v={v} url={urls[i]} by={s.profiles?.display_name} />
                         {v.mime_type?.startsWith('image/') && urls[i] && <Preview url={urls[i]} mime={v.mime_type} name={v.file_name} />}</div>)}
-                  {rv && <p className={`rounded-2xl p-3 text-sm ${rv.decision === 'approved' ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
+                  {rv && <p className={`rounded-2xl p-3.5 text-sm leading-6 ${rv.decision === 'approved' ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
                     {rv.decision === 'approved' ? 'Disetujui' : 'Revisi diminta'} oleh {rv.profiles?.display_name} · {fmt(rv.reviewed_at)}{rv.feedback && <><br />{rv.feedback}</>}</p>}
                 </article>))}
             </div>)}
 
           {tab === 'komentar' && (
             <section className="card" aria-labelledby="h-kom"><h2 id="h-kom" className={`${H2} mb-3`}>Komentar <span className="font-normal text-muted">({comments?.length ?? 0})</span></h2>
-              <div className="mb-4 space-y-4">{(comments ?? []).map((c: any) => {
+              <div className="mb-5 space-y-5">{(comments ?? []).map((c: any) => {
                 const mine = c.author_id === user.id;
                 return <div key={c.id} className="flex gap-3 text-sm"><Avatar name={c.profiles?.display_name} size="sm" />
-                  <div className="min-w-0 flex-1"><p><span className="font-medium">{c.profiles?.display_name}</span>
-                  <span className="text-xs text-muted"> · {fmt(c.created_at)}{c.edited_at && ' · diedit'}</span></p><p className="mt-0.5 whitespace-pre-wrap">{c.body}</p>
+                  <div className="min-w-0 flex-1"><p className="flex flex-wrap items-baseline gap-x-2"><span className="font-semibold">{c.profiles?.display_name}</span>
+                  <span className="text-xs text-muted">{fmt(c.created_at)}{c.edited_at && ' · diedit'}</span></p><p className="mt-1 whitespace-pre-wrap leading-6">{c.body}</p>
                   {(mine || mgr) && (
-                    <details className="mt-1 text-xs"><summary className="cursor-pointer text-muted hover:text-ink">{mine ? 'Edit / hapus' : 'Hapus'}</summary>
+                    <details className="mt-1.5 text-xs"><summary className="cursor-pointer py-1 text-muted hover:text-ink">{mine ? 'Edit / hapus' : 'Hapus'}</summary>
                       <div className="mt-1 flex flex-wrap items-start gap-2">
                         {mine && <form action={editComment.bind(null, id, c.id)} className="flex gap-2"><label className="sr-only" htmlFor={`cm-${c.id}`}>Isi komentar</label>
                           <textarea id={`cm-${c.id}`} name="body" defaultValue={c.body} required maxLength={5000} rows={2} className="input py-2" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>}
                         <form action={deleteComment.bind(null, id, c.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
                   </div></div>; })}
                 {!comments?.length && <p className="text-sm text-muted">Belum ada komentar.</p>}</div>
-              <form action={addComment.bind(null, id)} className="flex gap-2 border-t border-line pt-3"><label className="sr-only" htmlFor="body">Komentar</label>
+              <form action={addComment.bind(null, id)} className="flex gap-3 border-t border-line pt-4"><label className="sr-only" htmlFor="body">Komentar</label>
                 <input id="body" name="body" required className="input" placeholder="Tulis komentar" /><PendingButton className="btn">Kirim</PendingButton></form></section>)}
         </div>
 
         {/* ════ Kolom kanan: kartu aksi sesuai tahap + Aktivitas ════ */}
-        <aside className="space-y-4 lg:sticky lg:top-4" aria-label="Aksi dan aktivitas">
+        <aside className="space-y-4" aria-label="Aksi dan aktivitas">
           {isAssignee && (
             <>
               <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
@@ -337,9 +340,9 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             </>)}
 
           {revisi && (
-            <div role="note" className="rounded-2xl border border-bad-line bg-bad-soft p-4 text-sm leading-6 text-bad">
+            <div role="note" className="rounded-2xl border border-bad-line bg-bad-soft p-5 text-sm leading-6 text-bad">
               <p className="font-semibold">Catatan revisi dari {revisi.profiles?.display_name ?? 'reviewer'}</p>
-              <p className="mt-0.5 whitespace-pre-wrap">{revisi.feedback}</p>
+              <p className="mt-1 whitespace-pre-wrap">{revisi.feedback}</p>
             </div>)}
 
           {canSubmit && (
@@ -394,14 +397,14 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             </section>)}
 
           <section className="card" aria-labelledby="h-akt">
-            <h2 id="h-akt" className={`${H2} mb-3`}>Aktivitas</h2>
+            <h2 id="h-akt" className={`${H2} mb-4`}>Aktivitas</h2>
             {!logs?.length ? <p className="text-sm text-muted">Belum ada aktivitas.</p> : (
-              <ul className="space-y-3.5">
+              <ul className="space-y-4">
                 {(logs as any[]).map((l) => (
                   <li key={l.id} className="flex gap-3">
-                    <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary-deep" />
+                    <span aria-hidden className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-primary-deep" />
                     <div className="min-w-0"><p className="text-sm font-semibold text-ink">{shortActivity(l)}</p>
-                      <p className="text-xs text-muted">{arr<any>(l.profiles)[0]?.display_name ?? 'Sistem'} · {ago(l.created_at)}</p></div>
+                      <p className="mt-0.5 text-xs text-muted">{arr<any>(l.profiles)[0]?.display_name ?? 'Sistem'} · {ago(l.created_at)}</p></div>
                   </li>))}
               </ul>)}
           </section>

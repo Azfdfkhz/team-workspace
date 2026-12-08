@@ -18,7 +18,7 @@ const TOMBOL = {
   lembut: 'bg-primary-soft text-primary-dark hover:bg-primary-soft/70',
   garis: 'border border-line bg-surface text-ink hover:bg-sunken',
 };
-const tombol = 'inline-flex h-9 items-center justify-center rounded-[10px] px-4 text-xs font-medium transition-colors sm:h-7';
+const tombol = 'inline-flex h-9 min-w-[5.5rem] items-center justify-center whitespace-nowrap rounded-[10px] px-4 text-xs font-medium transition-colors sm:h-8';
 
 /** Tombol aksi sesuai status: Lihat revisi · Submit · Mulai · Lihat. */
 export function AksiTugas({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: string }) {
@@ -32,8 +32,8 @@ export function AksiTugas({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: st
 export function MetaTugas({ t }: { t: Tugas }) {
   const telat = isOverdue(t);
   return (
-    <p className="flex items-center gap-1.5 truncate text-[11.5px] leading-tight text-muted">
-      {t.project_name && <><span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: colorFor(t.project_id) }} /><span className="truncate">{t.project_name}</span></>}
+    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4 text-muted">
+      {t.project_name && <><span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: colorFor(t.project_id) }} /><span className="min-w-0 max-w-[16rem] truncate">{t.project_name}</span></>}
       {t.due_at && <>
         {t.project_name && <span aria-hidden>·</span>}
         <span className={`shrink-0 ${telat ? 'text-bad' : ''}`}>{dueLabel(t.due_at)}{telat ? ' · terlambat' : t.status === 'in_review' ? ' · menunggu review' : ''}</span></>}
@@ -46,16 +46,17 @@ export function MetaTugas({ t }: { t: Tugas }) {
 /** Satu baris tugas: cincin status · judul · proyek & deadline · lencana status · tombol aksi. */
 export default function TugasRow({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: string }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 border-t border-line/70 py-3.5 sm:flex-nowrap">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line/70 py-4 sm:flex-nowrap">
       <span aria-hidden className={`h-5 w-5 shrink-0 rounded-full border-2 ${RING[t.status] ?? 'border-faint'}`} />
-      <div className="min-w-0 flex-1 basis-40 pb-1.5">
-        <Link href={`/tasks/${t.id}`} className="block truncate text-sm font-semibold leading-tight text-ink hover:underline">{t.title}</Link>
-        <div className="mt-[5px]"><MetaTugas t={t} /></div>
+      <div className="min-w-0 flex-1 basis-40">
+        <Link href={`/tasks/${t.id}`} className="block truncate text-sm font-semibold leading-5 text-ink hover:underline">{t.title}</Link>
+        <div className="mt-1"><MetaTugas t={t} /></div>
       </div>
-      {t.waktu !== undefined && <span className="hidden w-[72px] shrink-0 text-right text-xs tabular-nums text-muted sm:block" title="Waktu tercatat"><span className="sr-only">Waktu tercatat </span>{jam(t.waktu)}</span>}
-      <div className="flex shrink-0 items-center gap-3.5 max-sm:w-full max-sm:justify-between max-sm:pl-[34px]">
-        <StatusBadge s={t.status} />
-        <AksiTugas t={t} kembali={kembali} />
+      {t.waktu !== undefined && <span className="hidden w-[4.5rem] shrink-0 text-right text-xs tabular-nums text-muted sm:block" title="Waktu tercatat"><span className="sr-only">Waktu tercatat </span>{jam(t.waktu)}</span>}
+      {/* Kolom lencana & tombol berlebar tetap di layar lebar supaya antar baris rata lurus. */}
+      <div className="flex shrink-0 items-center gap-4 max-sm:w-full max-sm:justify-between max-sm:pl-9">
+        <div className="sm:w-28"><StatusBadge s={t.status} /></div>
+        <div className="sm:flex sm:w-28 sm:justify-end"><AksiTugas t={t} kembali={kembali} /></div>
       </div>
     </li>
   );

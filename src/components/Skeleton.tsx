@@ -25,13 +25,13 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 /** Pil filter (chip) setinggi chip asli (h-8). */
-export const Pil = ({ w = 'w-20' }: { w?: string }) => <Block className={`h-8 rounded-full ${w}`} />;
+export const Pil = ({ w = 'w-20', h = 'h-8' }: { w?: string; h?: string }) => <Block className={`${h} rounded-full ${w}`} />;
 /** Satu baris tugas, sama dengan TugasRow: cincin 20px · judul + meta · lencana · tombol. */
 export const BarisTugas = () => (
-  <div className="flex items-center gap-x-3.5 border-t border-line/70 py-3.5">
+  <div className="flex items-center gap-x-4 border-t border-line/70 py-4">
     <Block className="h-5 w-5 shrink-0 rounded-full" />
-    <div className="min-w-0 flex-1 pb-1.5"><Bar className="h-4 w-3/5" /><Bar className="mt-[5px] h-3 w-2/5" /></div>
-    <div className="flex shrink-0 items-center gap-3.5"><Block className="hidden h-6 w-20 rounded-full sm:block" /><Block className="h-9 w-16 rounded-[10px] sm:h-7" /></div>
+    <div className="min-w-0 flex-1"><Bar className="h-5 w-3/5" /><Bar className="mt-1 h-4 w-2/5" /></div>
+    <div className="flex shrink-0 items-center gap-4"><div className="hidden sm:block sm:w-28"><Block className="h-6 w-20 rounded-full" /></div><div className="flex sm:w-28 sm:justify-end"><Block className="h-9 w-[5.5rem] rounded-[10px] sm:h-8" /></div></div>
   </div>
 );
 /** Judul halaman standar (PageHeader). */
