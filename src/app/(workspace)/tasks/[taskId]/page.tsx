@@ -28,7 +28,7 @@ const MENU_ITEM = 'flex min-h-9 w-full items-center rounded-xl px-3 text-left te
 
 /** Satu "chip" info (Project / Prioritas / Deadline / PIC). Bila `edit` diisi, chip membuka kotak kecil untuk mengubahnya. */
 function Chip({ label, children, edit, wide }: { label: string; children: ReactNode; edit?: ReactNode; wide?: boolean }) {
-  const isi = <><span className="text-muted">{label}</span>{children}{edit && <span aria-hidden className="text-[10px] text-muted">▾</span>}</>;
+  const isi = <><span className="text-muted">{label}</span>{children}{edit && <Icon name="chevron" className="h-3.5 w-3.5 text-muted" />}</>;
   if (!edit) return <span className={CHIP}>{isi}</span>;
   return (
     <details className="group relative">

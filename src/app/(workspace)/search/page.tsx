@@ -30,14 +30,14 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
       <PageHeader title="Pencarian" sub={`Hasil untuk “${q}”`} />
       {none && <Empty>Tidak ada hasil.</Empty>}
       {tasks.length > 0 && <><h2 className={h}>Tugas ({tasks.length})</h2><div className="space-y-2">{tasks.map((t) => (
-        <Link key={t.id} href={`/tasks/${t.id}`} className="card flex items-center justify-between gap-3 py-3 hover:border-primary"><span className="truncate font-medium">{t.title}{t.archived_at && <span className="ml-2 text-xs text-muted">(arsip)</span>}</span><StatusBadge s={t.status} /></Link>))}</div></>}
+        <Link key={t.id} href={`/tasks/${t.id}`} className="card flex items-center justify-between gap-3 py-3 hover:border-primary"><span className="min-w-0 truncate font-medium">{t.title}{t.archived_at && <span className="ml-2 text-xs text-muted">(arsip)</span>}</span><StatusBadge s={t.status} /></Link>))}</div></>}
       {docs.length > 0 && <><h2 className={h}>Dokumen ({docs.length})</h2><div className="space-y-2">{docs.map((d) => (
-        <Link key={d.id} href={`/documents/${d.id}`} className="card flex items-center justify-between gap-3 py-3 hover:border-primary"><span className="truncate font-medium">{d.title}</span><span className="shrink-0 text-xs text-muted">{d.kind === 'doc' ? 'Google Docs' : 'Google Sheets'} · {d.doc_type}</span></Link>))}</div></>}
+        <Link key={d.id} href={`/documents/${d.id}`} className="card flex items-center justify-between gap-3 py-3 hover:border-primary"><span className="min-w-0 truncate font-medium">{d.title}</span><span className="hidden shrink-0 text-xs text-muted sm:inline">{d.kind === 'doc' ? 'Google Docs' : 'Google Sheets'} · {d.doc_type}</span></Link>))}</div></>}
       {vers.length > 0 && <><h2 className={h}>File ({vers.length})</h2><div className="space-y-2">{vers.map((v) => { const tid = taskOf.get(v.attachment_id); return (
-        <Link key={v.id} href={tid ? `/tasks/${tid}` : '/documents'} className="card flex items-center justify-between gap-3 py-3 hover:border-primary"><span className="truncate font-medium">{v.file_name}</span><span className="truncate text-xs text-muted">{tid ? title.get(tid) : ''}</span></Link>); })}</div></>}
+        <Link key={v.id} href={tid ? `/tasks/${tid}` : '/documents'} className="card flex items-center justify-between gap-3 py-3 hover:border-primary"><span className="min-w-0 truncate font-medium">{v.file_name}</span><span className="max-w-[45%] shrink-0 truncate text-xs text-muted">{tid ? title.get(tid) : ''}</span></Link>); })}</div></>}
       {people.length > 0 && <><h2 className={h}>Anggota ({people.length})</h2><div className="space-y-2">{people.map((p) => (
-        <div key={p.id} className="card flex items-center gap-3 py-3"><span className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold" style={{ background: `${colorFor(p.display_name)}33` }}>{initials(p.display_name)}</span>
-          <span className="font-medium">{p.display_name}</span>{isMgr(member.role) && <span className="text-xs text-muted">{p.email}</span>}</div>))}</div></>}
+        <div key={p.id} className="card flex items-center gap-3 py-3"><span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold" style={{ background: `${colorFor(p.display_name)}33` }}>{initials(p.display_name)}</span>
+          <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.display_name}</span>{isMgr(member.role) && <span className="block truncate text-xs text-muted">{p.email}</span>}</span></div>))}</div></>}
     </>
   );
 }

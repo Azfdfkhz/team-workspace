@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireMember, isMgr } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
+import Avatar from '@/components/Avatar';
 import { PageHeader, ErrorBanner, fmt } from '@/components/ui';
 
 const back = (msg: string) => redirect(`/team?error=${encodeURIComponent(msg)}`);
@@ -82,13 +83,14 @@ export default async function Team({ searchParams }: { searchParams: { error?: s
       {searchParams.link && <div role="status" className="card mb-4 border-primary text-sm">Tautan undangan (tampil sekali, berlaku 7 hari):<br />
         <code className="break-all">{`/invite/${searchParams.link}`}</code> — tambahkan domain aplikasi di depannya.</div>}
       {leader && <form action={invite} className="card mb-4 flex flex-wrap items-end gap-2">
-        <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required className="input" /></div>
+        <div className="min-w-[220px] flex-1"><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required className="input" /></div>
         <div><label className="label" htmlFor="role">Role</label><RoleSelect id="role" /></div>
         <button className="btn btn-primary">Buat undangan</button></form>}
       <div className="card divide-y divide-line">{(members ?? []).map((m: any) => (
-        <div key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-          <div><p className="font-medium">{m.profiles?.display_name}</p><p className="text-xs text-muted">{m.profiles?.email} · bergabung {fmt(m.joined_at)}</p></div>
-          <div className="flex items-center gap-2"><span className="text-xs">{nm(m.workspace_roles) ?? m.role} · {m.status}</span>
+        <div key={m.user_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3.5 text-sm">
+          <div className="flex min-w-0 flex-1 basis-56 items-center gap-3"><Avatar name={m.profiles?.display_name} size="md" />
+            <div className="min-w-0"><p className="truncate font-medium text-ink">{m.profiles?.display_name}</p><p className="truncate text-xs text-muted">{m.profiles?.email} · bergabung {fmt(m.joined_at)}</p></div></div>
+          <div className="flex flex-wrap items-center gap-2"><span className={`badge ${m.status === 'active' ? 'bg-primary-soft text-primary-dark' : 'bg-warn-soft text-warn'}`}>{nm(m.workspace_roles) ?? m.role} · {m.status}</span>
             {leader && m.role !== 'leader' && <>
               <form action={setRole.bind(null, m.user_id)} className="flex gap-1"><label className="sr-only" htmlFor={`r-${m.user_id}`}>Role</label>
                 <RoleSelect id={`r-${m.user_id}`} def={m.role_id ?? undefined} /><button className="btn !min-h-[32px]">Simpan</button></form>
@@ -105,7 +107,7 @@ export default async function Team({ searchParams }: { searchParams: { error?: s
             <Cek name="create" label="Tambah tugas" on={r.can_create_task} disabled={r.is_leader} />
             <Cek name="delete" label="Hapus tugas" on={r.can_delete_task} disabled={r.is_leader} />
             <span className="text-xs text-muted">{pakai(r.id)} anggota{r.is_leader ? ' · semua hak' : ''}</span>
-            <span className="ml-auto flex gap-1"><button className="btn !min-h-[32px]">Simpan</button>
+            <span className="flex gap-1 sm:ml-auto"><button className="btn !min-h-[32px]">Simpan</button>
               {!r.is_leader && <button formAction={removeRole.bind(null, r.id)} disabled={pakai(r.id) > 0} title={pakai(r.id) > 0 ? 'Pindahkan anggotanya dulu' : undefined} className="btn !min-h-[32px] disabled:opacity-50">Hapus</button>}</span>
           </form>))}</div>
         <form action={addRole} className="card mt-3 flex flex-wrap items-end gap-3">
@@ -115,7 +117,7 @@ export default async function Team({ searchParams }: { searchParams: { error?: s
         </form></>}
 
       {leader && invites && invites.length > 0 && <><h2 className="mb-2 mt-6 text-sm font-semibold">Undangan terakhir</h2>
-        <div className="card divide-y divide-line text-sm">{invites.map((i: any) => <div key={i.id} className="flex justify-between py-2"><span>{i.email} · {nm(i.workspace_roles) ?? i.role}</span><span className="text-muted">{i.status}</span></div>)}</div></>}
+        <div className="card divide-y divide-line text-sm">{invites.map((i: any) => <div key={i.id} className="flex items-center justify-between gap-3 py-2.5"><span className="min-w-0 truncate">{i.email} · {nm(i.workspace_roles) ?? i.role}</span><span className="shrink-0 text-muted">{i.status}</span></div>)}</div></>}
       {leader && <form action={transfer} className="card mt-6 flex flex-wrap items-end gap-2"><div><label className="label" htmlFor="to">Transfer kepemilikan ke</label>
         <select id="to" name="to" required className="input">{(members ?? []).filter((m: any) => m.user_id !== user.id && m.status === 'active').map((m: any) => <option key={m.user_id} value={m.user_id}>{m.profiles?.display_name}</option>)}</select></div>
         <button className="btn">Transfer (Anda menukar role dengan Leader baru)</button></form>}

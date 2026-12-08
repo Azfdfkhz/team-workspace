@@ -63,7 +63,7 @@ export default async function Documents({ searchParams }: { searchParams: SP }) 
         {tags.map(([t, n]) => <Link key={t} href={href({ tag: t })} className={chip(tag === t)}>{t} · {n}</Link>)}
       </nav>
 
-      {!shown.length ? <Empty icon="📄">Belum ada dokumen. Tekan “Tambah dokumen” lalu tempel link Google Docs atau Sheets, atau taruh dokumennya di folder Drive tim.</Empty> : (
+      {!shown.length ? <Empty icon="file">Belum ada dokumen. Tekan “Tambah dokumen” lalu tempel link Google Docs atau Sheets, atau taruh dokumennya di folder Drive tim.</Empty> : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((d) => {
             const doc = d.kind === 'doc';

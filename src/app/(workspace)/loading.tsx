@@ -1,12 +1,11 @@
-import { Bar, Block, Panel, Shell } from '@/components/Skeleton';
+import { Block, KepalaHalaman, Card, Shell } from '@/components/Skeleton';
 
-// Cadangan untuk halaman yang tidak punya kerangka sendiri: judul + kartu ringkasan + satu kartu isi.
+// Cadangan untuk halaman tanpa kerangka sendiri: kepala halaman standar + kartu isi.
 export default function Loading() {
   return (
     <Shell>
-      <Panel className="sm:px-8"><Bar className="h-7 w-48" /><Bar className="mt-3 h-3.5 w-72 max-w-full" /></Panel>
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Block key={i} className="h-24 rounded-3xl" />)}</div>
-      <Block className="mt-4 h-64 rounded-3xl" />
+      <KepalaHalaman />
+      <Card className="space-y-3"><Block className="h-6 w-1/3 rounded-md" /><Block className="h-40 rounded-2xl" /></Card>
     </Shell>
   );
 }

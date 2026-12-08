@@ -186,7 +186,7 @@ body { @apply bg-canvas text-sm text-ink antialiased; }
 
 @layer components {
   .card {
-    @apply rounded-3xl border border-line bg-surface p-5;
+    @apply rounded-3xl border border-line bg-surface p-5 shadow-card;
   }
   .btn {
     @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-ink transition duration-150 hover:bg-sunken hover:border-line-strong active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 aria-busy:cursor-wait aria-busy:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary;
@@ -216,6 +216,8 @@ body { @apply bg-canvas text-sm text-ink antialiased; }
   /* Tautan "Lewati ke konten": hanya terlihat saat menerima fokus keyboard. */
   .skip-link { @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-ink focus:shadow-card; }
   main { min-width: 0; }
+  /* Teks panjang tanpa spasi (URL, nama file, judul) membungkus, tidak melebar keluar kartu. */
+  main :where(h1, h2, h3, p, li, dd, dt) { overflow-wrap: anywhere; }
   .card h2 { @apply text-base font-semibold; }
   .card a { @apply transition-colors; }
   table { @apply w-full text-sm; }

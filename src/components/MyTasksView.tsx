@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Icon from '@/components/Icon';
 import { ErrorBanner } from '@/components/ui';
 import TugasRow from '@/components/TugasRow';
 import { TABS, type Bagian, type Ringkasan, type Tab } from '@/lib/tugas';
@@ -36,7 +37,7 @@ export default function MyTasksView({ tab, bagian, ringkasan, error }: { tab: Ta
         {kosong ? (
           <div className="mt-8 rounded-2xl bg-sunken py-14 text-center">
             <p className="text-sm text-muted">{tab === 'selesai' ? 'Belum ada tugas yang selesai.' : 'Tidak ada tugas di tab ini.'}</p>
-            {tab !== 'selesai' && tab !== 'semua' && ringkasan.aktif > 0 && <Link href="/my-tasks?tab=semua" className="mt-3 inline-block text-sm font-medium text-primary-dark hover:underline">Lihat semua {ringkasan.aktif} tugas aktif →</Link>}
+            {tab !== 'selesai' && tab !== 'semua' && ringkasan.aktif > 0 && <Link href="/my-tasks?tab=semua" className="mt-3 inline-block text-sm font-medium text-primary-dark hover:underline">Lihat semua {ringkasan.aktif} tugas aktif<Icon name="arrow" className="ml-1 inline h-4 w-4 align-[-3px]" /></Link>}
           </div>
         ) : bagian.map((b, i) => (
           <section key={b.judul} className={i === 0 ? 'mt-7' : 'mt-6'} aria-label={b.judul}>

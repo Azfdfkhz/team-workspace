@@ -1,8 +1,9 @@
 'use client';
-// Baris "Folder Drive: <project> › <tugas>" + tombol "Buka ↗" di bawah form kirim hasil.
+// Baris "Folder Drive: <project> › <tugas>" + tombol "Buka" di bawah form kirim hasil.
 // Membuka folder tugas yang tepat di tab baru (untuk file sangat besar / satu folder penuh), dan bila kolom
 // Link (id="link") masih kosong, mengisinya dengan alamat folder itu supaya folder ikut tercatat saat dikirim.
 import { useState } from 'react';
+import Icon from '@/components/Icon';
 
 export default function DriveFolderLink({ taskId, label }: { taskId: string; label?: string }) {
   const [terisi, setTerisi] = useState(false);
@@ -20,7 +21,7 @@ export default function DriveFolderLink({ taskId, label }: { taskId: string; lab
     <div className="border-t border-line pt-4">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 text-xs leading-5 text-muted [overflow-wrap:anywhere]">Folder Drive: {label ?? 'folder tugas ini'}</p>
-        <a className="btn btn-sm shrink-0" href={href} target="_blank" rel="noopener noreferrer" onClick={saatDibuka}>Buka ↗</a>
+        <a className="btn btn-sm shrink-0" href={href} target="_blank" rel="noopener noreferrer" onClick={saatDibuka}>Buka<Icon name="external" className="h-3.5 w-3.5" /></a>
       </div>
       <p className="mt-2 text-[11px] leading-4 text-faint">File sangat besar atau satu folder penuh? Seret langsung ke folder ini di Google Drive.</p>
       {terisi && (

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
+import Icon from '@/components/Icon';
 import { requireMember, roleLabel as labelRole } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { ErrorBanner, fmt, arr } from '@/components/ui';
@@ -171,7 +172,7 @@ export default async function Settings({ searchParams }: { searchParams: { tab?:
             : drive?.connected ? (
               <dl className="mt-4">
                 <Baris k="Akun" v={drive.account_email ?? '—'} />
-                <Baris k="Folder utama" v={idFolder ? <a className="text-primary-deep underline-offset-2 hover:underline" href={`https://drive.google.com/drive/folders/${idFolder}`} target="_blank" rel="noopener noreferrer">Team Workspace ↗</a> : 'Team Workspace'} />
+                <Baris k="Folder utama" v={idFolder ? <a className="text-primary-deep underline-offset-2 hover:underline" href={`https://drive.google.com/drive/folders/${idFolder}`} target="_blank" rel="noopener noreferrer">Team Workspace<Icon name="external" className="ml-1 inline h-3.5 w-3.5 align-[-2px]" /></a> : 'Team Workspace'} />
                 <Baris k="Terhubung sejak" v={fmt(drive.connected_at)} />
               </dl>
             ) : (
@@ -188,7 +189,7 @@ export default async function Settings({ searchParams }: { searchParams: { tab?:
         </section>
         {drive?.connected && (
           <details className="card mt-4 group">
-            <summary className="cursor-pointer list-none text-sm font-semibold text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><span aria-hidden className="mr-2 inline-block text-[10px] transition-transform group-open:rotate-90">▶</span>Putuskan koneksi</summary>
+            <summary className="cursor-pointer list-none text-sm font-semibold text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><Icon name="right" className="mr-1.5 inline h-3.5 w-3.5 align-[-2px] transition-transform group-open:rotate-90" />Putuskan koneksi</summary>
             <p className="mt-3 text-sm text-muted">Aplikasi tidak lagi bisa membaca atau menyimpan ke Google Drive. File yang sudah ada di Drive tidak dihapus.</p>
             <form action={putuskanDrive} className="mt-3"><button className="btn btn-danger">Putuskan Google Drive</button></form>
           </details>

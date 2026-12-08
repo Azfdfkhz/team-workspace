@@ -6,6 +6,7 @@ import { requireMember, perm } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { ErrorBanner, PRIORITY, arr } from '@/components/ui';
 import Avatar from '@/components/Avatar';
+import Icon from '@/components/Icon';
 import PendingButton from '@/components/PendingButton';
 import { inputToIso, wibKey } from '@/lib/datetime';
 import { keyValid, tampilanValid } from '@/lib/kalender';
@@ -185,7 +186,7 @@ export default async function NewTask({
           href={batal}
           className="inline-flex min-h-8 items-center text-xs font-medium text-muted transition hover:text-ink"
         >
-          ← {dariKalender ? 'Kembali ke Kalender' : 'Semua Tugas'}
+          <Icon name="left" className="mr-1 h-3.5 w-3.5" />{dariKalender ? 'Kembali ke Kalender' : 'Semua Tugas'}
         </Link>
 
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink md:text-[26px]">

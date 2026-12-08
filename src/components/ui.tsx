@@ -66,7 +66,7 @@ export const PageHeader = ({
 }) => (
   <div className="mb-6 flex flex-wrap items-start justify-between gap-4 md:mb-8">
     <div className="min-w-0">
-      <h1 className="text-2xl font-semibold tracking-tight text-ink md:text-[26px]">{title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-ink md:text-[28px]">{title}</h1>
       {sub && <p className="mt-1 text-sm leading-6 text-muted">{sub}</p>}
     </div>
     {action && <div className="shrink-0">{action}</div>}
@@ -75,9 +75,9 @@ export const PageHeader = ({
 
 /* ── Empty state ───────────────────────────────────────── */
 export const Empty = ({ children, icon }: { children: ReactNode; icon?: string }) => (
-  <div className="card flex flex-col items-center gap-2 border-dashed bg-sunken px-4 py-12 text-center sm:py-14">
-    {icon && <span className="text-3xl" aria-hidden>{icon}</span>}
-    <p className="text-sm text-muted">{children}</p>
+  <div className="card flex flex-col items-center gap-3 border-dashed bg-sunken px-4 py-12 text-center shadow-none sm:py-14">
+    {icon && <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface text-muted"><Icon name={icon} className="h-6 w-6" /></span>}
+    <p className="max-w-md text-sm leading-6 text-muted">{children}</p>
   </div>
 );
 

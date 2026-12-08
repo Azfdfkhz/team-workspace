@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Icon from '@/components/Icon';
 import TimerKontrol from './TimerKontrol';
 import LiveClock from './LiveClock';
 import type { TimerState } from '@/lib/waktu-data';
@@ -10,7 +11,7 @@ export default function TimerCard({ s, back }: { s: TimerState; back: string }) 
     <section className="flex min-h-[200px] flex-col justify-center rounded-[28px] bg-surface p-6 shadow-card md:p-8" aria-label="Timer fokus">
       <p className="text-lg font-semibold text-ink">Belum ada tugas untuk difokuskan</p>
       <p className="mt-1 text-sm leading-6 text-muted">Saat ada tugas yang ditugaskan kepadamu, kamu bisa mulai mencatat waktu kerjanya di sini.</p>
-      <Link href="/my-tasks?tab=semua" className="mt-4 text-sm font-semibold text-primary-dark hover:underline">Buka Tugas Saya →</Link>
+      <Link href="/my-tasks?tab=semua" className="mt-4 text-sm font-semibold text-primary-dark hover:underline">Buka Tugas Saya<Icon name="arrow" className="ml-1 inline h-4 w-4 align-[-3px]" /></Link>
     </section>);
   const { tugas, aktif } = s; const istirahat = aktif?.kind === 'break';
   const badge = aktif ? (istirahat ? 'Sedang istirahat' : 'Sedang dikerjakan') : s.dijeda ? 'Dijeda' : 'Siap dimulai';
