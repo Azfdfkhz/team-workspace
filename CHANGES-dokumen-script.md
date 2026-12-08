@@ -16,3 +16,12 @@
 
 ## File
 Diubah: `src/lib/google/api.ts`, `src/lib/documents/{doc-model,sheet-model,sheet-tables,task-sheet,task-sync,task-sheet-link,server}.ts`, `src/components/documents/{DocBody,DocToc,SheetIO}.tsx`, `src/components/task/SheetSyncCard.tsx`, `src/app/(workspace)/documents/{[id]/page.tsx,actions.ts}`, `src/app/(workspace)/tasks/sheet-actions.ts`, `src/app/api/desktop/{sheets/preview,tasks}/route.ts`, `src/app/globals.css`, `tailwind.config.ts`, tes di `tests/unit/{documents,task-sheet}.test.ts`.
+
+## Login & Daftar (`src/app/(auth)/login/page.tsx`)
+- **Masuk dan Daftar dipisah jelas:** dua tab besar di atas form (sebelumnya "Daftar" hanya tautan kecil di dalam form Password). Bisa dibuka langsung lewat `/login?mode=daftar`.
+- Judul halaman berubah sesuai tab ("Masuk ke akun Anda" / "Buat akun baru") + kalimat penjelas.
+- Form Daftar: email, password, **ulangi password**, tombol **Tampilkan/Sembunyikan** password.
+- Masuk dengan password jadi cara utama; **kode lewat email** jadi pilihan kedua ("Lupa password atau tidak mau pakai password?").
+- Pesan galat Supabase diterjemahkan ke kalimat Indonesia yang jelas (password salah, email belum dikonfirmasi, email sudah terdaftar, kode kedaluwarsa, dst.). Email yang sudah terdaftar sekarang terdeteksi saat daftar.
+- Font lebih besar (isian & tombol 16px, tinggi 48px), tombol Google berlogo warna asli, di layar lebar ada panel samping berisi ringkasan fitur.
+- Alur login (Google, password, OTP, redirect `next`) tidak berubah.
