@@ -8,3 +8,8 @@
 6. Semua Tugas: tiap kartu menampilkan project (atau "Tanpa project") + baris filter project dengan jumlah tugas.
 7. Detail tugas: bila belum tertaut ke Spreadsheet, Leader/Management melihat "Tambahkan ke Spreadsheet" (action `linkSheet`).
 Logika tautan sheet dipakai bersama lewat `lib/documents/task-sheet-link.ts`.
+
+## Loading skeleton
+- Kit baru `components/Skeleton.tsx` (Bar, Block, Panel, Shell, BarisTugas, Pil): kartu putih + bayangan yang sama dengan halaman asli.
+- Kerangka per halaman: Dashboard, Semua Tugas, Tugas Saya, Kalender, Dokumen, Detail dokumen, Buat tugas, Detail tugas. `loading.tsx` lama di `(workspace)` jadi cadangan untuk halaman lain.
+- `page.tsx` Dashboard dipindah ke route group `(dashboard)` supaya punya kerangka sendiri (URL tetap `/`). Hapus `src/app/(workspace)/page.tsx` lama jika menimpa proyek.
