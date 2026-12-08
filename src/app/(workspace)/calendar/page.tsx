@@ -8,6 +8,8 @@ import { inputToIso, todayKey } from '@/lib/datetime';
 import { awalBulan, awalPekan, awalWibIso, kisiBulan, keyValid, tambahHari, tampilanValid } from '@/lib/kalender';
 import { bagiTugas, type Tugas } from '@/lib/tugas';
 import { arr } from '@/components/ui';
+import { linkTaskSheetFromForm } from '@/lib/documents/task-sheet-link';
+import { sheetWarning } from '@/lib/documents/task-sync';
 
 const KOLOM = 'id,title,status,due_at,project_id,updated_at,projects(name),task_assignees(user_id,profiles!user_id(display_name))';
 const ke = (t: any): Tugas => ({
@@ -31,11 +33,15 @@ async function tambah(fd: FormData) {
   if (!p.success) return balik(`error=${encodeURIComponent(p.error.issues[0].message)}`);
   const due = inputToIso(`${p.data.tgl}T${p.data.jam}`);
   if (!due) return balik('error=' + encodeURIComponent('Tanggal/jam tidak valid'));
-  const { error } = await createClient().rpc('create_task', {
+  const sb = createClient();
+  const { data: baru, error } = await sb.rpc('create_task', {
     p_title: p.data.title, p_description: null, p_priority: p.data.priority, p_due: due, p_project: p.data.project ?? null,
     p_assignees: fd.getAll('assignees').map(String), p_checklist: [] });
   if (error) return balik('error=' + encodeURIComponent(/Not allowed/.test(error.message) ? 'Hanya Leader/Management yang boleh membuat tugas.' : error.message));
+  // Simpan ke Google Spreadsheet (opsional). Tugas sudah jadi; kegagalan Google hanya jadi peringatan.
+  const warn = await linkTaskSheetFromForm(sb, baru as string, fd);
   revalidatePath('/calendar'); revalidatePath('/tasks'); revalidatePath('/');
+  if (warn) return balik('error=' + encodeURIComponent(sheetWarning(warn)));
   return balik('dibuat=1');
 }
 
@@ -51,7 +57,7 @@ export default async function Calendar({ searchParams }: { searchParams: { v?: s
   const mulai = v === 'pekan' ? awalPekan(d) : v === 'bulan' ? kisiBulan(d)[0][0] : awalBulan(d);
   const akhir = v === 'pekan' ? tambahHari(mulai, 7) : tambahHari(kisiBulan(d).at(-1)![6], 1);
   const aktifSaja = (q: any) => q.is('archived_at', null).not('status', 'in', '(completed,cancelled)');
-  const [{ data, error }, { data: dekat }, { data: hariPilihan }, { data: anggota }, { data: proyek }] = await Promise.all([
+  const [{ data, error }, { data: dekat }, { data: hariPilihan }, { data: anggota }, { data: proyek }, { data: sheets }, { data: drive }] = await Promise.all([
     aktifSaja(sb.from('tasks').select(KOLOM)).gte('due_at', awalWibIso(mulai)).lt('due_at', awalWibIso(akhir)).order('due_at').limit(400),
     // Panel "Agenda hari ini": tugas aktif yang sudah/akan jatuh tempo dalam 3 hari (tidak ikut berpindah bulan).
     aktifSaja(sb.from('tasks').select(KOLOM)).not('due_at', 'is', null).lt('due_at', awalWibIso(tambahHari(hariIni, 4))).order('due_at').limit(60),
@@ -59,6 +65,9 @@ export default async function Calendar({ searchParams }: { searchParams: { v?: s
     sb.from('tasks').select(KOLOM).is('archived_at', null).gte('due_at', awalWibIso(pilih)).lt('due_at', awalWibIso(tambahHari(pilih, 1))).order('due_at').limit(100),
     mgr ? sb.from('workspace_members').select('user_id,profiles(display_name)').eq('status', 'active').eq('workspace_id', member.workspace_id) : Promise.resolve({ data: [] as any[] }),
     mgr ? sb.from('projects').select('id,name').order('name') : Promise.resolve({ data: [] as any[] }),
+    // Untuk kartu "Simpan ke Spreadsheet" di panel tambah tugas.
+    mgr ? sb.from('documents').select('id,title,doc_type').eq('kind', 'sheet').order('updated_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] as any[] }),
+    mgr ? sb.rpc('drive_status') : Promise.resolve({ data: [] as any[] }),
   ]);
   if (error) throw new Error(`Gagal membaca kalender: ${error.message}`);
   const panelHariIni = bagiTugas(((dekat ?? []) as any[]).map(ke), 'hari-ini').flatMap((b) => b.items).slice(0, 6);
@@ -66,5 +75,7 @@ export default async function Calendar({ searchParams }: { searchParams: { v?: s
   return <KalenderView v={v} d={d} hariIni={hariIni} pilih={pilih} tugas={((data ?? []) as any[]).map(ke)} panel={panel} error={searchParams.error}
     notice={searchParams.dibuat ? 'Tugas berhasil dibuat.' : undefined}
     form={bisaTambah ? { action: tambah, anggota: ((anggota ?? []) as any[]).map((m) => ({ id: m.user_id as string, nama: (arr<any>(m.profiles)[0]?.display_name ?? '—') as string })),
-      proyek: ((proyek ?? []) as any[]).map((p) => ({ id: p.id as string, nama: p.name as string })) } : undefined} />;
+      proyek: ((proyek ?? []) as any[]).map((p) => ({ id: p.id as string, nama: p.name as string })),
+      sheets: ((sheets ?? []) as any[]).map((d) => ({ id: d.id as string, title: d.title as string, docType: d.doc_type as string })),
+      driveConnected: !!arr<any>(drive)[0]?.connected } : undefined} />;
 }

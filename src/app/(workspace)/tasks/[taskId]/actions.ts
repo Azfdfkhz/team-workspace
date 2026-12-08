@@ -8,6 +8,7 @@ import { unseal } from '@/lib/google/seal';
 import { inputToIso } from '@/lib/datetime';
 import { syncTaskToSheet, warningOf } from '@/lib/documents/task-sync';
 import type { TaskField } from '@/lib/documents/task-sheet';
+import { linkTaskSheetFromForm } from '@/lib/documents/task-sheet-link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const MAX = 10 * 1024 * 1024;
@@ -160,4 +161,15 @@ export async function resyncSheet(id: string) {
   const w = warningOf(await syncTaskToSheet(sb, id, 'all'));
   revalidatePath(`/tasks/${id}`);
   if (w) redirect(`/tasks/${id}?warn=${encodeURIComponent(`Spreadsheet belum diperbarui: ${w}`)}`);
+}
+
+/** Tombol "Tambahkan ke Spreadsheet" di halaman tugas: untuk tugas yang waktu dibuat lupa disimpan ke sheet (Leader/Management). */
+export async function linkSheet(id: string, fd: FormData) {
+  const { sb, member } = await requireMember();
+  if (member.role !== 'leader' && member.role !== 'management') return back(id, 'Hanya Leader/Management yang bisa menautkan Spreadsheet.');
+  if (fd.get('sheet_on') !== '1') redirect(`/tasks/${id}?error=${encodeURIComponent('Nyalakan tombol “Simpan ke Spreadsheet” lalu pilih spreadsheet dan tab-nya.')}&sheet=1`);
+  const w = await linkTaskSheetFromForm(sb, id, fd);
+  revalidatePath(`/tasks/${id}`);
+  if (w) redirect(`/tasks/${id}?warn=${encodeURIComponent(`Spreadsheet belum diperbarui: ${w}`)}`);
+  redirect(`/tasks/${id}`);
 }

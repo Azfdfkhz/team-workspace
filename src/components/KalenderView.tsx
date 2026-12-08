@@ -4,6 +4,7 @@ import Avatar from '@/components/Avatar';
 import { AksiTugas, MetaTugas, RING } from '@/components/TugasRow';
 import TugasRow from '@/components/TugasRow';
 import PendingButton from '@/components/PendingButton';
+import SheetSyncCard from '@/components/task/SheetSyncCard';
 import { ErrorBanner, PRIORITY, StatusBadge } from '@/components/ui';
 import { DAYS_ID, wibKey } from '@/lib/datetime';
 import { TAMPILAN, awalPekan, geserBulan, kisiBulan, namaBulan, tambahHari, type Tampilan } from '@/lib/kalender';
@@ -19,6 +20,7 @@ const labelHari = (k: string) => `${DAYS_ID[new Date(`${k}T00:00:00Z`).getUTCDay
 export type FormKalender = {
   action: (fd: FormData) => Promise<void>;
   anggota: { id: string; nama: string }[]; proyek: { id: string; nama: string }[];
+  sheets: { id: string; title: string; docType: string }[]; driveConnected: boolean;
 };
 
 function Chip({ t }: { t: Tugas }) {
@@ -111,6 +113,7 @@ function TambahTugas({ f, v, d, pilih }: { f: FormKalender; v: Tampilan; d: stri
                 <span className="inline-flex h-8 items-center rounded-full bg-surface px-3.5 text-xs font-medium text-ink/80 ring-1 ring-line transition peer-checked:bg-primary-soft peer-checked:text-primary-dark peer-checked:ring-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary">{m.nama}</span></label>))}
             {!f.anggota.length && <p className="text-xs text-muted">Belum ada anggota aktif. Undang dari halaman Team.</p>}
           </div></fieldset>
+        <SheetSyncCard docs={f.sheets} driveConnected={f.driveConnected} />
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <Link href={`/tasks/new?dari=calendar&v=${v}&tgl=${pilih}`} className="text-xs text-muted underline hover:text-ink">Form lengkap (deskripsi, checklist)</Link>
           <PendingButton className="btn btn-primary" pendingText="Menyimpan…">Simpan tugas</PendingButton>

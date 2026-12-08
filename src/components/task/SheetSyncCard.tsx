@@ -6,8 +6,8 @@ import { previewTaskSheet, type SheetPreview } from '@/app/(workspace)/tasks/she
 type Doc = { id: string; title: string; docType: string };
 
 /** Kartu "Simpan ke Spreadsheet" di form Buat tugas. Mengirim sheet_on / sheet_doc / sheet_tab (+ sheet_table bila tab berisi beberapa tabel) bersama form. */
-export default function SheetSyncCard({ docs, driveConnected }: { docs: Doc[]; driveConnected: boolean }) {
-  const [on, setOn] = useState(false);
+export default function SheetSyncCard({ docs, driveConnected, defaultOn = false, bare = false }: { docs: Doc[]; driveConnected: boolean; defaultOn?: boolean; bare?: boolean }) {
+  const [on, setOn] = useState(defaultOn);
   const [doc, setDoc] = useState(docs[0]?.id ?? '');
   const [tab, setTab] = useState('');
   const [table, setTable] = useState('');
@@ -32,7 +32,7 @@ export default function SheetSyncCard({ docs, driveConnected }: { docs: Doc[]; d
   const blocked = on && (busy || !prev || !prev.ok || !prev.ready);
 
   return (
-    <section className="card space-y-4" aria-labelledby="sec-sheet">
+    <section className={`${bare ? '' : 'card '}space-y-4`} aria-labelledby="sec-sheet">
       <div className="flex items-start justify-between gap-3">
         <div><h2 id="sec-sheet" className="text-sm font-semibold text-ink">Simpan ke Spreadsheet</h2>
           <p className="mt-0.5 text-xs text-muted">Tugas ini jadi satu baris di Google Sheets. Deskripsi, PIC, deadline, status, dan link file ikut tercantum.</p></div>

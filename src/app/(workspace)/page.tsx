@@ -162,13 +162,13 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
               <Link href={`/tasks/${focus.id}`} className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-sm font-semibold text-ink">{attn[1]}<Icon name="right" className="h-4 w-4" /></Link></>}
           </div>
         </section>
-        <section className="rounded-[28px] bg-surface p-6" aria-label="Aktivitas tim">
+        <section className="min-w-0 overflow-hidden rounded-[28px] bg-surface p-6" aria-label="Aktivitas tim">
           <div className="mb-3 flex items-center justify-between"><h2 className="!text-xl !font-bold">Aktivitas tim</h2><Link href="/activity" className="text-sm font-medium text-primary">Lihat semua</Link></div>
           {!logs?.length ? <p className="text-sm text-muted">Belum ada aktivitas.</p> : <ul className="space-y-4">{(logs as any[]).map((l) => {
             const actor = arr<any>(l.profiles)[0]?.display_name ?? 'Sistem';
-            return (<li key={l.id} className="flex items-center gap-3">
+            return (<li key={l.id} className="flex min-w-0 items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-ink" style={{ background: `${colorFor(actor)}33` }}>{initials(actor)}</span>
-              <div className="min-w-0"><p className="text-[15px] font-medium leading-snug text-ink"><span className="font-semibold">{actor}</span> {describeActivity(l, l.resource_type === 'task' ? titles.get(l.resource_id) : null)}</p><p className="text-sm text-muted">{ago(l.created_at)}</p></div></li>); })}</ul>}
+              <div className="min-w-0 flex-1"><p className="line-clamp-3 break-words text-[15px] font-medium leading-snug text-ink [overflow-wrap:anywhere]"><span className="font-semibold">{actor}</span> {describeActivity(l, l.resource_type === 'task' ? titles.get(l.resource_id) : null)}</p><p className="text-sm text-muted">{ago(l.created_at)}</p></div></li>); })}</ul>}
         </section>
       </div>
     </div>

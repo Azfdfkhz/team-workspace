@@ -7,7 +7,7 @@ import { parseGoogleLink, type GoogleKind } from '@/lib/documents/link';
 import { detectDocType } from '@/lib/documents/detect-type';
 import { formatDateId, parseDateId } from '@/lib/documents/dates-id';
 import { cellRef, colLetter, detectIO, gridFromApi, type IOEdit, type IOField } from '@/lib/documents/sheet-model';
-import { FOLDER_TONES, dbMessage, inspectDocument, tryDriveAccess } from '@/lib/documents/server';
+import { dbMessage, inspectDocument, tryDriveAccess } from '@/lib/documents/server';
 
 async function ctx() { const c = await getCtx(); if (!c.member) redirect('/'); return c; }
 const NO_DRIVE = 'Google Drive belum terhubung. Minta Leader menghubungkannya di Settings.';
@@ -105,7 +105,7 @@ export async function saveSheetEdits(docId: string, tab: string, edits: IOEdit[]
   } catch (e) { return { ok: false, error: friendlyGoogleError(e, access.accountEmail) }; }
 }
 
-/* ───────────── Hapus dokumen dari daftar / kelola folder ───────────── */
+/* ───────────── Hapus dokumen dari daftar ───────────── */
 const back = (fd: FormData, fallback: string) => { const b = String(fd.get('back') ?? ''); return /^\/documents(\/|\?|$)/.test(b) && !b.includes('//') ? b : fallback; };
 const withMsg = (path: string, key: 'error' | 'ok', msg: string) => `${path}${path.includes('?') ? '&' : '?'}${key}=${encodeURIComponent(msg)}`;
 
@@ -115,38 +115,4 @@ export async function removeDocumentAction(fd: FormData) {
   if (error) redirect(withMsg(`/documents/${encodeURIComponent(id)}`, 'error', dbMessage(error.message)));
   revalidatePath('/documents');
   redirect(withMsg('/documents', 'ok', 'Dokumen dihapus dari daftar. Dokumen di Google tidak ikut terhapus.'));
-}
-
-export async function createFolderAction(fd: FormData) {
-  const { sb } = await ctx();
-  const tone = String(fd.get('tone') ?? 'gray');
-  const { error } = await sb.rpc('create_folder', { p_name: String(fd.get('name') ?? ''), p_tone: (FOLDER_TONES as readonly string[]).includes(tone) ? tone : 'gray' });
-  if (error) redirect(withMsg('/documents', 'error', dbMessage(error.message)));
-  revalidatePath('/documents');
-  redirect(withMsg('/documents', 'ok', 'Folder dibuat.'));
-}
-
-export async function renameFolderAction(fd: FormData) {
-  const { sb } = await ctx(); const id = String(fd.get('id') ?? ''); const to = `/documents/folders/${encodeURIComponent(id)}`;
-  const { error } = await sb.rpc('rename_folder', { p_id: id, p_name: String(fd.get('name') ?? '') });
-  if (error) redirect(withMsg(to, 'error', dbMessage(error.message)));
-  revalidatePath('/documents');
-  redirect(withMsg(to, 'ok', 'Nama folder diperbarui.'));
-}
-
-export async function deleteFolderAction(fd: FormData) {
-  const { sb } = await ctx(); const id = String(fd.get('id') ?? '');
-  const { error } = await sb.rpc('delete_folder', { p_id: id });
-  if (error) redirect(withMsg(`/documents/folders/${encodeURIComponent(id)}`, 'error', dbMessage(error.message)));
-  revalidatePath('/documents');
-  redirect(withMsg('/documents', 'ok', 'Folder dihapus. File di dalamnya dipindahkan ke “Belum dikelompokkan”.'));
-}
-
-export async function moveFileAction(fd: FormData) {
-  const { sb } = await ctx(); const to = back(fd, '/documents');
-  const folder = String(fd.get('folder') ?? '');
-  const { error } = await sb.rpc('move_attachment_to_folder', { p_attachment: String(fd.get('attachment') ?? ''), p_folder: folder || null });
-  if (error) redirect(withMsg(to, 'error', dbMessage(error.message)));
-  revalidatePath('/documents');
-  redirect(withMsg(to, 'ok', 'File dipindahkan.'));
 }

@@ -5,21 +5,24 @@ import Avatar from '@/components/Avatar';
 import TugasRow from '@/components/TugasRow';
 import { ErrorBanner, StatusBadge } from '@/components/ui';
 import { dueDay, type Tugas } from '@/lib/tugas';
+import { colorFor } from '@/lib/activity';
 
 export type KartuTugas = Tugas & { pic: string[] };
 export type Chip = { label: string; href: string; active: boolean };
 export type Kolom = { status: string; statuses: string[] };
+export type ProjectChip = { id: string; label: string; count: number; href: string; active: boolean };
 
 const chipCls = (on: boolean) => `inline-flex h-8 items-center whitespace-nowrap rounded-full px-4 text-xs transition-colors ${on ? 'bg-primary-soft font-semibold text-primary-dark' : 'bg-sunken font-medium text-ink/70 hover:text-ink'}`;
 
 function Kartu({ t }: { t: KartuTugas }) {
-  const meta = [t.project_name, t.due_at ? dueDay(t.due_at) : null].filter(Boolean).join(' · ');
   return (
     <li>
       <Link href={`/tasks/${t.id}`} className="block rounded-2xl bg-surface p-3.5 shadow-card transition-shadow hover:shadow-[0_2px_4px_rgb(22_48_43/0.06),0_10px_24px_rgb(22_48_43/0.08)]">
-        <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink">{t.title}</p>
-        {meta && <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-faint">
-          <span className="truncate">{meta}</span></p>}
+        <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${t.project_name ? 'bg-sunken text-ink/80' : 'border border-dashed border-line-strong text-faint'}`}>
+          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.project_name ? colorFor(t.project_id) : 'transparent' }} />
+          <span className="truncate">{t.project_name ?? 'Tanpa project'}</span></span>
+        <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-snug text-ink">{t.title}</p>
+        {t.due_at && <p className="mt-1.5 text-[11px] text-faint">{dueDay(t.due_at)}</p>}
         {t.pic.length > 0 && <div className="mt-3 flex -space-x-2">
           {t.pic.slice(0, 3).map((n, i) => <Avatar key={i} name={n} size="sm" className="ring-2 ring-surface" />)}
           {t.pic.length > 3 && <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-sunken text-[10px] font-semibold text-muted ring-2 ring-surface">+{t.pic.length - 3}</span>}
@@ -30,8 +33,8 @@ function Kartu({ t }: { t: KartuTugas }) {
 }
 
 /** Tampilan "Semua Tugas": kartu judul + chip + papan 5 kolom (atau daftar). Panel filter lengkap dikirim sebagai `panel`. */
-export default function SemuaTugasView({ total, chips, panel, view, tugas, kolom, error, notice }: {
-  total: number; chips: Chip[]; panel: ReactNode; view: 'board' | 'list'; tugas: KartuTugas[]; kolom: Kolom[]; error?: string; notice?: string;
+export default function SemuaTugasView({ total, chips, projects, panel, view, tugas, kolom, error, notice }: {
+  total: number; chips: Chip[]; projects: ProjectChip[]; panel: ReactNode; view: 'board' | 'list'; tugas: KartuTugas[]; kolom: Kolom[]; error?: string; notice?: string;
 }) {
   return (
     <>
@@ -52,6 +55,14 @@ export default function SemuaTugasView({ total, chips, panel, view, tugas, kolom
             </details>
           </nav>
         </div>
+        {projects.length > 0 && (
+          <nav aria-label="Filter project" className="mt-4 flex items-center gap-2 overflow-x-auto border-t border-line/70 pt-4">
+            <span className="shrink-0 text-xs font-medium text-muted">Project</span>
+            {projects.map((p) => (
+              <Link key={p.id || 'semua'} href={p.href} aria-current={p.active ? 'true' : undefined} className={`${chipCls(p.active)} shrink-0 gap-1.5`}>
+                {p.id && <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: colorFor(p.id) }} />}{p.label}
+                <span className="text-[11px] opacity-70">{p.count}</span></Link>))}
+          </nav>)}
       </section>
 
       {!tugas.length ? (

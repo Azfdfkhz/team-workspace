@@ -5,12 +5,14 @@ import { requireMember, isMgr, perm } from '@/lib/auth/session';
 import { StatusBadge, ErrorBanner, NoticeBanner, Preview, PRIORITY, fmt, arr, isOverdue } from '@/components/ui';
 import { whyTransitionBlocked, type TaskStatus, type Role } from '@/lib/permissions/task-status';
 import { FileUploader, SubmitButton } from '@/components/UploadBox';
-import { setStatus, toggleItem, addComment, submit, review, updateTask, setAssignees, setArchived, deleteTask, addItem, renameItem, deleteItem, editComment, deleteComment, resyncSheet, reviseOwn } from './actions';
+import { setStatus, toggleItem, addComment, submit, review, updateTask, setAssignees, setArchived, deleteTask, addItem, renameItem, deleteItem, editComment, deleteComment, resyncSheet, linkSheet, reviseOwn } from './actions';
 import { googleUrl } from '@/lib/documents/link';
 import { isoToInput } from '@/lib/datetime';
 import DriveFolderLink from '@/components/DriveFolderLink';
 import PendingButton from '@/components/PendingButton';
 import Avatar from '@/components/Avatar';
+import CheckMark, { PeerCheck } from '@/components/CheckMark';
+import TautkanSheet from '@/components/task/TautkanSheet';
 import Icon from '@/components/Icon';
 import TaskStepper from '@/components/task/TaskStepper';
 import { ago, shortActivity } from '@/lib/activity';
@@ -52,7 +54,7 @@ function FileRow({ v, url, by }: { v: any; url?: string | null; by?: string | nu
   );
 }
 
-export default async function TaskDetail({ params, searchParams }: { params: { taskId: string }; searchParams: { error?: string; warn?: string; tab?: string } }) {
+export default async function TaskDetail({ params, searchParams }: { params: { taskId: string }; searchParams: { error?: string; warn?: string; tab?: string; sheet?: string } }) {
   const { sb, user, member } = await requireMember();
   const id = params.taskId; const role = member.role as Role; const mgr = isMgr(role); const bisaHapus = perm(member, 'delete');
   const tab: Tab = searchParams.tab === 'submission' || searchParams.tab === 'komentar' ? searchParams.tab : 'detail';
@@ -70,6 +72,9 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
     sb.from('activity_logs').select('id,event_type,metadata,created_at,profiles:actor_id(display_name)').eq('resource_type', 'task').eq('resource_id', id).order('created_at', { ascending: false }).limit(8),
     sb.from('task_sheet_links').select('tab_title,row_number,last_error,documents(title,provider_file_id)').eq('task_id', id).maybeSingle(),
   ]);
+  // Tugas yang belum ditautkan ke Spreadsheet: siapkan daftar sheet supaya bisa ditambahkan belakangan (Leader/Management).
+  const bisaTautSheet = mgr && !t.archived_at && !sheetLink;
+  const { data: sheetDocs } = bisaTautSheet ? await sb.from('documents').select('id,title,doc_type').eq('kind', 'sheet').order('updated_at', { ascending: false }).limit(100) : { data: [] as any[] };
   const archived = !!t.archived_at;
   // PIC saat ini selalu ikut tampil (tercentang) walau sudah bukan role Member, agar tidak terlepas tanpa sengaja saat disimpan.
   const assigneeOptions = new Map<string, string>();
@@ -139,7 +144,6 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
     {!ubah.includes('due') && <input type="hidden" name="due" value={isoToInput(t.due_at)} />}
   </>);
 
-  const kotak = (on: boolean) => `flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 text-[11px] leading-none ${on ? 'border-primary-deep bg-primary-deep text-on-primary' : 'border-line-strong text-transparent'}`;
   const tabs: [Tab, string, number | null][] = [['detail', 'Detail', null], ['submission', 'Submission', subs?.length ?? 0], ['komentar', 'Komentar', comments?.length ?? 0]];
 
   return (
@@ -210,7 +214,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           <Chip label="PIC" wide edit={picEditable ? (
             <form action={setAssignees.bind(null, id)} className="space-y-2"><fieldset><legend className="label">Pilih PIC</legend>
               <div className="max-h-56 space-y-1 overflow-y-auto">
-                {[...assigneeOptions].map(([uid, name]) => <label key={uid} className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 text-sm"><input type="checkbox" name="assignees" value={uid} defaultChecked={currentAssignees.has(uid)} className="h-4 w-4 accent-[rgb(var(--primary-deep))]" /><Avatar name={name} size="sm" />{name}</label>)}</div>
+                {[...assigneeOptions].map(([uid, name]) => <label key={uid} className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 text-sm"><input type="checkbox" name="assignees" value={uid} defaultChecked={currentAssignees.has(uid)} className="peer sr-only" /><PeerCheck /><Avatar name={name} size="sm" />{name}</label>)}</div>
               {!assigneeOptions.size && <p className="text-sm text-muted">Belum ada anggota aktif.</p>}</fieldset>
               <PendingButton className="btn btn-primary btn-sm w-full">Simpan PIC</PendingButton></form>) : undefined}>
             {pics.length
@@ -229,6 +233,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             {(sheetLink as any).last_error && <span className="mt-1 block text-xs text-warn">Sinkron terakhir gagal: {(sheetLink as any).last_error}</span>}</span>
           {mgr && !archived && <form action={resyncSheet.bind(null, id)}><PendingButton className="btn btn-sm" pendingText="Menyinkronkan…">Sinkronkan ulang</PendingButton></form>}
         </div>); })()}
+      {bisaTautSheet && <TautkanSheet action={linkSheet.bind(null, id)} docs={((sheetDocs ?? []) as any[]).map((d) => ({ id: d.id, title: d.title, docType: d.doc_type }))} driveConnected={driveReady} openAwal={!!searchParams.sheet} />}
       {archived && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-neutral-soft p-3 text-sm">
         <span>Tugas ini diarsipkan ({fmt(t.archived_at)}) dan bersifat baca-saja.</span>
         {mgr && <form action={setArchived.bind(null, id, false)}><PendingButton className="btn btn-sm">Kembalikan dari arsip</PendingButton></form>}</div>}
@@ -273,7 +278,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                     <li key={i.id} className="flex flex-wrap items-center gap-x-3 py-1.5">
                       <form action={toggleItem.bind(null, id, i.id, !i.done)} className="min-w-0 flex-1">
                         <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-[36px] w-full items-center gap-3 text-left text-sm disabled:opacity-60">
-                          <span aria-hidden className={kotak(i.done)}>✓</span><span className={i.done ? 'text-muted line-through' : 'text-ink'}>{i.title}</span></PendingButton></form>
+                          <CheckMark on={i.done} /><span className={i.done ? 'text-muted line-through' : 'text-ink'}>{i.title}</span></PendingButton></form>
                       {mgr && !archived && (
                         <details className="text-xs"><summary className="cursor-pointer text-muted hover:text-ink">Edit</summary>
                           <div className="mt-1 flex flex-wrap items-center gap-2 pb-1">

@@ -10,13 +10,10 @@ import PendingButton from '@/components/PendingButton';
 import { inputToIso, wibKey } from '@/lib/datetime';
 import { keyValid, tampilanValid } from '@/lib/kalender';
 import SheetSyncCard from '@/components/task/SheetSyncCard';
-import {
-  syncTaskToSheet,
-  warningOf,
-  sheetWarning,
-} from '@/lib/documents/task-sync';
-import { dbMessage } from '@/lib/documents/server';
-import { joinTabRef } from '@/lib/documents/task-sheet';
+import ChecklistInput from '@/components/task/ChecklistInput';
+import { PeerCheck } from '@/components/CheckMark';
+import { sheetWarning } from '@/lib/documents/task-sync';
+import { linkTaskSheetFromForm } from '@/lib/documents/task-sheet-link';
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Judul wajib diisi').max(200, 'Judul maksimal 200 karakter'),
@@ -66,8 +63,9 @@ async function create(fd: FormData) {
     return kembaliKeForm(fd, 'Format deadline tidak valid');
   }
 
-  const checklist = String(fd.get('checklist') ?? '')
-    .split('\n')
+  const checklist = fd
+    .getAll('checklist')
+    .flatMap((v) => String(v).split('\n'))
     .map((s) => s.trim())
     .filter(Boolean);
 
@@ -88,33 +86,7 @@ async function create(fd: FormData) {
   }
 
   // Sinkronisasi Google Spreadsheet bersifat opsional.
-  let warn: string | null = null;
-
-  if (fd.get('sheet_on') === '1') {
-    const doc = String(fd.get('sheet_doc') ?? '');
-    const tabName = String(fd.get('sheet_tab') ?? '').trim();
-
-    const tab = joinTabRef(
-      tabName,
-      String(fd.get('sheet_table') ?? '').trim() || null
-    );
-
-    if (!z.string().uuid().safeParse(doc).success || !tabName) {
-      warn = 'Spreadsheet atau tab belum dipilih.';
-    } else if (tab.length > 100) {
-      warn = 'Nama tab + nama tabel terlalu panjang (maksimal 100 huruf). Perpendek judul tabel di sheet.';
-    } else {
-      const l = await sb.rpc('link_task_sheet', {
-        p_task: data,
-        p_document: doc,
-        p_tab: tab,
-      });
-
-      warn = l.error
-        ? dbMessage(l.error.message)
-        : warningOf(await syncTaskToSheet(sb, data as string));
-    }
-  }
+  const warn = await linkTaskSheetFromForm(sb, data as string, fd);
 
   if (warn) {
     redirect(`/tasks/${data}?warn=${encodeURIComponent(sheetWarning(warn))}`);
@@ -279,18 +251,11 @@ export default async function NewTask({
               </h2>
 
               <p className="mt-0.5 text-xs text-muted">
-                Opsional. Satu langkah per baris.
+                Opsional. Tulis satu langkah per kolom, tekan Enter untuk menambah langkah berikutnya.
               </p>
             </div>
 
-            <textarea
-              id="checklist"
-              name="checklist"
-              rows={4}
-              aria-labelledby="sec-cek"
-              placeholder={'Riset referensi\nBuat draf\nRevisi & kirim'}
-              className="input"
-            />
+            <ChecklistInput />
           </section>
         </div>
 
@@ -422,11 +387,10 @@ export default async function NewTask({
                         type="checkbox"
                         name="assignees"
                         value={m.user_id}
-                        className="
-                          h-4 w-4 shrink-0 cursor-pointer
-                          accent-[rgb(var(--primary-deep))]
-                        "
+                        className="peer sr-only"
                       />
+
+                      <PeerCheck />
 
                       <div className="shrink-0">
                         <Avatar

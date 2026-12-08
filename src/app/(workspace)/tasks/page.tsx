@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { requireMember, isMgr } from '@/lib/auth/session';
 import { STATUS, PRIORITY, arr } from '@/components/ui';
-import SemuaTugasView, { type Chip, type Kolom, type KartuTugas } from '@/components/SemuaTugasView';
+import SemuaTugasView, { type Chip, type Kolom, type KartuTugas, type ProjectChip } from '@/components/SemuaTugasView';
 import { KOLOM_DIBATALKAN, MEMBER_LIHAT_SEMUA_TUGAS } from '@/lib/fitur';
 
 type SP = Record<string, string | undefined>;
@@ -49,6 +49,13 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
     { label: 'Prioritas tinggi', href: href({ prio: onPrio ? undefined : 'tinggi' }), active: onPrio },
   ];
 
+  // Baris filter project: jumlah dihitung dari tugas yang sedang tampil (sesuai filter lain), supaya jelas tugas milik project yang mana.
+  const per = new Map<string, number>(); for (const t of tugas) if (t.project_id) per.set(t.project_id, (per.get(t.project_id) ?? 0) + 1);
+  const projectChips: ProjectChip[] = (projects ?? []).length ? [
+    { id: '', label: 'Semua', count: tugas.length, href: href({ project: undefined }), active: !q.project },
+    ...(projects as any[]).map((p) => ({ id: p.id as string, label: p.name as string, count: per.get(p.id) ?? 0, href: href({ project: q.project === p.id ? undefined : p.id }), active: q.project === p.id })),
+  ] : [];
+
   const kolom: Kolom[] = [
     { status: 'todo', statuses: ['not_started', 'todo'] }, { status: 'in_progress', statuses: ['in_progress'] },
     { status: 'in_review', statuses: ['in_review'] }, { status: 'revision', statuses: ['revision'] }, { status: 'completed', statuses: ['completed'] },
@@ -73,5 +80,5 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
     </form>
   );
 
-  return <SemuaTugasView total={tugas.length} chips={chips} panel={panel} view={view} tugas={tugas} kolom={kolom} error={q.error} notice={q.deleted ? 'Tugas berhasil dihapus.' : undefined} />;
+  return <SemuaTugasView total={tugas.length} chips={chips} projects={projectChips} panel={panel} view={view} tugas={tugas} kolom={kolom} error={q.error} notice={q.deleted ? 'Tugas berhasil dihapus.' : undefined} />;
 }
