@@ -1,0 +1,460 @@
+diff -ruN a/CHANGES-ui-spacing.md b/CHANGES-ui-spacing.md
+--- a/CHANGES-ui-spacing.md	1970-01-01 07:00:00.000000000 +0700
++++ b/CHANGES-ui-spacing.md	2026-12-08 14:16:55.078462416 +0700
+@@ -0,0 +1,29 @@
++# Perbaikan tata letak & jarak teks (Detail Tugas, Tugas Saya)
++
++Hanya tampilan; server actions & database tidak berubah.
++
++## Global
++- `tailwind.config.ts`: tinggi baris Poppins diperlonggar (xs 18px, sm 22px, base 24px). Berlaku di seluruh aplikasi.
++- `globals.css`: `.badge` diberi `leading-4` agar tinggi lencana tetap; judul h1–h4 line-height 1.3.
++
++## Tugas Saya (`MyTasksView`, `TugasRow`)
++- Baris: padding simetris (hapus `pb-1.5` yang membuat teks tidak sejajar dengan cincin/tombol), judul `leading-5`, jarak judul-meta 4px.
++- Kolom lencana status & tombol aksi berlebar tetap (sm+) sehingga rata lurus antar baris; tombol min-w 88px, tinggi 32px.
++- Meta (proyek · deadline · checklist · prioritas) boleh membungkus, tidak terpotong.
++- Subjudul "N tugas aktif" memakai `text-muted` (kontras lebih baik dari `faint`), label bagian tidak lagi 11px/`mb-[17px]`.
++- Tab filter di ponsel bisa digeser horizontal; tinggi 36px.
++- Kotak ringkasan: urutan DOM dt → dd (angka tetap di atas secara visual).
++- Skeleton (`loading.tsx`, `Skeleton.tsx`) disesuaikan.
++
++## Detail Tugas (`tasks/[taskId]/page.tsx`)
++- Kartu kepala: hapus `mt-3` berlebih, jarak antar blok 24px, judul `leading-snug`, tombol aksi turun ke baris sendiri di ponsel.
++- Stepper + kalimat pendamping dikelompokkan; garis stepper tepat di tengah titik; deretan chip diberi garis pemisah.
++- Tab: jarak lebih lega, bisa digeser di layar sempit.
++- Deskripsi `leading-7`; Checklist: baris `min-h-10`, teks panjang membungkus rapi, tombol Edit rata; jarak progres/daftar 12px.
++- Submission: nama submission dan metadata dipisah dua baris; Komentar: nama + waktu sebaris, isi `leading-6`.
++- Kolom kanan tidak lagi `sticky` (kolom yang lebih tinggi dari layar sebelumnya tidak bisa digulir sampai bawah); titik Aktivitas sejajar dengan baris teks.
++
++Belum dijalankan: `npm install`, build, dan lihat di browser (tidak ada akses jaringan di sini); hanya cek sintaks.
++
++## Perbaikan build
++- Hapus `src/app/(workspace)/page.tsx` (salinan lama yang identik dengan `(dashboard)/page.tsx`). Keduanya sama-sama melayani `/`, sehingga build gagal: "Error occurred prerendering page /" / "clientModules". Sesuai catatan CHANGES-fix-ui-1.md.
+diff -ruN a/src/app/(workspace)/my-tasks/loading.tsx b/src/app/(workspace)/my-tasks/loading.tsx
+--- a/src/app/(workspace)/my-tasks/loading.tsx	2026-12-08 14:16:55.051771004 +0700
++++ b/src/app/(workspace)/my-tasks/loading.tsx	2026-12-08 14:16:55.067416872 +0700
+@@ -6,14 +6,14 @@
+     <Shell>
+       <Box className="rounded-3xl bg-surface p-5 shadow-card sm:p-8">
+         <div className="flex flex-wrap items-center justify-between gap-4">
+-          <div><Bar className="h-7 w-36" /><Bar className="mt-1.5 h-3 w-24" /></div>
+-          <div className="flex flex-wrap gap-2.5"><Pil w="w-24" /><Pil w="w-20" /><Pil w="w-24" /><Pil w="w-20" /></div>
++          <div><Bar className="h-8 w-36" /><Bar className="mt-1 h-[22px] w-28" /></div>
++          <div className="flex flex-wrap gap-2"><Pil h="h-9" w="w-24" /><Pil h="h-9" w="w-20" /><Pil h="h-9" w="w-24" /><Pil h="h-9" w="w-20" /></div>
+         </div>
+         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+-          {[0, 1, 2, 3].map((i) => <Box key={i} className="rounded-2xl bg-sunken px-4 py-3"><Block className="h-6 w-8 rounded-md" /><Bar className="mt-1.5 h-3 w-20" /></Box>)}
++          {[0, 1, 2, 3].map((i) => <Box key={i} className="rounded-2xl bg-sunken px-4 py-3.5"><Block className="h-8 w-8 rounded-md" /><Bar className="mt-1 h-4 w-20" /></Box>)}
+         </div>
+-        <div className="mt-7"><Bar className="mb-[17px] h-[11px] w-28" />{[0, 1, 2, 3].map((i) => <BarisTugas key={i} />)}</div>
+-        <div className="mt-6"><Bar className="mb-[17px] h-[11px] w-24" />{[0, 1].map((i) => <BarisTugas key={i} />)}</div>
++        <div className="mt-8"><Bar className="mb-2 h-4 w-28" />{[0, 1, 2, 3].map((i) => <BarisTugas key={i} />)}</div>
++        <div className="mt-9"><Bar className="mb-2 h-4 w-24" />{[0, 1].map((i) => <BarisTugas key={i} />)}</div>
+       </Box>
+     </Shell>
+   );
+diff -ruN a/src/app/(workspace)/tasks/[taskId]/loading.tsx b/src/app/(workspace)/tasks/[taskId]/loading.tsx
+--- a/src/app/(workspace)/tasks/[taskId]/loading.tsx	2026-12-08 14:16:55.051390519 +0700
++++ b/src/app/(workspace)/tasks/[taskId]/loading.tsx	2026-12-08 14:16:55.067990681 +0700
+@@ -4,12 +4,12 @@
+ export default function Loading() {
+   return (
+     <Shell>
+-      <Card className="mb-4 mt-3 space-y-5 sm:!p-6">
++      <Card className="mb-4 space-y-6 sm:!p-6">
+         <div className="flex flex-wrap items-start justify-between gap-3">
+           <div className="min-w-0 flex-1"><Bar className="h-3.5 w-52" /><div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2"><Bar className="h-8 w-3/5 max-w-lg" /><Block className="h-6 w-24 rounded-full" /></div></div>
+           <Block className="h-10 w-28 rounded-xl" />
+         </div>
+-        <div className="flex flex-wrap gap-2"><Pil w="w-32" /><Pil w="w-28" /><Pil w="w-36" /><Pil w="w-32" /></div>
++        <div className="flex flex-wrap gap-2 border-t border-line pt-5"><Pil w="w-32" /><Pil w="w-28" /><Pil w="w-36" /><Pil w="w-32" /></div>
+         <div className="px-1 sm:px-4"><div className="flex items-center justify-between gap-2">{[0, 1, 2, 3].map((i) => <Block key={i} className="h-7 w-7 rounded-full" />)}</div></div>
+         <Bar className="mx-auto h-4 w-64 max-w-full" />
+       </Card>
+@@ -18,7 +18,7 @@
+           <Card><Bar className="mb-3 h-5 w-24" /><Bar className="h-4 w-full" /><Bar className="mt-2 h-4 w-11/12" /><Bar className="mt-2 h-4 w-2/3" /></Card>
+           <Card><Bar className="mb-3 h-5 w-24" />{[0, 1, 2].map((i) => <div key={i} className="flex items-center gap-3 py-2"><Block className="h-5 w-5 rounded-md" /><Bar className="h-4 flex-1" /></div>)}</Card>
+         </div>
+-        <div className="space-y-4 lg:sticky lg:top-4"><Card className="space-y-4"><Bar className="h-5 w-28" /><Block className="h-24 rounded-2xl" /><Block className="h-10 rounded-xl" /></Card><Card><Bar className="mb-3 h-5 w-24" />{[0, 1, 2].map((i) => <div key={i} className="flex items-start gap-3 py-2"><Block className="h-8 w-8 shrink-0 rounded-full" /><div className="flex-1"><Bar className="h-4 w-full" /><Bar className="mt-1.5 h-3 w-1/3" /></div></div>)}</Card></div>
++        <div className="space-y-4"><Card className="space-y-4"><Bar className="h-5 w-28" /><Block className="h-24 rounded-2xl" /><Block className="h-10 rounded-xl" /></Card><Card><Bar className="mb-3 h-5 w-24" />{[0, 1, 2].map((i) => <div key={i} className="flex items-start gap-3 py-2"><Block className="h-8 w-8 shrink-0 rounded-full" /><div className="flex-1"><Bar className="h-4 w-full" /><Bar className="mt-1.5 h-3 w-1/3" /></div></div>)}</Card></div>
+       </div>
+     </Shell>
+   );
+diff -ruN a/src/app/(workspace)/tasks/[taskId]/page.tsx b/src/app/(workspace)/tasks/[taskId]/page.tsx
+--- a/src/app/(workspace)/tasks/[taskId]/page.tsx	2026-12-08 14:16:55.051615244 +0700
++++ b/src/app/(workspace)/tasks/[taskId]/page.tsx	2026-12-08 14:16:55.068040267 +0700
+@@ -22,7 +22,7 @@
+ 
+ type Tab = 'detail' | 'submission' | 'komentar';
+ const H2 = 'text-base font-semibold text-ink';
+-const CHIP = 'inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs';
++const CHIP = 'inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1 text-xs';
+ const SUMMARY = 'cursor-pointer list-none [&::-webkit-details-marker]:hidden';
+ const MENU_ITEM = 'flex min-h-9 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-sunken';
+ 
+@@ -149,16 +149,16 @@
+   return (
+     <>
+       {/* ── Ringkasan: judul, status, aksi utama, tahap, info ── */}
+-      <header className="card mb-4 mt-3 space-y-5 sm:p-6">
+-        <div className="flex flex-wrap items-start justify-between gap-3">
+-          <div className="min-w-0 flex-1">
+-            <p className="text-xs text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> / {namaProject}</p>
+-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+-              <h1 className="min-w-0 text-[26px] font-semibold leading-tight tracking-tight text-ink [overflow-wrap:anywhere]">{t.title}</h1>
++      <header className="card mb-4 space-y-6 sm:p-6">
++        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
++          <div className="min-w-0 flex-1 basis-72">
++            <p className="text-xs leading-4 text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> / {namaProject}</p>
++            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
++              <h1 className="min-w-0 text-2xl font-semibold leading-snug tracking-tight text-ink [overflow-wrap:anywhere] sm:text-[26px] sm:leading-9">{t.title}</h1>
+               <StatusBadge s={t.status} />
+             </div>
+           </div>
+-          <div className="flex shrink-0 items-center gap-2">
++          <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full">
+             {bisaMulai && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn btn-primary">Mulai kerjakan</PendingButton></form>}
+             {canSubmit && <a href="#kirim-hasil" className="btn btn-primary">{t.status === 'revision' ? 'Kirim ulang' : isLeader ? 'Kirim hasil' : 'Kirim untuk review'}</a>}
+             {bisaReviseOwn && <form action={reviseOwn.bind(null, id)}><PendingButton className="btn" pendingText="Membuka…">Revisi</PendingButton></form>}
+@@ -188,10 +188,12 @@
+           </div>
+         </div>
+ 
+-        <div className="px-1 sm:px-4"><TaskStepper status={t.status} /></div>
+-        <p className="text-center text-xs leading-5 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
++        <div className="space-y-4">
++          <div className="px-1 sm:px-4"><TaskStepper status={t.status} /></div>
++          <p className="mx-auto max-w-xl text-center text-[13px] leading-5 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
++        </div>
+ 
+-        <div className="flex flex-wrap items-center gap-2">
++        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-5">
+           <Chip label="Project" edit={editable ? (
+             <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('project')}
+               <label className="label" htmlFor="c-project">Pindahkan ke project</label>
+@@ -241,10 +243,10 @@
+       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+         {/* ════ Kolom kiri: tab Detail / Submission / Komentar ════ */}
+         <div className="min-w-0">
+-          <nav aria-label="Bagian tugas" className="mb-4 flex gap-6 border-b border-line px-1 text-sm">
++          <nav aria-label="Bagian tugas" className="mb-5 flex gap-7 overflow-x-auto border-b border-line px-1 text-sm">
+             {tabs.map(([k, nama, n]) => (
+               <Link key={k} href={k === 'detail' ? `/tasks/${id}` : `/tasks/${id}?tab=${k}`} scroll={false} aria-current={tab === k ? 'page' : undefined}
+-                className={`-mb-px border-b-2 pb-3 font-medium transition-colors ${tab === k ? 'border-primary-deep text-primary-deep' : 'border-transparent text-muted hover:text-ink'}`}>
++                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 pt-1 font-medium transition-colors ${tab === k ? 'border-primary-deep text-primary-deep' : 'border-transparent text-muted hover:text-ink'}`}>
+                 {nama}{n !== null && <span className="font-normal"> · {n}</span>}</Link>))}
+           </nav>
+ 
+@@ -254,9 +256,9 @@
+                 <details className="group card">
+                   <summary className={`${SUMMARY} flex items-center justify-between`}>
+                     <h2 className={H2}>Deskripsi</h2>
+-                    <span className="btn btn-sm"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Batal</span></span>
++                    <span className="btn btn-sm shrink-0"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Batal</span></span>
+                   </summary>
+-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-ink/90 group-open:hidden">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p>
++                  <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink/90 group-open:hidden">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p>
+                   <form action={updateTask.bind(null, id)} className="mt-3 hidden space-y-3 group-open:block">
+                     {simpan('title', 'description')}
+                     <div><label className="label" htmlFor="e-title">Judul *</label><input id="e-title" name="title" defaultValue={t.title} required maxLength={200} className="input" /></div>
+@@ -266,70 +268,71 @@
+                 </details>
+               ) : (
+                 <section className="card"><h2 className={`${H2} mb-3`}>Deskripsi</h2>
+-                  <p className="whitespace-pre-wrap text-sm leading-6 text-ink/90">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p></section>)}
++                  <p className="whitespace-pre-wrap text-sm leading-7 text-ink/90">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p></section>)}
+ 
+               <section className="card" aria-labelledby="h-cek">
+-                <h2 id="h-cek" className={`${H2} flex items-center justify-between`}>Checklist <span className="text-xs font-normal text-muted">{doneCount}/{items?.length ?? 0}</span></h2>
+-                {!!items?.length && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Progres checklist" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((doneCount / items.length) * 100)}>
++                <h2 id="h-cek" className={`${H2} flex items-center justify-between gap-3`}>Checklist <span className="text-xs font-normal text-muted">{doneCount}/{items?.length ?? 0}</span></h2>
++                {!!items?.length && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Progres checklist" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((doneCount / items.length) * 100)}>
+                   <div className="h-full rounded-full bg-primary-deep" style={{ width: `${Math.round((doneCount / items.length) * 100)}%` }} /></div>}
+-                {!items?.length && <p className="mt-2 text-sm leading-6 text-muted">Belum ada langkah. Pecah tugas jadi langkah kecil agar mudah dipantau.</p>}
+-                {!!items?.length && <ul className="mt-2 divide-y divide-line">
++                {!items?.length && <p className="mt-3 text-sm leading-6 text-muted">Belum ada langkah. Pecah tugas jadi langkah kecil agar mudah dipantau.</p>}
++                {!!items?.length && <ul className="mt-3 divide-y divide-line">
+                   {items.map((i: any) => (
+-                    <li key={i.id} className="flex flex-wrap items-center gap-x-3 py-1.5">
++                    <li key={i.id} className="flex flex-wrap items-start gap-x-3 py-1">
+                       <form action={toggleItem.bind(null, id, i.id, !i.done)} className="min-w-0 flex-1">
+-                        <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-[36px] w-full items-center gap-3 text-left text-sm disabled:opacity-60">
+-                          <CheckMark on={i.done} /><span className={i.done ? 'text-muted line-through' : 'text-ink'}>{i.title}</span></PendingButton></form>
++                        <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-10 w-full items-start gap-3 py-2 text-left text-sm leading-6 disabled:opacity-60">
++                          <CheckMark on={i.done} /><span className={`min-w-0 ${i.done ? 'text-muted line-through' : 'text-ink'}`}>{i.title}</span></PendingButton></form>
+                       {mgr && !archived && (
+-                        <details className="text-xs"><summary className="cursor-pointer text-muted hover:text-ink">Edit</summary>
+-                          <div className="mt-1 flex flex-wrap items-center gap-2 pb-1">
++                        <details className="text-xs open:w-full"><summary className="flex min-h-10 cursor-pointer list-none items-center rounded-lg px-2 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">Edit</summary>
++                          <div className="flex flex-wrap items-center gap-2 pb-2">
+                             <form action={renameItem.bind(null, id, i.id)} className="flex gap-2"><label className="sr-only" htmlFor={`ci-${i.id}`}>Judul item</label>
+                               <input id={`ci-${i.id}`} name="title" defaultValue={i.title} required maxLength={300} className="input !min-h-[32px]" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>
+                             <form action={deleteItem.bind(null, id, i.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
+                     </li>))}
+                 </ul>}
+-                {mgr && !archived && <form action={addItem.bind(null, id)} className="mt-4 flex gap-3"><label className="sr-only" htmlFor="new-item">Langkah baru</label>
++                {mgr && !archived && <form action={addItem.bind(null, id)} className="mt-5 flex gap-3"><label className="sr-only" htmlFor="new-item">Langkah baru</label>
+                   <input id="new-item" name="title" required maxLength={300} placeholder="Tambah langkah..." className="input !bg-sunken" />
+                   <PendingButton className="btn shrink-0 border-transparent bg-primary-soft px-6 font-semibold text-primary-dark hover:bg-hero-a">Tambah</PendingButton></form>}
+               </section>
+             </div>)}
+ 
+           {tab === 'submission' && (
+-            <div className="space-y-3">
++            <div className="space-y-4">
+               {!cards.length && <p className="card text-sm text-muted">Belum ada submission.</p>}
+               {cards.map(({ s, vs, urls, rv }: any) => (
+-                <article key={s.id} className="card space-y-3">
+-                  <p className="text-sm font-semibold">Submission #{s.submission_number} <span className="font-normal text-muted">· {s.profiles?.display_name} · {fmt(s.submitted_at)}</span></p>
++                <article key={s.id} className="card space-y-4">
++                  <div><p className="text-sm font-semibold">Submission #{s.submission_number}</p>
++                    <p className="mt-0.5 text-xs text-muted">{s.profiles?.display_name} · {fmt(s.submitted_at)}</p></div>
+                   {s.message && <p className="whitespace-pre-wrap text-sm leading-6 text-ink/90">{s.message}</p>}
+                   {vs.map((v: any, i: number) => v.text_content
+                     ? <p key={v.id} className="whitespace-pre-wrap rounded-2xl bg-sunken p-3 text-sm">{v.text_content}</p>
+                     : <div key={v.id} className="space-y-2"><FileRow v={v} url={urls[i]} by={s.profiles?.display_name} />
+                         {v.mime_type?.startsWith('image/') && urls[i] && <Preview url={urls[i]} mime={v.mime_type} name={v.file_name} />}</div>)}
+-                  {rv && <p className={`rounded-2xl p-3 text-sm ${rv.decision === 'approved' ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
++                  {rv && <p className={`rounded-2xl p-3.5 text-sm leading-6 ${rv.decision === 'approved' ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
+                     {rv.decision === 'approved' ? 'Disetujui' : 'Revisi diminta'} oleh {rv.profiles?.display_name} · {fmt(rv.reviewed_at)}{rv.feedback && <><br />{rv.feedback}</>}</p>}
+                 </article>))}
+             </div>)}
+ 
+           {tab === 'komentar' && (
+             <section className="card" aria-labelledby="h-kom"><h2 id="h-kom" className={`${H2} mb-3`}>Komentar <span className="font-normal text-muted">({comments?.length ?? 0})</span></h2>
+-              <div className="mb-4 space-y-4">{(comments ?? []).map((c: any) => {
++              <div className="mb-5 space-y-5">{(comments ?? []).map((c: any) => {
+                 const mine = c.author_id === user.id;
+                 return <div key={c.id} className="flex gap-3 text-sm"><Avatar name={c.profiles?.display_name} size="sm" />
+-                  <div className="min-w-0 flex-1"><p><span className="font-medium">{c.profiles?.display_name}</span>
+-                  <span className="text-xs text-muted"> · {fmt(c.created_at)}{c.edited_at && ' · diedit'}</span></p><p className="mt-0.5 whitespace-pre-wrap">{c.body}</p>
++                  <div className="min-w-0 flex-1"><p className="flex flex-wrap items-baseline gap-x-2"><span className="font-semibold">{c.profiles?.display_name}</span>
++                  <span className="text-xs text-muted">{fmt(c.created_at)}{c.edited_at && ' · diedit'}</span></p><p className="mt-1 whitespace-pre-wrap leading-6">{c.body}</p>
+                   {(mine || mgr) && (
+-                    <details className="mt-1 text-xs"><summary className="cursor-pointer text-muted hover:text-ink">{mine ? 'Edit / hapus' : 'Hapus'}</summary>
++                    <details className="mt-1.5 text-xs"><summary className="cursor-pointer py-1 text-muted hover:text-ink">{mine ? 'Edit / hapus' : 'Hapus'}</summary>
+                       <div className="mt-1 flex flex-wrap items-start gap-2">
+                         {mine && <form action={editComment.bind(null, id, c.id)} className="flex gap-2"><label className="sr-only" htmlFor={`cm-${c.id}`}>Isi komentar</label>
+                           <textarea id={`cm-${c.id}`} name="body" defaultValue={c.body} required maxLength={5000} rows={2} className="input py-2" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>}
+                         <form action={deleteComment.bind(null, id, c.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
+                   </div></div>; })}
+                 {!comments?.length && <p className="text-sm text-muted">Belum ada komentar.</p>}</div>
+-              <form action={addComment.bind(null, id)} className="flex gap-2 border-t border-line pt-3"><label className="sr-only" htmlFor="body">Komentar</label>
++              <form action={addComment.bind(null, id)} className="flex gap-3 border-t border-line pt-4"><label className="sr-only" htmlFor="body">Komentar</label>
+                 <input id="body" name="body" required className="input" placeholder="Tulis komentar" /><PendingButton className="btn">Kirim</PendingButton></form></section>)}
+         </div>
+ 
+         {/* ════ Kolom kanan: kartu aksi sesuai tahap + Aktivitas ════ */}
+-        <aside className="space-y-4 lg:sticky lg:top-4" aria-label="Aksi dan aktivitas">
++        <aside className="space-y-4" aria-label="Aksi dan aktivitas">
+           {isAssignee && (
+             <>
+               <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
+@@ -337,9 +340,9 @@
+             </>)}
+ 
+           {revisi && (
+-            <div role="note" className="rounded-2xl border border-bad-line bg-bad-soft p-4 text-sm leading-6 text-bad">
++            <div role="note" className="rounded-2xl border border-bad-line bg-bad-soft p-5 text-sm leading-6 text-bad">
+               <p className="font-semibold">Catatan revisi dari {revisi.profiles?.display_name ?? 'reviewer'}</p>
+-              <p className="mt-0.5 whitespace-pre-wrap">{revisi.feedback}</p>
++              <p className="mt-1 whitespace-pre-wrap">{revisi.feedback}</p>
+             </div>)}
+ 
+           {canSubmit && (
+@@ -394,14 +397,14 @@
+             </section>)}
+ 
+           <section className="card" aria-labelledby="h-akt">
+-            <h2 id="h-akt" className={`${H2} mb-3`}>Aktivitas</h2>
++            <h2 id="h-akt" className={`${H2} mb-4`}>Aktivitas</h2>
+             {!logs?.length ? <p className="text-sm text-muted">Belum ada aktivitas.</p> : (
+-              <ul className="space-y-3.5">
++              <ul className="space-y-4">
+                 {(logs as any[]).map((l) => (
+                   <li key={l.id} className="flex gap-3">
+-                    <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary-deep" />
++                    <span aria-hidden className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-primary-deep" />
+                     <div className="min-w-0"><p className="text-sm font-semibold text-ink">{shortActivity(l)}</p>
+-                      <p className="text-xs text-muted">{arr<any>(l.profiles)[0]?.display_name ?? 'Sistem'} · {ago(l.created_at)}</p></div>
++                      <p className="mt-0.5 text-xs text-muted">{arr<any>(l.profiles)[0]?.display_name ?? 'Sistem'} · {ago(l.created_at)}</p></div>
+                   </li>))}
+               </ul>)}
+           </section>
+diff -ruN a/src/app/globals.css b/src/app/globals.css
+--- a/src/app/globals.css	2026-12-08 14:16:55.043661774 +0700
++++ b/src/app/globals.css	2026-12-08 14:16:55.071902487 +0700
+@@ -166,7 +166,7 @@
+ ::selection { background: rgb(var(--primary) / 0.22); }
+ 
+ @layer base {
+-  h1,h2,h3,h4 { letter-spacing: -0.02em; }
++  h1,h2,h3,h4 { letter-spacing: -0.02em; line-height: 1.3; }
+   button,a,input,select,textarea { outline-offset: 3px; }
+   a { text-decoration: none; }
+   /* Cincin fokus bawaan untuk SEMUA elemen interaktif (tautan menu, tab, kartu, dsb.).
+@@ -206,7 +206,7 @@
+   textarea.input { @apply py-3; }
+   select.input { @apply pr-8; }
+   .label { @apply mb-1.5 block text-xs font-medium tracking-wide text-muted; }
+-  .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium; }
++  .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium leading-4; }
+   .divider { @apply border-t border-line; }
+   /* Banner pesan (galat / peringatan / berhasil). Dipakai ErrorBanner, NoticeBanner, dan halaman login. */
+   .banner { @apply flex items-start gap-2 rounded-xl border p-3 text-sm; }
+diff -ruN a/src/components/MyTasksView.tsx b/src/components/MyTasksView.tsx
+--- a/src/components/MyTasksView.tsx	2026-12-08 14:16:55.041865581 +0700
++++ b/src/components/MyTasksView.tsx	2026-12-08 14:16:55.072442097 +0700
+@@ -16,22 +16,22 @@
+     <>
+       <ErrorBanner msg={error} />
+       <section className="rounded-3xl bg-surface p-5 shadow-card sm:p-8" aria-labelledby="judul">
+-        <div className="flex flex-wrap items-center justify-between gap-4">
++        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+           <div>
+-            <h1 id="judul" className="text-2xl font-bold leading-7 tracking-[-0.03em] text-ink">Tugas Saya</h1>
+-            <p className="mt-1.5 text-xs text-faint">{ringkasan.aktif} tugas aktif</p>
++            <h1 id="judul" className="text-2xl font-bold leading-8 tracking-[-0.03em] text-ink">Tugas Saya</h1>
++            <p className="mt-1 text-sm text-muted">{ringkasan.aktif} tugas aktif</p>
+           </div>
+-          <nav aria-label="Filter waktu" className="flex flex-wrap gap-2.5">
++          <nav aria-label="Filter waktu" className="flex gap-2 max-sm:-mx-1 max-sm:w-full max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1 sm:flex-wrap">
+             {TABS.map((t) => (
+               <Link key={t.key} href={`/my-tasks?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined}
+-                className={`inline-flex h-8 items-center rounded-full px-4 text-xs transition-colors ${t.key === tab ? 'bg-primary-soft font-semibold text-primary-dark' : 'bg-sunken font-medium text-ink/70 hover:text-ink'}`}>{t.label}</Link>))}
++                className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[13px] transition-colors ${t.key === tab ? 'bg-primary-soft font-semibold text-primary-dark' : 'bg-sunken font-medium text-ink/70 hover:text-ink'}`}>{t.label}</Link>))}
+           </nav>
+         </div>
+-        <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
++        <dl className="mt-6 grid grid-cols-2 gap-3 sm:mt-7 lg:grid-cols-4">
+           {KARTU.map((k) => (
+-            <div key={k.key} className="rounded-2xl bg-sunken px-4 py-3">
+-              <dd className={`text-2xl font-bold leading-none tracking-tight ${ringkasan[k.key] ? k.cls : 'text-faint'}`}>{ringkasan[k.key]}</dd>
+-              <dt className="mt-1.5 text-xs text-muted">{k.label}</dt>
++            <div key={k.key} className="flex flex-col-reverse rounded-2xl bg-sunken px-4 py-3.5">
++              <dt className="mt-1 text-xs leading-4 text-muted">{k.label}</dt>
++              <dd className={`text-2xl font-bold leading-8 tracking-tight ${ringkasan[k.key] ? k.cls : 'text-faint'}`}>{ringkasan[k.key]}</dd>
+             </div>))}
+         </dl>
+         {kosong ? (
+@@ -40,8 +40,8 @@
+             {tab !== 'selesai' && tab !== 'semua' && ringkasan.aktif > 0 && <Link href="/my-tasks?tab=semua" className="mt-3 inline-block text-sm font-medium text-primary-dark hover:underline">Lihat semua {ringkasan.aktif} tugas aktif<Icon name="arrow" className="ml-1 inline h-4 w-4 align-[-3px]" /></Link>}
+           </div>
+         ) : bagian.map((b, i) => (
+-          <section key={b.judul} className={i === 0 ? 'mt-7' : 'mt-6'} aria-label={b.judul}>
+-            {bagian.length > 1 || b.judul.startsWith('Perlu') ? <h2 className="mb-[17px] text-[11px] font-semibold uppercase leading-none tracking-[.06em] text-faint">{b.judul}</h2> : null}
++          <section key={b.judul} className={i === 0 ? 'mt-8' : 'mt-9'} aria-label={b.judul}>
++            {bagian.length > 1 || b.judul.startsWith('Perlu') ? <h2 className="mb-2 text-xs font-semibold uppercase leading-4 tracking-[.06em] text-muted">{b.judul}</h2> : null}
+             <ul>{b.items.map((t) => <TugasRow key={t.id} t={t} />)}</ul>
+           </section>))}
+       </section>
+diff -ruN a/src/components/Skeleton.tsx b/src/components/Skeleton.tsx
+--- a/src/components/Skeleton.tsx	2026-12-08 14:16:55.041672853 +0700
++++ b/src/components/Skeleton.tsx	2026-12-08 14:16:55.072651223 +0700
+@@ -25,13 +25,13 @@
+   );
+ }
+ /** Pil filter (chip) setinggi chip asli (h-8). */
+-export const Pil = ({ w = 'w-20' }: { w?: string }) => <Block className={`h-8 rounded-full ${w}`} />;
++export const Pil = ({ w = 'w-20', h = 'h-8' }: { w?: string; h?: string }) => <Block className={`${h} rounded-full ${w}`} />;
+ /** Satu baris tugas, sama dengan TugasRow: cincin 20px · judul + meta · lencana · tombol. */
+ export const BarisTugas = () => (
+-  <div className="flex items-center gap-x-3.5 border-t border-line/70 py-3.5">
++  <div className="flex items-center gap-x-4 border-t border-line/70 py-4">
+     <Block className="h-5 w-5 shrink-0 rounded-full" />
+-    <div className="min-w-0 flex-1 pb-1.5"><Bar className="h-4 w-3/5" /><Bar className="mt-[5px] h-3 w-2/5" /></div>
+-    <div className="flex shrink-0 items-center gap-3.5"><Block className="hidden h-6 w-20 rounded-full sm:block" /><Block className="h-9 w-16 rounded-[10px] sm:h-7" /></div>
++    <div className="min-w-0 flex-1"><Bar className="h-5 w-3/5" /><Bar className="mt-1 h-4 w-2/5" /></div>
++    <div className="flex shrink-0 items-center gap-4"><div className="hidden sm:block sm:w-28"><Block className="h-6 w-20 rounded-full" /></div><div className="flex sm:w-28 sm:justify-end"><Block className="h-9 w-[5.5rem] rounded-[10px] sm:h-8" /></div></div>
+   </div>
+ );
+ /** Judul halaman standar (PageHeader). */
+diff -ruN a/src/components/TugasRow.tsx b/src/components/TugasRow.tsx
+--- a/src/components/TugasRow.tsx	2026-12-08 14:16:55.041299084 +0700
++++ b/src/components/TugasRow.tsx	2026-12-08 14:16:55.072759952 +0700
+@@ -18,7 +18,7 @@
+   lembut: 'bg-primary-soft text-primary-dark hover:bg-primary-soft/70',
+   garis: 'border border-line bg-surface text-ink hover:bg-sunken',
+ };
+-const tombol = 'inline-flex h-9 items-center justify-center rounded-[10px] px-4 text-xs font-medium transition-colors sm:h-7';
++const tombol = 'inline-flex h-9 min-w-[5.5rem] items-center justify-center whitespace-nowrap rounded-[10px] px-4 text-xs font-medium transition-colors sm:h-8';
+ 
+ /** Tombol aksi sesuai status: Lihat revisi · Submit · Mulai · Lihat. */
+ export function AksiTugas({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: string }) {
+@@ -32,8 +32,8 @@
+ export function MetaTugas({ t }: { t: Tugas }) {
+   const telat = isOverdue(t);
+   return (
+-    <p className="flex items-center gap-1.5 truncate text-[11.5px] leading-tight text-muted">
+-      {t.project_name && <><span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: colorFor(t.project_id) }} /><span className="truncate">{t.project_name}</span></>}
++    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-4 text-muted">
++      {t.project_name && <><span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: colorFor(t.project_id) }} /><span className="min-w-0 max-w-[16rem] truncate">{t.project_name}</span></>}
+       {t.due_at && <>
+         {t.project_name && <span aria-hidden>·</span>}
+         <span className={`shrink-0 ${telat ? 'text-bad' : ''}`}>{dueLabel(t.due_at)}{telat ? ' · terlambat' : t.status === 'in_review' ? ' · menunggu review' : ''}</span></>}
+@@ -46,16 +46,17 @@
+ /** Satu baris tugas: cincin status · judul · proyek & deadline · lencana status · tombol aksi. */
+ export default function TugasRow({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: string }) {
+   return (
+-    <li className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5 border-t border-line/70 py-3.5 sm:flex-nowrap">
++    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line/70 py-4 sm:flex-nowrap">
+       <span aria-hidden className={`h-5 w-5 shrink-0 rounded-full border-2 ${RING[t.status] ?? 'border-faint'}`} />
+-      <div className="min-w-0 flex-1 basis-40 pb-1.5">
+-        <Link href={`/tasks/${t.id}`} className="block truncate text-sm font-semibold leading-tight text-ink hover:underline">{t.title}</Link>
+-        <div className="mt-[5px]"><MetaTugas t={t} /></div>
++      <div className="min-w-0 flex-1 basis-40">
++        <Link href={`/tasks/${t.id}`} className="block truncate text-sm font-semibold leading-5 text-ink hover:underline">{t.title}</Link>
++        <div className="mt-1"><MetaTugas t={t} /></div>
+       </div>
+-      {t.waktu !== undefined && <span className="hidden w-[72px] shrink-0 text-right text-xs tabular-nums text-muted sm:block" title="Waktu tercatat"><span className="sr-only">Waktu tercatat </span>{jam(t.waktu)}</span>}
+-      <div className="flex shrink-0 items-center gap-3.5 max-sm:w-full max-sm:justify-between max-sm:pl-[34px]">
+-        <StatusBadge s={t.status} />
+-        <AksiTugas t={t} kembali={kembali} />
++      {t.waktu !== undefined && <span className="hidden w-[4.5rem] shrink-0 text-right text-xs tabular-nums text-muted sm:block" title="Waktu tercatat"><span className="sr-only">Waktu tercatat </span>{jam(t.waktu)}</span>}
++      {/* Kolom lencana & tombol berlebar tetap di layar lebar supaya antar baris rata lurus. */}
++      <div className="flex shrink-0 items-center gap-4 max-sm:w-full max-sm:justify-between max-sm:pl-9">
++        <div className="sm:w-28"><StatusBadge s={t.status} /></div>
++        <div className="sm:flex sm:w-28 sm:justify-end"><AksiTugas t={t} kembali={kembali} /></div>
+       </div>
+     </li>
+   );
+diff -ruN a/src/components/task/TaskStepper.tsx b/src/components/task/TaskStepper.tsx
+--- a/src/components/task/TaskStepper.tsx	2026-12-08 14:16:55.041583753 +0700
++++ b/src/components/task/TaskStepper.tsx	2026-12-08 14:16:55.073480525 +0700
+@@ -6,14 +6,14 @@
+   const lebar = idx <= 0 ? 0 : (idx / (STEPS.length - 1)) * 75;   // garis berjalan dari pusat titik pertama (12,5%) ke terakhir (87,5%)
+   return (
+     <ol className="relative grid grid-cols-4" aria-label="Tahap tugas">
+-      <span aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[7px] h-0.5 rounded-full bg-line" />
+-      <span aria-hidden className="absolute left-[12.5%] top-[7px] h-0.5 rounded-full bg-primary-deep" style={{ width: `${lebar}%` }} />
++      <span aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[6px] h-0.5 rounded-full bg-line" />
++      <span aria-hidden className="absolute left-[12.5%] top-[6px] h-0.5 rounded-full bg-primary-deep" style={{ width: `${lebar}%` }} />
+       {STEPS.map((nama, i) => {
+         const selesai = idx >= 0 && i < idx, aktif = i === idx;
+         return (
+-          <li key={nama} aria-current={aktif ? 'step' : undefined} className="relative flex flex-col items-center gap-2.5 text-center">
++          <li key={nama} aria-current={aktif ? 'step' : undefined} className="relative flex flex-col items-center gap-2 text-center">
+             <span aria-hidden className={`relative z-10 h-3.5 w-3.5 rounded-full ${aktif ? 'bg-primary-deep ring-4 ring-primary-soft' : selesai ? 'bg-primary-deep' : 'bg-line-strong'}`} />
+-            <span className={`text-xs ${aktif ? 'font-semibold text-ink' : selesai ? 'text-muted' : 'text-faint'}`}>{nama}</span>
++            <span className={`text-xs leading-4 ${aktif ? 'font-semibold text-ink' : selesai ? 'text-muted' : 'text-faint'}`}>{nama}</span>
+           </li>
+         );
+       })}
+diff -ruN a/tailwind.config.ts b/tailwind.config.ts
+--- a/tailwind.config.ts	2026-12-08 14:16:55.057874477 +0700
++++ b/tailwind.config.ts	2026-12-08 14:16:55.076805004 +0700
+@@ -45,6 +45,13 @@
+         purple: w('purple'), 'purple-soft': w('purple-soft'),  // folder ungu
+         indigo: w('indigo'), 'indigo-soft': w('indigo-soft'),  // chip jenis dokumen, status Progres
+       },
++      // Poppins berbadan tinggi: tinggi baris bawaan Tailwind (xs 16px, sm 20px) terasa rapat.
++      // Nilai di bawah memberi napas ~1,5× tanpa mengubah ukuran huruf.
++      fontSize: {
++        xs: ['0.75rem', { lineHeight: '1.125rem' }],
++        sm: ['0.875rem', { lineHeight: '1.375rem' }],
++        base: ['1rem', { lineHeight: '1.5rem' }],
++      },
+       fontFamily: { sans: ['var(--font-poppins)', 'Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+       boxShadow: {
+         card: '0 1px 2px rgb(22 48 43 / 0.04), 0 6px 20px rgb(22 48 43 / 0.04)',

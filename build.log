@@ -1,0 +1,35 @@
+
+> build
+> next build
+
+  ▲ Next.js 14.2.18
+  - Environments: .env.local, .env
+
+   Creating an optimized production build ...
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (116kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (272kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/23) ...
+   Generating static pages (5/23) 
+
+Error occurred prerendering page "/". Read more: https://nextjs.org/docs/messages/prerender-error
+
+TypeError: Cannot read properties of undefined (reading 'clientModules')
+    at /home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:16:24227
+    at /home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/server/lib/trace/tracer.js:191:62
+    at /home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/server/lib/trace/tracer.js:140:36
+    at NoopContextManager.with (/home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/compiled/@opentelemetry/api/index.js:1:7062)
+    at ContextAPI.with (/home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/compiled/@opentelemetry/api/index.js:1:518)
+    at NoopTracer.startActiveSpan (/home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/compiled/@opentelemetry/api/index.js:1:18093)
+    at ProxyTracer.startActiveSpan (/home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/compiled/@opentelemetry/api/index.js:1:18854)
+    at /home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/server/lib/trace/tracer.js:122:103
+    at NoopContextManager.with (/home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/compiled/@opentelemetry/api/index.js:1:7062)
+    at ContextAPI.with (/home/azfdfkhz/Desktop/team-workspace-foundation/node_modules/next/dist/compiled/@opentelemetry/api/index.js:1:518)
+   Generating static pages (11/23) 
+   Generating static pages (17/23) 
+ ✓ Generating static pages (23/23)
+
+> Export encountered errors on following paths:
+	/(workspace)/(dashboard)/page: /
