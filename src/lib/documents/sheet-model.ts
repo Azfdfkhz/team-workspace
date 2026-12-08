@@ -58,14 +58,17 @@ export const headerTexts = (v: TableView) => (v.rows.find((r) => r.kind === 'hea
 
 /* ───────────── Input & Output ───────────── */
 export type Tone = 'ok' | 'progress' | 'todo' | 'other' | 'unset';
-export type IORow = { row: number; no: string; name: string; pic: string; deadline: string; status: string };
+export type IORow = { row: number; no: string; name: string; pic: string; deadline: string; status: string; category: string; details: { label: string; value: string }[] };
 export type IOModel = {
   title: string;          // nama tabel (mis. "ASSET 3D"); sebuah tab bisa berisi beberapa tabel
   headerRow: number;
-  cols: { no: number | null; name: number; pic: number; deadline: number; status: number };   // indeks kolom absolut (0 = A)
+  cols: { no: number | null; name: number; pic: number; deadline: number; status: number | null; category: number | null };   // indeks kolom absolut (0 = A)
   rows: IORow[];
+  /** true = tabel punya kolom Status (Asset). false = tabel Script: tidak ada Status, yang ada Kategori. */
+  hasStatus: boolean;
   nameLabel: string; statusOptions: string[]; picOptions: string[]; statusFromDropdown: boolean;
-  ranges: { pic: string; deadline: string; status: string };
+  categoryOptions: string[]; categoryFromDropdown: boolean;
+  ranges: { pic: string; deadline: string; status: string | null; category: string | null };
   summary: { total: number; done: number; percent: number; counts: { label: string; count: number; tone: Tone }[]; invalidStatus: number };
 };
 
@@ -90,19 +93,33 @@ export function summarizeIO(rows: { status: string }[], statusOptions: string[],
   return { total: rows.length, done, percent: rows.length ? Math.round((done / rows.length) * 100) : 0, counts, invalidStatus: rows.filter((x) => x.status && !valid(x.status)).length };
 }
 
-/** Semua tabel Input & Output di satu tab (tiap tabel butuh kolom PIC, Deadline, dan Status). Baris data tiap tabel berhenti di tabel berikutnya. */
+/**
+ * Ringkasan tabel TANPA Status (Script): tidak ada "selesai", jadi yang dihitung = baris yang PIC dan Deadline-nya sudah terisi,
+ * dan jumlah baris per Kategori. Dipakai website (Sheet tidak punya rumus).
+ */
+export function summarizeNoStatus(rows: { pic: string; deadline: string; category: string }[], categoryOptions: string[]): IOModel['summary'] {
+  const counts: { label: string; count: number; tone: Tone }[] = categoryOptions.map((label) => ({ label, count: rows.filter((x) => norm(x.category) === norm(label)).length, tone: 'other' as Tone }));
+  const known = new Set(categoryOptions.map(norm));
+  counts.push({ label: 'Belum ada kategori', count: rows.filter((x) => !x.category || !known.has(norm(x.category))).length, tone: 'unset' });
+  const done = rows.filter((x) => x.pic && x.deadline).length;
+  return { total: rows.length, done, percent: rows.length ? Math.round((done / rows.length) * 100) : 0, counts, invalidStatus: 0 };
+}
+
+/** Semua tabel Input & Output di satu tab (tiap tabel butuh kolom PIC, Deadline, dan Status atau Kategori). Baris data tiap tabel berhenti di tabel berikutnya. */
 export function detectIOTables(grid: Grid, maxRows = 1000): IOModel[] {
   const sc = grid.startCol;
-  const io: { r: number; ci: Record<'pic' | 'deadline' | 'status', number> }[] = [];
+  const io: { r: number; ci: Record<'pic' | 'deadline' | 'status' | 'category', number> }[] = [];
   for (let r = 0; r < grid.rows.length; r++) {
-    const f = { pic: -1, deadline: -1, status: -1 };
+    const f = { pic: -1, deadline: -1, status: -1, category: -1 };
     grid.rows[r].forEach((c, i) => {
       const t = norm(c.v);
       if (f.pic < 0 && (t === 'pic' || t === 'penanggung jawab' || t === 'assignee')) f.pic = sc + i;
       else if (f.deadline < 0 && (t === 'deadline' || t === 'tenggat' || t === 'due date')) f.deadline = sc + i;
       else if (f.status < 0 && t === 'status') f.status = sc + i;
+      else if (f.category < 0 && (t === 'kategori' || t === 'category')) f.category = sc + i;
     });
-    if (f.pic >= 0 && f.deadline >= 0 && f.status >= 0) io.push({ r, ci: f });
+    // Tabel Asset: PIC + Deadline + Status. Tabel Script: PIC + Deadline + Kategori (tanpa Status).
+    if (f.pic >= 0 && f.deadline >= 0 && (f.status >= 0 || f.category >= 0)) io.push({ r, ci: f });
   }
   if (!io.length) return [];
   // Batas tabel: juga hitung tabel yang bukan Input & Output (mis. tabel Script tanpa kolom Status), supaya barisnya tidak ikut terbaca.
@@ -118,54 +135,65 @@ export function detectIO(grid: Grid, maxRows = 1000, table?: string | null): IOM
   return all.find((x) => norm(x.title) === norm(table)) ?? null;
 }
 
-function buildIO(grid: Grid, hr: number, ci: Record<'pic' | 'deadline' | 'status', number>, limit: number | null, title: string, maxRows: number): IOModel {
+const DETAIL_LABEL: Record<'desc' | 'dod' | 'impl' | 'link', string> = { desc: 'Deskripsi', dod: 'Definition of Done', impl: 'Kebutuhan implementasi', link: 'Link' };
+
+function buildIO(grid: Grid, hr: number, ci: Record<'pic' | 'deadline' | 'status' | 'category', number>, limit: number | null, title: string, maxRows: number): IOModel {
   const sc = grid.startCol; const end = limit === null ? grid.rows.length : limit;
   const head = grid.rows[hr];
-  const used = new Set([ci.pic, ci.deadline, ci.status]);
+  const status = ci.status >= 0 ? ci.status : null; const category = ci.category >= 0 ? ci.category : null;
+  const hasStatus = status !== null;
+  const used = new Set([ci.pic, ci.deadline, ...(status !== null ? [status] : []), ...(category !== null ? [category] : [])]);
   let no: number | null = null; let name = -1;
   for (let i = 0; i < head.length; i++) {
     const t = norm(head[i].v);
     if (no === null && /^(no|no\.|nomor|#)$/.test(t)) no = sc + i;
-    else if (name < 0 && /^(nama|name|judul|item)\b/.test(t)) name = sc + i;
+    else if (name < 0 && /^(nama|name|judul|item|to ?-?do)\b/.test(t)) name = sc + i;
   }
   if (name < 0) {
     for (let i = 0; i < head.length && name < 0; i++) if (!blank(head[i]) && !used.has(sc + i) && sc + i !== no) name = sc + i;
   }
-  if (name < 0) name = Math.max(sc, Math.min(ci.pic, ci.deadline, ci.status) - 1);
+  if (name < 0) name = Math.max(sc, Math.min(ci.pic, ci.deadline, status ?? ci.pic, category ?? ci.pic) - 1);
+  // Kolom keterangan (Deskripsi, Definition of Done, Kebutuhan Implementasi, Link): hanya dibaca, ditampilkan di bawah nama.
+  const dm = matchHeader(head, sc);
+  const detailCols = (['desc', 'dod', 'impl', 'link'] as const).map((k) => ({ k, col: dm?.[k] ?? null })).filter((x): x is { k: 'desc' | 'dod' | 'impl' | 'link'; col: number } => x.col !== null && x.col !== name);
 
   const rows: IORow[] = []; let lastValidated = 0;
   for (let r = hr + 1; r < end && rows.length < maxRows; r++) {
     const row = grid.rows[r]; const abs = grid.startRow + r + 1;
     const g = (col: number | null) => (col === null ? '' : (at(row, col, sc)?.v ?? '').trim());
-    if (at(row, ci.status, sc)?.opts) lastValidated = abs;
-    const o = { no: g(no), name: g(name), pic: g(ci.pic), deadline: g(ci.deadline), status: g(ci.status) };
-    if (!o.name && !o.pic && !o.deadline && !o.status) continue;
-    rows.push({ row: abs, ...o });
+    if (status !== null && at(row, status, sc)?.opts) lastValidated = abs;
+    else if (status === null && category !== null && at(row, category, sc)?.opts) lastValidated = abs;
+    const o = { no: g(no), name: g(name), pic: g(ci.pic), deadline: g(ci.deadline), status: g(status), category: g(category) };
+    if (!o.name && !o.pic && !o.deadline && !o.status && !o.category) continue;
+    const details = detailCols.map((x) => ({ label: DETAIL_LABEL[x.k], value: g(x.col) })).filter((x) => x.value);
+    rows.push({ row: abs, ...o, details });
   }
 
-  const firstOpts = (col: number) => {
+  const firstOpts = (col: number | null) => {
+    if (col === null) return null;
     for (let r = hr + 1; r < end; r++) { const o = at(grid.rows[r], col, sc)?.opts; if (Array.isArray(o) && o.length) return o; }
     return null;
   };
-  const sOpts = firstOpts(ci.status);
+  const sOpts = firstOpts(status); const cOpts = firstOpts(category);
   const distinct = (vals: string[]) => [...new Set(vals.filter(Boolean))];
   const statusOptions = sOpts ?? distinct(rows.map((x) => x.status).filter((s) => !looksLikeDate(s)));
+  const categoryOptions = cOpts ?? distinct(rows.map((x) => x.category));
   const picOptions = (firstOpts(ci.pic) ?? distinct(rows.map((x) => x.pic))).slice().sort((a, b) => a.localeCompare(b, 'id'));
 
   const last = Math.max(rows.length ? rows[rows.length - 1].row : hr + 2, lastValidated);
   const first = grid.startRow + hr + 2;
-  const rng = (col: number) => `${colLetter(col)}${first}:${colLetter(col)}${last}`;
+  const rng = (col: number | null) => (col === null ? null : `${colLetter(col)}${first}:${colLetter(col)}${last}`);
   return {
-    title, headerRow: grid.startRow + hr + 1, cols: { no, name, pic: ci.pic, deadline: ci.deadline, status: ci.status }, rows,
-    nameLabel: head[name - sc]?.v.trim() || 'Nama', statusOptions, picOptions, statusFromDropdown: !!sOpts,
-    ranges: { pic: rng(ci.pic), deadline: rng(ci.deadline), status: rng(ci.status) },
-    summary: summarizeIO(rows, statusOptions, !!sOpts),
+    title, headerRow: grid.startRow + hr + 1, cols: { no, name, pic: ci.pic, deadline: ci.deadline, status, category }, rows, hasStatus,
+    nameLabel: head[name - sc]?.v.trim() || 'Nama', statusOptions, picOptions, statusFromDropdown: !!sOpts, categoryOptions, categoryFromDropdown: !!cOpts,
+    ranges: { pic: rng(ci.pic)!, deadline: rng(ci.deadline)!, status: rng(status), category: rng(category) },
+    summary: hasStatus ? summarizeIO(rows, statusOptions, !!sOpts) : summarizeNoStatus(rows, categoryOptions),
   };
 }
 
 
 /* ───────────── Menyimpan perubahan ───────────── */
-export type IOField = 'pic' | 'deadline' | 'status';
+export type IOField = 'pic' | 'deadline' | 'status' | 'category';
 export type IOEdit = { row: number; field: IOField; value: string; from: string };
 
 /** Alamat sel gaya A1, mis. 'Sheet1'!F10. Tanda kutip pada judul tab di-escape. */
@@ -174,6 +202,6 @@ export const cellRef = (sheetTitle: string, colIndex: number, row: number) => `'
 /** Semua sel yang boleh ditulis oleh Input & Output: hanya PIC / Deadline / Status pada baris data. */
 export function allowedCells(io: IOModel): Map<string, { field: IOField; current: string }> {
   const m = new Map<string, { field: IOField; current: string }>();
-  for (const r of io.rows) for (const f of ['pic', 'deadline', 'status'] as const) m.set(`${r.row}:${f}`, { field: f, current: r[f] });
+  for (const r of io.rows) for (const f of ['pic', 'deadline', io.hasStatus ? 'status' : 'category'] as const) m.set(`${r.row}:${f}`, { field: f, current: r[f] });
   return m;
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ctx, json, parseQuery, requireMgr, route, uuid } from '@/lib/desktop/http';
 import { friendlyGoogleError } from '@/lib/google/api';
 import { loadSheet, tryDriveAccess } from '@/lib/documents/server';
-import { detectTaskTables, pickTargetRow, recognizedLabels } from '@/lib/documents/task-sheet';
+import { detectTaskTables, extraSpecs, pickTargetRow, recognizedLabels } from '@/lib/documents/task-sheet';
 import { NEED_HEADERS } from '@/lib/documents/task-sync';
 export const dynamic = 'force-dynamic';
 
@@ -17,12 +17,12 @@ export const GET = route(async (req) => {
   try {
     const s = await loadSheet(access.accessToken, d.provider_file_id, q.tab || undefined);
     const tables = detectTaskTables(s.grid);
-    if (!tables.length) return json({ ok: true, tabs: s.tabs, tab: s.tab, tables: [], table: '', ready: false, recognized: [], row: null, note: NEED_HEADERS });
+    if (!tables.length) return json({ ok: true, tabs: s.tabs, tab: s.tab, tables: [], table: '', ready: false, recognized: [], extras: [], row: null, note: NEED_HEADERS });
     const chosen = tables.find((x) => x.title.trim().toLowerCase() === (q.table ?? '').trim().toLowerCase()) ?? tables[0];
     const t = pickTargetRow(s.grid, chosen.cols, chosen.limit);
     const where = tables.length > 1 ? ` di tabel “${chosen.title}”` : '';
     const note = t.insert ? `Tabel “${chosen.title}” sudah penuh: satu baris baru disisipkan di bawahnya (baris ${t.row}).`
       : t.appended ? `Tugas akan ditambahkan di baris ${t.row} (di bawah data terakhir${where}).` : `Tugas akan mengisi baris kosong pertama${where}: baris ${t.row}.`;
-    return json({ ok: true, tabs: s.tabs, tab: s.tab, tables: tables.map((x) => x.title), table: chosen.title, ready: true, recognized: recognizedLabels(chosen.cols), row: t.row, note });
+    return json({ ok: true, tabs: s.tabs, tab: s.tab, tables: tables.map((x) => x.title), table: chosen.title, ready: true, recognized: recognizedLabels(chosen.cols), extras: extraSpecs(s.grid, chosen.cols, chosen.limit), row: t.row, note });
   } catch (e) { return json({ ok: false, error: friendlyGoogleError(e, access.accountEmail) }); }
 });

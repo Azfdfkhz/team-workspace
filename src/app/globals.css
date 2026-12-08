@@ -15,6 +15,7 @@
   color-scheme: light;
   /* — Foundations (sesuai gambar palet) — */
   --canvas: 241 243 240;          /* #F1F3F0 */
+  --doc-bg: 253 252 249; --doc-ink: 28 36 33; --doc-muted: 82 96 90; --doc-line: 196 203 197; --doc-link: 37 84 190;   /* kertas baca: kontras tinggi */
   --surface: 255 255 255;         /* #FFFFFF */
   --sunken: 245 246 244;          /* #F5F6F4 */
   --line: 230 233 229;            /* #E6E9E5 */
@@ -69,6 +70,7 @@
     /* Mode gelap disusun dari warna-warna palet Foundations: ink (#16302B), forest (#1D4B40),
        primary-dark (#14594A), primary (#1F8A70), hero-a (#BFEBDD) dan canvas (#F1F3F0). */
     --canvas: 15 33 29;               /* #0F211D  ink yang digelapkan */
+    --doc-bg: 17 38 34; --doc-ink: 236 241 238; --doc-muted: 178 200 192; --doc-line: 52 105 92; --doc-link: 150 176 245;
     --surface: 22 48 43;              /* #16302B  = ink */
     --sunken: 27 60 52;               /* #1B3C34  antara ink dan forest */
     --line: 29 75 64;                 /* #1D4B40  = forest */
@@ -116,6 +118,7 @@
 /* 3) Tema gelap jika pengguna memilih "Gelap" secara manual. */
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --doc-bg: 17 38 34; --doc-ink: 236 241 238; --doc-muted: 178 200 192; --doc-line: 52 105 92; --doc-link: 150 176 245;
   --canvas: 15 33 29;
   --surface: 22 48 43;
   --sunken: 27 60 52;
@@ -225,10 +228,14 @@ body { @apply bg-canvas text-sm text-ink antialiased; }
   td, th { @apply border-b border-line px-3 py-3; }
   tr:last-child td { @apply border-b-0; }
   /* tabel di dalam isi Google Docs & tampilan Google Sheets (garis di semua sisi, seperti aslinya) */
-  .doc-table { @apply w-full border-collapse text-sm; }
-  .doc-table td, .doc-table th, .doc-table tr:last-child td { @apply border border-line-strong px-3 py-2 align-top; }
+  .doc-table { @apply w-full border-collapse text-[16px] leading-7; color: rgb(var(--doc-ink)); }
+  .doc-table td, .doc-table th, .doc-table tr:last-child td { @apply border px-3.5 py-2.5 align-top; border-color: rgb(var(--doc-line)); }
   .doc-table tr:first-child td { @apply bg-sunken font-semibold; }
-  .sheet-table { @apply w-full border-collapse text-sm; }
+  /* Kertas baca Google Docs: latar lembut, teks gelap berkontras tinggi, dan gulir dibatasi di dalam kartu (halaman tidak memanjang). */
+  .doc-paper { background: rgb(var(--doc-bg)); color: rgb(var(--doc-ink)); }
+  .doc-scroll { max-height: min(80vh, calc(100vh - 12rem)); min-height: 18rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  @media (max-width: 1023px) { .doc-scroll { max-height: 70vh; } }
+  .sheet-table { @apply w-full border-collapse text-[15px]; }
   .sheet-table td, .sheet-table th, .sheet-table tr:last-child td { @apply border border-line px-3 py-2.5 align-top; }
 
   /* Layar sentuh: target sentuh minimal ~44px. */

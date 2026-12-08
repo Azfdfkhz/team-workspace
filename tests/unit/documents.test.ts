@@ -118,7 +118,7 @@ describe('Input & Output', () => {
   it('mengenali kolom dan rentang sel', () => {
     expect(io.headerRow).toBe(8); expect(io.nameLabel).toBe("Nama Asset");
     expect(io.cols).toMatchObject({ no: 0, name: 1, pic: 5, deadline: 6, status: 7 });
-    expect(io.ranges).toEqual({ pic: 'F9:F60', deadline: 'G9:G60', status: 'H9:H60' });
+    expect(io.ranges).toEqual({ pic: 'F9:F60', deadline: 'G9:G60', status: 'H9:H60', category: null });
     expect(io.rows.length).toBe(51);
     expect(io.rows[0]).toMatchObject({ row: 9, name: 'Asset 1' });
   });
@@ -166,7 +166,8 @@ describe('Input & Output dengan beberapa tabel', () => {
   };
   it('tiap tabel punya barisnya sendiri; judul kolom tabel lain tidak ikut menjadi baris data', () => {
     const t = detectIOTables(grid);
-    expect(t.map((x) => x.title)).toEqual(['ASSET GAME', 'Asset UI']);          // Script tidak punya Status: bukan tabel Input & Output
+    expect(t.map((x) => x.title)).toEqual(['ASSET GAME', 'Asset UI', 'Script Game']);          // Script tanpa Status ikut terbaca (memakai Kategori)
+    expect(t[2].hasStatus).toBe(false); expect(t[2].rows.map((r) => r.name)).toEqual(['Fungsi mage']); expect(t[2].rows[0].pic).toBe('raihan');
     expect(t[0].rows.map((r) => r.name)).toEqual(['Tong kecil']);
     expect(t[1].rows.map((r) => r.name)).toEqual(['Tombol']);
     expect(t[0].ranges.status).toBe('H4:H4'); expect(t[1].ranges.status).toBe('H12:H12');   // berhenti di data terakhir tabel itu sendiri
@@ -182,5 +183,61 @@ describe('Input & Output dengan beberapa tabel', () => {
     expect(v.rows.filter((r) => r.kind === 'header').map((r) => r.row)).toEqual([3, 11, 20]);
     expect(v.rows.filter((r) => r.kind === 'title').map((r) => r.row)).toEqual([1, 9, 18]);
     expect(v.dataCount).toBe(7);
+  });
+});
+
+/* ───────────── Tabel Script di Input & Output + tab Google Docs ───────────── */
+import { buildDocTabs } from '../../src/lib/documents/doc-model';
+import { summarizeNoStatus } from '../../src/lib/documents/sheet-model';
+const cc = (v = '', opts?: string[]) => ({ v, opts });
+describe('Input & Output: tabel Script (tanpa Status)', () => {
+  const H = ['No', 'To do list', 'Desc', 'Definition Of Done', 'Kebutuhan Implementasi', 'Kategori', 'PIC', 'Deadline', 'Link Script'];
+  const A = ['No', 'Nama Asset', 'Deskripsi Asset', 'Jumlah', 'Gambar Referensi Asset', 'PIC', 'Deadline', 'Status', 'Link Asset'];
+  const blank = () => Array.from({ length: 9 }, () => cc());
+  const grid = { startRow: 0, startCol: 0, rows: [
+    [cc('Asset Game')], A.map((h) => cc(h)),
+    (() => { const r = blank(); r[0] = cc('1'); r[1] = cc('Tong'); r[5] = cc('Azmi'); r[6] = cc('25 Desember 2026'); r[7] = cc('Done', ['Progres', 'Done']); return r; })(),
+    blank(), blank(),
+    [cc('Script Game')], H.map((h) => cc(h)),
+    (() => { const r = blank(); r[0] = cc('1'); r[1] = cc('Perbaikan Workspace'); r[2] = cc('fix bug'); r[3] = cc('Build lolos'); r[5] = cc('Gameplay', ['Gameplay', 'UI']); r[6] = cc('Azmi'); r[7] = cc('8 Desember 2026'); r[8] = cc('https://drive.google.com/file/d/1/view'); return r; })(),
+    (() => { const r = blank(); r[0] = cc('2'); r[1] = cc('wewe'); r[6] = cc('Azmi'); return r; })(),
+    (() => { const r = blank(); r[0] = cc('3'); return r; })(),
+  ] };
+  const t = detectIOTables(grid);
+  it('Script ikut terbaca bersama tabel Asset, masing-masing dengan batasnya', () => {
+    expect(t.map((x) => [x.title, x.hasStatus, x.rows.length])).toEqual([['Asset Game', true, 1], ['Script Game', false, 2]]);
+  });
+  it('kolom Script dikenali per tabel (Kategori F, PIC G, Deadline H) dan rentang sel benar', () => {
+    const s = t[1];
+    expect(s.cols).toMatchObject({ name: 1, category: 5, pic: 6, deadline: 7, status: null });
+    expect(s.ranges.status).toBeNull(); expect(s.ranges.category).toBe('F8:F9'); expect(s.categoryOptions).toEqual(['Gameplay', 'UI']);
+  });
+  it('baris Script membawa keterangan (Desc, DoD, Link) tanpa menganggapnya sebagai sel yang bisa diubah', () => {
+    expect(t[1].rows[0]).toMatchObject({ name: 'Perbaikan Workspace', pic: 'Azmi', category: 'Gameplay', status: '' });
+    expect(t[1].rows[0].details.map((d) => d.label)).toEqual(['Deskripsi', 'Definition of Done', 'Link']);
+    expect(t[1].rows[1].details).toEqual([]);
+  });
+  it('ringkasan tanpa Status: baris terisi lengkap + hitungan per kategori', () => {
+    expect(t[1].summary).toMatchObject({ total: 2, done: 1, percent: 50 });
+    expect(t[1].summary.counts).toEqual([{ label: 'Gameplay', count: 1, tone: 'other' }, { label: 'UI', count: 0, tone: 'other' }, { label: 'Belum ada kategori', count: 1, tone: 'unset' }]);
+    expect(summarizeNoStatus([], [])).toMatchObject({ total: 0, percent: 0 });
+  });
+  it('tabel Asset tetap memakai Status', () => { expect(t[0].summary).toMatchObject({ total: 1, done: 1, percent: 100 }); expect(t[0].cols.category).toBeNull(); });
+});
+
+describe('tab Google Docs', () => {
+  const body = (text: string) => ({ body: { content: [{ paragraph: { elements: [{ textRun: { content: `${text}\n` } }], paragraphStyle: { namedStyleType: 'HEADING_1' } } }, { paragraph: { elements: [{ textRun: { content: `isi ${text}\n` } }] } }] } });
+  it('membaca semua tab dan sub-tab sesuai urutan, masing-masing dengan isinya sendiri', () => {
+    const tabs = buildDocTabs({ title: 'PRD', tabs: [
+      { tabProperties: { tabId: 't.0', title: 'Ringkasan' }, documentTab: body('A'), childTabs: [{ tabProperties: { tabId: 't.1', title: 'Detail' }, documentTab: body('B') }] },
+      { tabProperties: { tabId: 't.2', title: 'Lampiran' }, documentTab: body('C') },
+    ] });
+    expect(tabs.map((x) => [x.id, x.title, x.depth])).toEqual([['t.0', 'Ringkasan', 0], ['t.1', 'Detail', 1], ['t.2', 'Lampiran', 0]]);
+    expect(tabs[1].model.toc.map((x) => x.text)).toEqual(['B']);
+    expect((tabs[2].model.blocks[1] as any).runs[0].text).toBe('isi C');
+  });
+  it('dokumen tanpa daftar tab = satu tab', () => {
+    const tabs = buildDocTabs({ title: 'Lama', ...body('X') });
+    expect(tabs).toHaveLength(1); expect(tabs[0]).toMatchObject({ id: 'main', title: 'Lama' }); expect(tabs[0].model.toc).toHaveLength(1);
   });
 });

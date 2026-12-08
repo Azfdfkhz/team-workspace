@@ -189,3 +189,47 @@ describe('beberapa tabel dalam satu tab', () => {
     expect(findTaskRow(g, a.cols, 12, 'Isi 1', a.limit)).toBe(3);      // baris tersimpan di luar tabel diabaikan
   });
 });
+
+/* ───────────── Tabel Script (kolom khusus: DoD, Kebutuhan Implementasi, Kategori; tanpa Status) ───────────── */
+import { cleanExtra, extraSpecs } from '../../src/lib/documents/task-sheet';
+const SCRIPT_REAL = ['No', 'To do list', 'Desc', 'Definition Of Done', 'Kebutuhan Implementasi', 'Kategori', 'PIC', 'Deadline', 'Link Script'];
+function scriptTable(catOpts?: string[]): Grid {
+  const rows: Cell[][] = [[c('Script Game')], SCRIPT_REAL.map((h) => c(h))];
+  for (let i = 1; i <= 4; i++) { const r = Array.from({ length: 9 }, () => c()); r[0] = c(String(i)); if (catOpts) r[5] = c('', catOpts); rows.push(r); }
+  return { startRow: 0, startCol: 0, rows };
+}
+describe('tabel Script', () => {
+  it('mengenali kolom khusus Script (urutan kolom bebas: Kategori sebelum PIC)', () => {
+    const cols = detectTaskColumns(scriptTable())!;
+    expect(cols).toMatchObject({ headerRow: 2, no: 0, name: 1, desc: 2, dod: 3, impl: 4, category: 5, pic: 6, deadline: 7, link: 8, status: null });
+    expect(recognizedLabels(cols)).toEqual(['Nama', 'Deskripsi', 'Definition of Done', 'Kebutuhan implementasi', 'PIC', 'Deadline', 'Kategori', 'Link']);
+  });
+  it('tabel Asset tidak punya isian tambahan; Script punya tiga', () => {
+    const a = assetGame(); expect(extraSpecs(a, detectTaskColumns(a)!)).toEqual([]);
+    const s = scriptTable(['Gameplay', 'UI']);
+    expect(extraSpecs(s, detectTaskColumns(s)!).map((x) => [x.key, x.multiline, x.options])).toEqual([['dod', true, null], ['impl', true, null], ['category', false, ['Gameplay', 'UI']]]);
+  });
+  const info = { title: 'Perbaikan Workspace', description: 'fix bug', status: 'in_progress', dueAt: null, pics: ['Azmi'], links: [] as string[] };
+  it('menulis DoD, Kebutuhan Implementasi, dan Kategori ke kolomnya masing-masing', () => {
+    const g = scriptTable(['Gameplay', 'UI']); const cols = detectTaskColumns(g)!;
+    const v = buildFieldValues(cols, { ...info, extra: { dod: 'Build lolos', impl: 'Akses API', category: 'gameplay' } }, ['name', 'desc', 'dod', 'impl', 'pic', 'deadline', 'category', 'status', 'link'], { statusOptions: null, picOptions: null, categoryOptions: columnOptions(g, cols, cols.category) });
+    expect(v).toMatchObject({ name: 'Perbaikan Workspace', dod: 'Build lolos', impl: 'Akses API', category: 'Gameplay', pic: 'Azmi' });
+    expect(v.status).toBeUndefined();                                    // tabel Script tidak punya Status
+    const w = toCellWrites('Sheet1', cols, 3, v, 1).map((x) => x.range);
+    expect(w).toContain("'Sheet1'!D3"); expect(w).toContain("'Sheet1'!E3"); expect(w).toContain("'Sheet1'!F3");
+  });
+  it('isian kosong tidak menimpa sel; kategori di luar dropdown dilewati; tanpa dropdown = teks bebas', () => {
+    const g = scriptTable(['Gameplay']); const cols = detectTaskColumns(g)!;
+    expect(buildFieldValues(cols, info, ['dod', 'impl', 'category'], { statusOptions: null, picOptions: null, categoryOptions: ['Gameplay'] })).toEqual({});
+    expect(buildFieldValues(cols, { ...info, extra: { category: 'Lain' } }, ['category'], { statusOptions: null, picOptions: null, categoryOptions: ['Gameplay'] })).toEqual({});
+    expect(buildFieldValues(cols, { ...info, extra: { category: 'Lain' } }, ['category'], { statusOptions: null, picOptions: null, categoryOptions: null })).toEqual({ category: 'Lain' });
+  });
+  it('tabel Asset: isian tambahan dari form diabaikan (kolomnya tidak ada)', () => {
+    const cols = detectTaskColumns(assetGame())!;
+    expect(buildFieldValues(cols, { ...info, extra: { dod: 'x' } }, ['dod', 'impl', 'category'], { statusOptions: null, picOptions: null })).toEqual({});
+  });
+  it('cleanExtra: hanya kunci dikenal, dipangkas, kosong dibuang', () => {
+    expect(cleanExtra({ dod: '  ok  ', impl: '', category: 5, evil: 'x' })).toEqual({ dod: 'ok' });
+    expect(cleanExtra(null)).toEqual({}); expect(cleanExtra({ dod: 'a'.repeat(6000) }).dod).toHaveLength(5000);
+  });
+});

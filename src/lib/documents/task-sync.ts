@@ -5,7 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { GRID_MAX_ROWS, friendlyGoogleError, getSheetGrid, getSheetTabsInfo, prepareNewRow, writeCells } from '../google/api';
 import { gridFromApi } from './sheet-model';
-import { buildFieldValues, columnOptions, findTaskRow, pickTargetRow, resolveTable, splitTabRef, submissionLinks, toCellWrites, TASK_FIELDS, type TaskField, type TaskInfo } from './task-sheet';
+import { buildFieldValues, cleanExtra, columnOptions, findTaskRow, pickTargetRow, resolveTable, splitTabRef, submissionLinks, toCellWrites, TASK_FIELDS, type TaskField, type TaskInfo } from './task-sheet';
 import { tryDriveAccess } from './server';
 
 export type SyncResult = { status: 'skipped' } | { status: 'ok'; row: number } | { status: 'error'; error: string };
@@ -49,9 +49,12 @@ export async function syncTaskToSheet(sb: SupabaseClient, taskId: string, fields
         links = submissionLinks(versions, base ? `${base}/tasks/${taskId}?tab=submission` : null);
       }
     }
+    // Isian khusus tabel (Script: DoD, Kebutuhan Implementasi, Kategori). Dibaca terpisah: bila migrasi 0014 belum dijalankan, sinkron tetap jalan tanpa kolom itu.
+    let extra = {};
+    try { const { data: ex, error: exErr } = await sb.from('task_sheet_links').select('extra').eq('task_id', taskId).maybeSingle(); if (!exErr) extra = cleanExtra((ex as any)?.extra); } catch { /* kolom belum ada */ }
     const info: TaskInfo = {
       title: String((t as any).title), description: (t as any).description ?? null, status: String((t as any).status), dueAt: (t as any).due_at ?? null,
-      pics: arr<any>((t as any).task_assignees).map((a) => a.profiles?.display_name).filter(Boolean), links,
+      pics: arr<any>((t as any).task_assignees).map((a) => a.profiles?.display_name).filter(Boolean), links, extra,
     };
 
     const { access, error: driveErr } = await tryDriveAccess(sb);
@@ -81,7 +84,7 @@ export async function syncTaskToSheet(sb: SupabaseClient, taskId: string, fields
       row = found;
     }
 
-    const values = buildFieldValues(cols, info, wanted, { statusOptions: columnOptions(grid, cols, cols.status, limit), picOptions: columnOptions(grid, cols, cols.pic, limit) });
+    const values = buildFieldValues(cols, info, wanted, { statusOptions: columnOptions(grid, cols, cols.status, limit), picOptions: columnOptions(grid, cols, cols.pic, limit), categoryOptions: columnOptions(grid, cols, cols.category, limit) });
     await writeCells(token, fileId, toCellWrites(tab.title, cols, row, values, no));
     await sb.rpc('record_task_sheet_row', { p_task: taskId, p_row: row, p_title: values.name ?? (link as any).row_title ?? info.title });
     return { status: 'ok', row };

@@ -13,6 +13,7 @@ export default {
         surface: w('surface'),           // latar kartu, tombol, kolom isian
         sunken: w('sunken'),             // latar hover / area tersier
         ink: w('ink'),                   // teks utama
+        'doc-bg': w('doc-bg'), 'doc-ink': w('doc-ink'), 'doc-muted': w('doc-muted'), 'doc-line': w('doc-line'), 'doc-link': w('doc-link'),   // kertas baca Dokumen
         muted: w('muted'),               // teks pendukung
         line: w('line'),                 // garis tipis
         'line-strong': w('line-strong'), // garis saat di-hover

@@ -9,9 +9,31 @@ import { rowBlank } from './sheet-tables';
 export { detectTaskColumns, detectTaskTables, joinTabRef, resolveTable, splitTabRef, TABLE_SEP, type TaskTable } from './sheet-tables';
 import { wibKey } from '../datetime';
 
-export type TaskField = 'name' | 'desc' | 'pic' | 'deadline' | 'status' | 'link';
-export const TASK_FIELDS: TaskField[] = ['name', 'desc', 'pic', 'deadline', 'status', 'link'];
-export const FIELD_LABEL: Record<TaskField, string> = { name: 'Nama', desc: 'Deskripsi', pic: 'PIC', deadline: 'Deadline', status: 'Status', link: 'Link' };
+export type TaskField = 'name' | 'desc' | 'dod' | 'impl' | 'pic' | 'deadline' | 'category' | 'status' | 'link';
+export const TASK_FIELDS: TaskField[] = ['name', 'desc', 'dod', 'impl', 'pic', 'deadline', 'category', 'status', 'link'];
+export const FIELD_LABEL: Record<TaskField, string> = { name: 'Nama', desc: 'Deskripsi', dod: 'Definition of Done', impl: 'Kebutuhan implementasi', pic: 'PIC', deadline: 'Deadline', category: 'Kategori', status: 'Status', link: 'Link' };
+
+/** Kolom yang hanya ada di sebagian tabel (mis. tabel Script). Nilainya diisi di form Buat tugas dan disimpan di task_sheet_links.extra. */
+export const EXTRA_FIELDS = ['dod', 'impl', 'category'] as const;
+export type ExtraField = (typeof EXTRA_FIELDS)[number];
+export type ExtraValues = Partial<Record<ExtraField, string>>;
+export const EXTRA_MAX = 5000;
+export type ExtraSpec = { key: ExtraField; label: string; multiline: boolean; options: string[] | null };
+
+/** Isian tambahan untuk satu tabel: hanya kolom yang ADA di tabel itu (Asset: tidak ada; Script: DoD, Kebutuhan Implementasi, Kategori). */
+export function extraSpecs(grid: Grid, cols: TaskCols, limit: number | null = null): ExtraSpec[] {
+  return EXTRA_FIELDS.filter((k) => cols[k] !== null).map((k) => ({
+    key: k, label: FIELD_LABEL[k], multiline: k !== 'category', options: k === 'category' ? columnOptions(grid, cols, cols[k], limit) : null,
+  }));
+}
+
+/** Bersihkan isian tambahan dari form / API: hanya kunci yang dikenal, teks dipangkas, yang kosong dibuang. */
+export function cleanExtra(raw: unknown): ExtraValues {
+  const out: ExtraValues = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const k of EXTRA_FIELDS) { const v = (raw as Record<string, unknown>)[k]; if (typeof v === 'string' && v.trim()) out[k] = v.trim().slice(0, EXTRA_MAX); }
+  return out;
+}
 
 /** Indeks kolom ABSOLUT (0 = A). null = kolom itu tidak ada di sheet. */
 export type TaskCols = { headerRow: number; no: number | null } & Record<TaskField, number | null>;
@@ -107,11 +129,11 @@ export function sheetStatusValue(status: string, options: string[] | null): stri
 }
 
 /* ───────────── Isi baris ───────────── */
-export type TaskInfo = { title: string; description: string | null; status: string; dueAt: string | null; pics: string[]; links: string[] };
+export type TaskInfo = { title: string; description: string | null; status: string; dueAt: string | null; pics: string[]; links: string[]; extra?: ExtraValues };
 export type FieldValues = Partial<Record<TaskField, string>>;
 
 /** Nilai tiap kolom untuk `fields`. Kolom yang tidak ada di sheet, atau yang tidak punya nilai pasti (status tanpa padanan, link kosong), dilewati. */
-export function buildFieldValues(cols: TaskCols, info: TaskInfo, fields: TaskField[], o: { statusOptions: string[] | null; picOptions: string[] | null }): FieldValues {
+export function buildFieldValues(cols: TaskCols, info: TaskInfo, fields: TaskField[], o: { statusOptions: string[] | null; picOptions: string[] | null; categoryOptions?: string[] | null }): FieldValues {
   const out: FieldValues = {};
   for (const f of fields) {
     if (cols[f] === null) continue;
@@ -121,6 +143,12 @@ export function buildFieldValues(cols: TaskCols, info: TaskInfo, fields: TaskFie
     else if (f === 'deadline') out.deadline = info.dueAt ? formatDateId(wibKey(info.dueAt)) : '';
     else if (f === 'status') { const v = sheetStatusValue(info.status, o.statusOptions); if (v !== null) out.status = v; }
     else if (f === 'link') { if (info.links.length) out.link = info.links.join('\n'); }
+    else if (f === 'dod' || f === 'impl') { const v = info.extra?.[f]; if (v) out[f] = v; }      // kolom khusus Script: hanya ditulis bila ada isinya (sel yang sudah diisi di sheet tidak dikosongkan)
+    else if (f === 'category') {
+      const v = info.extra?.category; if (!v) continue;
+      if (!o.categoryOptions?.length) out.category = v;
+      else { const hit = o.categoryOptions.find((x) => norm(x) === norm(v)); if (hit) out.category = hit; }   // dropdown: hanya pilihan yang cocok
+    }
   }
   return out;
 }

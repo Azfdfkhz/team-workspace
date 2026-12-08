@@ -77,7 +77,8 @@ export async function listDriveDocuments(token: string, rootFolderId: string): P
   return (r.files ?? []).map(toMeta);
 }
 
-export const getDocument = (token: string, id: string) => getJson(`${DOCS}/documents/${safeId(id)}`, token);
+// includeTabsContent: Google Docs punya beberapa tab; tanpa ini API hanya mengirim isi tab pertama.
+export const getDocument = (token: string, id: string) => getJson(`${DOCS}/documents/${safeId(id)}?${new URLSearchParams({ includeTabsContent: 'true' })}`, token);
 
 export type SheetTab = { sheetId: number; title: string };
 export async function getSheetTabs(token: string, id: string): Promise<{ title: string; tabs: SheetTab[] }> {

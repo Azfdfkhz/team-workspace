@@ -42,7 +42,7 @@ export async function addDocument(input: AddInput): Promise<{ ok: true; id: stri
     // Diperiksa ulang di server: jenis, judul kolom, dan apakah Input & Output memungkinkan tidak dipercaya dari browser.
     const { meta, headers, canIO } = await inspectDocument(access.accessToken, p.kind, p.id);
     const mode = p.kind === 'sheet' && input.mode === 'input_output' ? 'input_output' : 'view';
-    if (mode === 'input_output' && !canIO) return { ok: false, error: 'Sheet ini tidak punya kolom PIC, Deadline, dan Status, jadi hanya bisa ditampilkan saja.' };
+    if (mode === 'input_output' && !canIO) return { ok: false, error: 'Sheet ini tidak punya kolom PIC, Deadline, dan Status (atau Kategori), jadi hanya bisa ditampilkan saja.' };
     const title = String(input.title ?? '').trim() || meta.name;
     const { data, error: e } = await sb.rpc('add_document', {
       p_file_id: p.id, p_kind: p.kind, p_title: title, p_doc_type: detectDocType(p.kind, meta.name, headers),
@@ -57,7 +57,7 @@ export async function addDocument(input: AddInput): Promise<{ ok: true; id: stri
 
 /* ───────────── Simpan sel dari Input & Output ───────────── */
 export type SaveResult = { ok: true; saved: number } | { ok: false; error: string; conflict?: boolean };
-const FIELDS: IOField[] = ['pic', 'deadline', 'status'];
+const FIELDS: IOField[] = ['pic', 'deadline', 'status', 'category'];
 
 export async function saveSheetEdits(docId: string, tab: string, edits: IOEdit[], table?: string): Promise<SaveResult> {
   const { sb } = await ctx();
@@ -71,7 +71,7 @@ export async function saveSheetEdits(docId: string, tab: string, edits: IOEdit[]
     const tabTitle = (await getSheetTabs(access.accessToken, d.provider_file_id)).tabs.find((t) => t.title === tab)?.title;
     if (!tabTitle) return { ok: false, error: 'Tab sheet tidak ditemukan lagi. Muat ulang halaman.' };
     const io = detectIO(gridFromApi(await getSheetGrid(access.accessToken, d.provider_file_id, tabTitle)), 1000, table || null);
-    if (!io) return { ok: false, error: table ? `Tabel “${table}” tidak ditemukan lagi di tab ini (judulnya diubah?). Muat ulang halaman.` : 'Kolom PIC, Deadline, dan Status tidak ditemukan lagi di sheet ini.', conflict: !!table };
+    if (!io) return { ok: false, error: table ? `Tabel “${table}” tidak ditemukan lagi di tab ini (judulnya diubah?). Muat ulang halaman.` : 'Kolom PIC, Deadline, dan Status (atau Kategori) tidak ditemukan lagi di sheet ini.', conflict: !!table };
     const rows = new Map(io.rows.map((r) => [r.row, r]));
     const last = new Map<string, IOEdit>();                        // satu sel = satu perubahan (yang terakhir menang)
     for (const e of edits) {
@@ -82,12 +82,15 @@ export async function saveSheetEdits(docId: string, tab: string, edits: IOEdit[]
     for (const e of last.values()) {
       const row = rows.get(e.row);
       if (!row) return { ok: false, error: `Baris ${e.row} sudah tidak ada di sheet. Muat ulang halaman.`, conflict: true };
-      const ref = `${colLetter(io.cols[e.field])}${e.row}`;
+      const col = io.cols[e.field];
+      if (col === null) return { ok: false, error: `Tabel ini tidak punya kolom ${e.field === 'status' ? 'Status' : 'Kategori'}. Muat ulang halaman.`, conflict: true };
+      const ref = `${colLetter(col)}${e.row}`;
       if (row[e.field] !== e.from.trim()) return { ok: false, conflict: true, error: `Sel ${ref} sudah diubah orang lain. Muat ulang halaman agar tidak menimpa pekerjaan mereka.` };
       let value = e.value.trim().slice(0, 200);
-      if (e.field === 'status' || e.field === 'pic') {
-        if (value) {
-          const hit = (e.field === 'status' ? io.statusOptions : io.picOptions).find((o) => norm(o) === norm(value));
+      if (e.field === 'status' || e.field === 'pic' || e.field === 'category') {
+        const opts = e.field === 'status' ? io.statusOptions : e.field === 'pic' ? io.picOptions : io.categoryOptions;
+        if (value && (e.field !== 'category' || io.categoryFromDropdown)) {          // Kategori tanpa dropdown di sheet: teks bebas
+          const hit = opts.find((o) => norm(o) === norm(value));
           if (!hit) return { ok: false, error: `Nilai “${value}” bukan pilihan yang valid untuk sel ${ref}.` };
           value = hit;
         }
@@ -96,7 +99,7 @@ export async function saveSheetEdits(docId: string, tab: string, edits: IOEdit[]
         if (!iso) return { ok: false, error: `Tanggal “${value}” di sel ${ref} tidak dikenali. Contoh: 10 Juni 2025.` };
         value = formatDateId(iso);
       }
-      if (value !== row[e.field]) writes.push({ range: cellRef(tabTitle, io.cols[e.field], e.row), value });
+      if (value !== row[e.field]) writes.push({ range: cellRef(tabTitle, col, e.row), value });
     }
     await writeCellValues(access.accessToken, d.provider_file_id, writes);
     if (writes.length) await sb.rpc('log_document_edit', { p_id: docId, p_cells: writes.length });

@@ -100,3 +100,28 @@ export function buildDocModel(doc: any): DocModel {
   flushList();
   return { blocks, toc: toc.slice(0, 40), truncated };
 }
+
+
+/* ───────────── Tab Google Docs ───────────── */
+export type DocTab = { id: string; title: string; depth: number; model: DocModel };
+
+/**
+ * Google Docs bisa punya beberapa tab (dan sub-tab). Dengan includeTabsContent=true isi tiap tab ada di `tabs[].documentTab`
+ * (body + lists sendiri). Dokumen lama / respons tanpa `tabs` dianggap satu tab. Urutan = urutan di Google Docs (induk lalu sub-tab).
+ */
+export function buildDocTabs(doc: any): DocTab[] {
+  const out: DocTab[] = [];
+  const walk = (tabs: any[] | undefined, depth: number) => {
+    for (const t of tabs ?? []) {
+      if (t?.documentTab) {
+        const id = String(t.tabProperties?.tabId ?? `t${out.length}`);
+        const title = String(t.tabProperties?.title ?? '').trim() || `Tab ${out.length + 1}`;
+        out.push({ id, title, depth, model: buildDocModel(t.documentTab) });
+      }
+      walk(t?.childTabs, depth + 1);
+    }
+  };
+  walk(doc?.tabs, 0);
+  if (!out.length) out.push({ id: 'main', title: String(doc?.title ?? '') || 'Dokumen', depth: 0, model: buildDocModel(doc) });
+  return out;
+}

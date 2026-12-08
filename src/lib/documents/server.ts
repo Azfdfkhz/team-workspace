@@ -33,7 +33,7 @@ export async function loadSheet(token: string, fileId: string, wantedTab?: strin
 
 export async function sheetProgress(token: string, fileId: string): Promise<IOModel['summary'] | null> {
   const { grid } = await loadSheet(token, fileId);
-  const all = detectIOTables(grid); if (!all.length) return null;
+  const all = detectIOTables(grid).filter((x) => x.hasStatus); if (!all.length) return null;   // tabel Script (tanpa Status) tidak punya "selesai"
   const total = all.reduce((n, x) => n + x.summary.total, 0); const done = all.reduce((n, x) => n + x.summary.done, 0);   // semua tabel di tab (Asset 3D + Asset UI + ...)
   return { total, done, percent: total ? Math.round((done / total) * 100) : 0, counts: [], invalidStatus: all.reduce((n, x) => n + x.summary.invalidStatus, 0) };
 }

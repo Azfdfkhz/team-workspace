@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { formatDateId, parseDateId } from '@/lib/documents/dates-id';
-import { summarizeIO, statusTone, type IOEdit, type IOField, type IOModel, type IORow, type Tone } from '@/lib/documents/sheet-model';
+import { summarizeIO, summarizeNoStatus, statusTone, type IOEdit, type IOField, type IOModel, type IORow, type Tone } from '@/lib/documents/sheet-model';
 import { saveSheetEdits } from '@/app/(workspace)/documents/actions';
 
 const PAGE = 12;
@@ -23,6 +23,14 @@ function Select({ value, options, label, cls = '', onChange }: { value: string; 
       <Icon name="chevron" className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-70" />
     </div>
   );
+}
+
+/** Kolom Kategori tanpa dropdown di sheet: teks bebas (disimpan saat kotak ditinggalkan). */
+function TextField({ value, label, onChange, cls = '' }: { value: string; label: string; onChange: (v: string) => void; cls?: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return <input aria-label={label} placeholder="Kategori" maxLength={200} value={draft ?? value} onChange={(e) => setDraft(e.target.value)}
+    onBlur={(e) => { setDraft(null); onChange(e.target.value.trim()); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+    className={`${FIELD} min-w-[9rem] placeholder:text-muted/70 ${cls}`} />;
 }
 
 function DateField({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
@@ -63,7 +71,9 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
     setEdits((p) => { const n = { ...p }; if (v === r[f]) delete n[key(r.row, f)]; else n[key(r.row, f)] = v; return n; });
   };
   const dirty = Object.keys(edits).length;
-  const sum = summarizeIO(io.rows.map((r) => ({ status: val(r, 'status') })), io.statusOptions, io.statusFromDropdown);
+  const sum = io.hasStatus
+    ? summarizeIO(io.rows.map((r) => ({ status: val(r, 'status') })), io.statusOptions, io.statusFromDropdown)
+    : summarizeNoStatus(io.rows.map((r) => ({ pic: val(r, 'pic'), deadline: val(r, 'deadline'), category: val(r, 'category') })), io.categoryOptions);   // tabel Script: tanpa Status
   const pages = Math.max(1, Math.ceil(io.rows.length / PAGE));
   const slice = io.rows.slice(page * PAGE, page * PAGE + PAGE);
   const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
@@ -101,8 +111,8 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-[640px]">
-            <thead><tr><th className="w-10">No</th><th>{io.nameLabel}</th><th>PIC</th><th>Deadline</th><th>Status</th></tr></thead>
+          <table className="min-w-[680px] text-[15px]">
+            <thead><tr><th className="w-10">No</th><th>{io.nameLabel}</th><th>PIC</th><th>Deadline</th><th>{io.hasStatus ? 'Status' : 'Kategori'}</th></tr></thead>
             <tbody>
               {slice.map((r, i) => {
                 const st = val(r, 'status'); const tone = st ? statusTone(st) : 'unset';
@@ -110,11 +120,23 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
                 return (
                   <tr key={r.row}>
                     <td className="text-muted">{r.no || page * PAGE + i + 1}</td>
-                    <td className="font-semibold text-ink">{r.name}</td>
+                    <td className="max-w-[22rem]">
+                      <span className="font-semibold text-ink">{r.name}</span>
+                      {r.details.length > 0 && (
+                        <dl className="mt-1.5 space-y-1 text-[13px] leading-5 text-muted">
+                          {r.details.map((d) => (
+                            <div key={d.label}><dt className="inline font-medium text-ink/70">{d.label}: </dt>
+                              <dd className="inline whitespace-pre-wrap">{/^https?:\/\//i.test(d.value) ? <a href={d.value.split('\n')[0]} target="_blank" rel="noopener noreferrer" className="text-blue underline-offset-2 hover:underline">Buka link</a> : d.value}</dd></div>))}
+                        </dl>)}
+                    </td>
                     <td><Select label={`PIC ${r.name}`} value={val(r, 'pic')} options={io.picOptions} onChange={(v) => set(r, 'pic', v)} cls={edits[key(r.row, 'pic')] !== undefined ? 'border-primary' : ''} /></td>
                     <td><DateField label={`Deadline ${r.name}`} value={val(r, 'deadline')} onChange={(v) => set(r, 'deadline', v)} /></td>
-                    <td><Select label={`Status ${r.name}`} value={st} options={io.statusOptions} onChange={(v) => set(r, 'status', v)}
-                      cls={`${st && known ? `${TONE_CLS[tone]} border-transparent font-semibold` : ''} ${edits[key(r.row, 'status')] !== undefined ? 'ring-2 ring-primary/40' : ''}`} /></td>
+                    <td>{io.hasStatus
+                      ? <Select label={`Status ${r.name}`} value={st} options={io.statusOptions} onChange={(v) => set(r, 'status', v)}
+                          cls={`${st && known ? `${TONE_CLS[tone]} border-transparent font-semibold` : ''} ${edits[key(r.row, 'status')] !== undefined ? 'ring-2 ring-primary/40' : ''}`} />
+                      : io.categoryFromDropdown
+                        ? <Select label={`Kategori ${r.name}`} value={val(r, 'category')} options={io.categoryOptions} onChange={(v) => set(r, 'category', v)} cls={edits[key(r.row, 'category')] !== undefined ? 'border-primary' : ''} />
+                        : <TextField label={`Kategori ${r.name}`} value={val(r, 'category')} onChange={(v) => set(r, 'category', v)} cls={edits[key(r.row, 'category')] !== undefined ? 'border-primary' : ''} />}</td>
                   </tr>);
               })}
               {!slice.length && <tr><td colSpan={5} className="py-10 text-center text-muted">Belum ada baris data di bawah judul kolom.</td></tr>}
@@ -135,8 +157,8 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
             </div>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-muted">Output otomatis</p>
-              <p className="mt-1 text-xl font-bold leading-tight text-ink">{Noun} selesai</p>
-              <p className="mt-1 text-sm text-muted">dari {sum.total} {noun}</p>
+              <p className="mt-1 text-xl font-bold leading-tight text-ink">{io.hasStatus ? `${Noun} selesai` : `${Noun} terisi lengkap`}</p>
+              <p className="mt-1 text-sm text-muted">{io.hasStatus ? '' : 'PIC dan deadline sudah diisi, '}dari {sum.total} {noun}</p>
             </div>
           </div>
           <ul className="mt-5 space-y-3 border-t border-ok/20 pt-4 text-[15px]">
@@ -149,9 +171,9 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
           <h2 className="text-[17px] font-bold text-ink">Sel yang dikenali</h2>
           <div className="mt-3 flex flex-wrap gap-2 text-sm">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-light px-3 py-1.5 font-medium text-primary"><span className="h-2 w-2 rounded-full bg-primary" />Input</span>
-            {([['pic', 'PIC'], ['deadline', 'Deadline'], ['status', 'Status']] as const).map(([f, l]) => <span key={f} className="rounded-full bg-sunken px-3 py-1.5 text-ink">{io.ranges[f]} {l}</span>)}
+            {([['pic', 'PIC'], ['deadline', 'Deadline'], io.hasStatus ? ['status', 'Status'] : ['category', 'Kategori']] as [keyof IOModel['ranges'], string][]).map(([f, l]) => <span key={f} className="rounded-full bg-sunken px-3 py-1.5 text-ink">{io.ranges[f]} {l}</span>)}
           </div>
-          <p className="mt-3 text-sm leading-6 text-muted">Dikenali otomatis dari dropdown Status dan kolom PIC dan Deadline. Sheet tidak punya rumus, jadi ringkasan dihitung oleh website.</p>
+          <p className="mt-3 text-sm leading-6 text-muted">{io.hasStatus ? 'Dikenali otomatis dari dropdown Status dan kolom PIC dan Deadline.' : 'Tabel ini tidak punya kolom Status, jadi yang bisa diisi: PIC, Deadline, dan Kategori. Kolom lain (Deskripsi, Definition of Done, dst.) tampil di bawah nama dan diubah lewat Google Sheets.'} Sheet tidak punya rumus, jadi ringkasan dihitung oleh website.</p>
         </section>
 
         {sum.invalidStatus > 0 && (

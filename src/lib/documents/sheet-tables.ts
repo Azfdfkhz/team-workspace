@@ -7,6 +7,10 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 const PAT: [TaskField | 'no', RegExp][] = [
   ['no', /^(no|no\.|nomor|#)$/],
   ['status', /^status\b/],
+  // Kolom khusus tabel Script: Definition Of Done, Kebutuhan Implementasi, Kategori.
+  ['dod', /^(definition of done|dod|kriteria (selesai|penerimaan))\b/],
+  ['impl', /^(kebutuhan implementasi|implementasi|implementation( notes?)?|kebutuhan)\b/],
+  ['category', /^(kategori|category)\b/],
   ['pic', /^(pic|penanggung jawab|assignee)\b/],
   ['deadline', /^(deadline|tenggat|due date|batas waktu)\b/],
   ['desc', /^(deskripsi|description|desc|keterangan|detail|brief)\b/],
@@ -16,7 +20,7 @@ const PAT: [TaskField | 'no', RegExp][] = [
 
 /** Cocokkan satu baris dengan judul kolom tugas: harus ada kolom Nama + minimal satu kolom lain yang dikenal. */
 export function matchHeader(row: Grid['rows'][number], sc: number): Record<string, number | null> | null {
-  const f: Record<string, number | null> = { no: null, name: null, desc: null, pic: null, deadline: null, status: null, link: null };
+  const f: Record<string, number | null> = { no: null, name: null, desc: null, dod: null, impl: null, pic: null, deadline: null, category: null, status: null, link: null };
   row.forEach((c, i) => {
     const t = norm(c.v); if (!t) return;
     for (const [k, re] of PAT) if (re.test(t)) { if (f[k] === null) f[k] = sc + i; break; }
