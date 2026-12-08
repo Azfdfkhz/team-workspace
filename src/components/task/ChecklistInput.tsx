@@ -30,7 +30,7 @@ export default function ChecklistInput({ placeholders = ['Riset referensi', 'Bua
 
   return (
     <div>
-      <ul className="space-y-2">
+      <ul className="space-y-2.5">
         {rows.map((r, i) => (
           <li key={r.k} className="flex items-center gap-2.5">
             <span aria-hidden className="h-5 w-5 shrink-0 rounded-md border-2 border-line-strong" />

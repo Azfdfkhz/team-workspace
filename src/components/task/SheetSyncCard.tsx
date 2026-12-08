@@ -34,8 +34,8 @@ export default function SheetSyncCard({ docs, driveConnected, defaultOn = false,
   return (
     <section className={`${bare ? '' : 'card '}space-y-4`} aria-labelledby="sec-sheet">
       <div className="flex items-start justify-between gap-3">
-        <div><h2 id="sec-sheet" className="text-sm font-semibold text-ink">Simpan ke Spreadsheet</h2>
-          <p className="mt-0.5 text-xs text-muted">Tugas ini jadi satu baris di Google Sheets. Deskripsi, PIC, deadline, status, dan link file ikut tercantum.</p></div>
+        <div><h2 id="sec-sheet" className="text-base font-semibold text-ink">Simpan ke Spreadsheet</h2>
+          <p className="mt-1 text-xs leading-5 text-muted">Tugas ini jadi satu baris di Google Sheets. Deskripsi, PIC, deadline, status, dan link file ikut tercantum.</p></div>
         <label className={`relative inline-flex shrink-0 items-center ${usable ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
           <input type="checkbox" name="sheet_on" value="1" checked={on && usable} disabled={!usable} onChange={(e) => { setOn(e.target.checked); setTab(''); setTable(''); }}
             className="peer sr-only" aria-label="Simpan juga ke Spreadsheet" />

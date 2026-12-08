@@ -189,11 +189,11 @@ export default async function NewTask({
           <Icon name="left" className="mr-1 h-3.5 w-3.5" />{dariKalender ? 'Kembali ke Kalender' : 'Semua Tugas'}
         </Link>
 
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink md:text-[26px]">
+        <h1 className="mt-1 text-2xl font-semibold leading-8 tracking-tight text-ink md:text-[26px] md:leading-9">
           Buat tugas
         </h1>
 
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1.5 max-w-2xl text-sm text-muted">
           {tgl
             ? 'Deadline sudah diisi dari tanggal yang Anda pilih di Kalender — bisa diubah.'
             : 'Isi detail tugas, tentukan deadline, lalu pilih siapa yang mengerjakan.'}
@@ -209,7 +209,7 @@ export default async function NewTask({
 
           {/* DETAIL TUGAS */}
           <section className="card min-w-0 space-y-5" aria-labelledby="sec-detail">
-            <h2 id="sec-detail" className="text-sm font-semibold text-ink">
+            <h2 id="sec-detail" className="text-base font-semibold text-ink">
               Detail tugas
             </h2>
 
@@ -247,7 +247,7 @@ export default async function NewTask({
           {/* CHECKLIST */}
           <section className="card min-w-0 space-y-3" aria-labelledby="sec-cek">
             <div>
-              <h2 id="sec-cek" className="text-sm font-semibold text-ink">
+              <h2 id="sec-cek" className="text-base font-semibold text-ink">
                 Checklist
               </h2>
 
@@ -258,6 +258,16 @@ export default async function NewTask({
 
             <ChecklistInput />
           </section>
+
+          {/* GOOGLE SHEET */}
+          <SheetSyncCard
+            docs={(sheets ?? []).map((d: any) => ({
+              id: d.id,
+              title: d.title,
+              docType: d.doc_type,
+            }))}
+            driveConnected={driveConnected}
+          />
         </div>
 
         {/* KOLOM KANAN */}
@@ -265,14 +275,14 @@ export default async function NewTask({
 
           {/* PENGATURAN */}
           <section className="card min-w-0 space-y-5" aria-labelledby="sec-atur">
-            <h2 id="sec-atur" className="text-sm font-semibold text-ink">
+            <h2 id="sec-atur" className="text-base font-semibold text-ink">
               Pengaturan
             </h2>
 
             <fieldset>
               <legend className="label">Prioritas</legend>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {Object.entries(PRIORITY).map(([k, v]) => (
                   <label key={k} className="min-w-0 cursor-pointer">
                     <input
@@ -284,7 +294,7 @@ export default async function NewTask({
                     />
 
                     <span
-                      className={`flex h-10 items-center justify-center rounded-xl border border-line bg-surface text-xs font-medium text-muted transition peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary ${PRIO_CLS[k]}`}
+                      className={`flex h-11 items-center justify-center rounded-xl border border-line bg-surface text-xs font-medium text-muted transition peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary ${PRIO_CLS[k]}`}
                     >
                       {v}
                     </span>
@@ -347,27 +357,22 @@ export default async function NewTask({
               <div className="min-w-0">
                 <h2
                   id="sec-pic"
-                  className="text-sm font-semibold text-ink"
+                  className="text-base font-semibold text-ink"
                 >
                   PIC
                 </h2>
 
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-xs leading-5 text-muted">
                   Pilih satu atau lebih anggota yang bertanggung jawab.
                 </p>
               </div>
 
-              <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary">
-                Anggota
-              </span>
             </div>
 
             <fieldset className="min-w-0 space-y-2">
-              <legend className="mb-2 text-xs font-medium text-muted">
-                Daftar anggota tim
-              </legend>
+              <legend className="sr-only">Daftar anggota tim</legend>
 
-              <div className="max-h-80 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden pr-1">
+              <div className="max-h-96 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden p-0.5 pr-1.5">
                 {(members ?? []).map((m: any) => {
                   const pr = arr<any>(m.profiles)[0];
 
@@ -443,35 +448,23 @@ export default async function NewTask({
               </div>
             </fieldset>
 
-            <p className="text-xs leading-relaxed text-muted">
-              Anda bisa memilih lebih dari satu anggota untuk mengerjakan tugas ini.
-            </p>
           </section>
 
-          {/* GOOGLE SHEET */}
-          <SheetSyncCard
-            docs={(sheets ?? []).map((d: any) => ({
-              id: d.id,
-              title: d.title,
-              docType: d.doc_type,
-            }))}
-            driveConnected={driveConnected}
-          />
-
-          {/* ACTION */}
-          <div className="flex items-center justify-end gap-2 lg:sticky lg:bottom-4 [&>*]:max-sm:flex-1">
-            <Link href={batal} className="btn">
-              Batal
-            </Link>
-
-            <PendingButton
-              className="btn btn-primary px-6"
-              pendingText="Menyimpan…"
-            >
-              Simpan tugas
-            </PendingButton>
-          </div>
         </div>
+      </div>
+
+      {/* AKSI */}
+      <div className="mt-6 flex items-center justify-end gap-3 border-t border-line pt-5 [&>*]:max-sm:flex-1">
+        <Link href={batal} className="btn">
+          Batal
+        </Link>
+
+        <PendingButton
+          className="btn btn-primary px-8"
+          pendingText="Menyimpan…"
+        >
+          Simpan tugas
+        </PendingButton>
       </div>
     </form>
   );
