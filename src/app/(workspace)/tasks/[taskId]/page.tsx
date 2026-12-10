@@ -44,7 +44,7 @@ function FileRow({ v, url, by }: { v: any; url?: string | null; by?: string | nu
   const info = [SUMBER_FILE(v), ukuranFile(v.file_size), by].filter(Boolean).join(' · ');
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-sunken p-3">
-      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-[10px] font-bold text-ink">{jenisFile(v)}</span>
+      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-xs font-bold text-ink">{jenisFile(v)}</span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink" title={nama}>{nama}</p>
         {info && <p className="truncate text-xs text-muted">{info}</p>}
@@ -154,7 +154,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           <div className="min-w-0 flex-1 basis-72">
             <p className="text-xs leading-4 text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> / {namaProject}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="min-w-0 text-2xl font-semibold leading-snug tracking-tight text-ink [overflow-wrap:anywhere] sm:text-[26px] sm:leading-9">{t.title}</h1>
+              <h1 className="page-title min-w-0 leading-snug [overflow-wrap:anywhere]">{t.title}</h1>
               <StatusBadge s={t.status} />
             </div>
           </div>
@@ -190,7 +190,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
 
         <div className="space-y-4">
           <div className="px-1 sm:px-4"><TaskStepper status={t.status} /></div>
-          <p className="mx-auto max-w-xl text-center text-[13px] leading-5 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
+          <p className="mx-auto max-w-xl text-center text-sm leading-5 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-5">
@@ -220,7 +220,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
               {!assigneeOptions.size && <p className="text-sm text-muted">Belum ada anggota aktif.</p>}</fieldset>
               <PendingButton className="btn btn-primary btn-sm w-full">Simpan PIC</PendingButton></form>) : undefined}>
             {pics.length
-              ? <><Avatar name={pics[0].name} size="sm" className="!h-5 !w-5 !text-[9px]" /><b className="max-w-[9rem] truncate font-semibold text-ink">{pics[0].name}</b>{pics.length > 1 && <span className="text-muted">+{pics.length - 1}</span>}</>
+              ? <><Avatar name={pics[0].name} size="sm" className="!h-5 !w-5 !text-xs" /><b className="max-w-[9rem] truncate font-semibold text-ink">{pics[0].name}</b>{pics.length > 1 && <span className="text-muted">+{pics.length - 1}</span>}</>
               : <b className="font-semibold text-ink">Belum ada PIC</b>}</Chip>
         </div>
       </header>
@@ -355,7 +355,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                 ? <FileUploader taskId={id} />
                 : <div><label className="label" htmlFor="files">File (PDF, gambar, txt/md, docx, xlsx, pptx · maks 10 MB)</label>
                     <input id="files" name="files" type="file" multiple className="input py-2" />
-                    <p className="mt-1.5 text-[11px] leading-4 text-faint">Hubungkan Google Drive di Settings untuk semua jenis dan ukuran file.</p></div>}
+                    <p className="mt-1.5 text-xs leading-4 text-faint">Hubungkan Google Drive di Settings untuk semua jenis dan ukuran file.</p></div>}
               <label className="sr-only" htmlFor="link">Link desain</label>
               <input id="link" name="link" type="url" placeholder="Tempel link desain (opsional)" className="input !bg-sunken" />
               <label className="sr-only" htmlFor="message">Catatan untuk reviewer</label>

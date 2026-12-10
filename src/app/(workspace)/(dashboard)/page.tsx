@@ -42,7 +42,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const stats = mgr
     ? [['Tugas aktif', active.length, '/tasks', 'list', 'primary'], ['Menunggu review', review.length, '/tasks?status=in_review', 'clock', 'warn'], ['Butuh revisi', rev.length, '/tasks?status=revision', 'refresh', 'warn'], ['Terlambat', late.length, '/tasks?due=overdue', 'alert', 'bad']]
     : [['Tugas aktif', active.length, '/my-tasks', 'list', 'primary'], ['Dikerjakan', doing.length, '/my-tasks', 'clock', 'info'], ['Perlu revisi', rev.length, '/my-tasks', 'refresh', 'warn'], ['Terlambat', late.length, '/my-tasks', 'alert', 'bad']] as const;
-  const TONE: Record<string, string> = { primary: 'bg-primary-light text-primary', info: 'bg-[#4f6fe0]/15 text-[#4f6fe0]', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad' };
+  const TONE: Record<string, string> = { primary: 'bg-primary-light text-primary', info: 'bg-info-soft text-info', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad' };
 
   // Filter daftar (dari data nyata; tiap pill menampilkan jumlahnya)
   const filters: [string, string, any[]][] = mgr
@@ -85,11 +85,11 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-6">
         <ErrorBanner msg={searchParams.error} />
-        <section className="relative overflow-hidden rounded-[32px] p-6 md:p-9" style={{ background: 'linear-gradient(135deg, rgb(var(--art-1)), rgb(var(--art-2)))' }}>
+        <section className="relative overflow-hidden rounded-3xl p-6 md:p-9" style={{ background: 'linear-gradient(135deg, rgb(var(--art-1)), rgb(var(--art-2)))' }}>
           <HeroArt className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] w-full" />
           <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_330px]">
-            <div><h1 className="text-3xl font-bold tracking-tight text-ink md:text-[40px] md:leading-tight">{greeting()}, {first}</h1><p className="mt-3 max-w-md text-lg leading-snug text-muted">{sub}</p></div>
-            <div className="rounded-[24px] bg-surface p-5 shadow-sm">
+            <div><h1 className="text-3xl font-bold tracking-tight text-ink md:text-[34px] md:leading-tight">{greeting()}, {first}</h1><p className="mt-3 max-w-md text-lg leading-snug text-muted">{sub}</p></div>
+            <div className="rounded-3xl bg-surface p-5 shadow-sm">
               <div className="mb-3 flex items-center justify-between"><h2 className="!text-lg !font-bold">Up next</h2><span className="text-sm text-muted">Deadline</span></div>
               {upNext.length ? <ul className="space-y-3">{upNext.map((t) => (
                 <li key={t.id}><Link href={`/tasks/${t.id}`} className="flex gap-3"><span className="w-1 shrink-0 rounded-full" style={{ background: colorFor(t.project_id) }} />
@@ -113,7 +113,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
             </Link>))}
         </section>
 
-        <section className="rounded-[28px] bg-surface p-5 md:p-7" aria-label={mgr ? 'Tugas workspace' : 'Tugas saya'}>
+        <section className="rounded-3xl bg-surface p-5 md:p-7" aria-label={mgr ? 'Tugas workspace' : 'Tugas saya'}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="!text-2xl !font-bold">{mgr ? 'Tugas workspace' : 'Tugas saya'}</h2>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filter tugas">
@@ -152,7 +152,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
 
       <div className="min-w-0 space-y-6">
         <MiniCalendar tasks={active} month={searchParams.m} />
-        <section className="relative overflow-hidden rounded-[28px] p-6" style={{ background: 'linear-gradient(160deg, rgb(var(--art-1)), rgb(var(--art-2)))' }}>
+        <section className="relative overflow-hidden rounded-3xl p-6" style={{ background: 'linear-gradient(160deg, rgb(var(--art-1)), rgb(var(--art-2)))' }}>
           <HeroArt variant="card" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 w-full" />
           <div className="relative z-10 min-h-[200px]">
             <p className="font-medium text-primary">Perlu perhatian</p>
@@ -162,13 +162,13 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
               <Link href={`/tasks/${focus.id}`} className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-sm font-semibold text-ink">{attn[1]}<Icon name="right" className="h-4 w-4" /></Link></>}
           </div>
         </section>
-        <section className="min-w-0 overflow-hidden rounded-[28px] bg-surface p-6" aria-label="Aktivitas tim">
+        <section className="min-w-0 overflow-hidden rounded-3xl bg-surface p-6" aria-label="Aktivitas tim">
           <div className="mb-3 flex items-center justify-between"><h2 className="!text-xl !font-bold">Aktivitas tim</h2><Link href="/activity" className="text-sm font-medium text-primary">Lihat semua</Link></div>
           {!logs?.length ? <p className="text-sm text-muted">Belum ada aktivitas.</p> : <ul className="space-y-4">{(logs as any[]).map((l) => {
             const actor = arr<any>(l.profiles)[0]?.display_name ?? 'Sistem';
             return (<li key={l.id} className="flex min-w-0 items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-ink" style={{ background: `${colorFor(actor)}33` }}>{initials(actor)}</span>
-              <div className="min-w-0 flex-1"><p className="line-clamp-3 break-words text-[15px] font-medium leading-snug text-ink [overflow-wrap:anywhere]"><span className="font-semibold">{actor}</span> {describeActivity(l, l.resource_type === 'task' ? titles.get(l.resource_id) : null)}</p><p className="text-sm text-muted">{ago(l.created_at)}</p></div></li>); })}</ul>}
+              <div className="min-w-0 flex-1"><p className="line-clamp-3 break-words text-sm font-medium leading-snug text-ink [overflow-wrap:anywhere]"><span className="font-semibold">{actor}</span> {describeActivity(l, l.resource_type === 'task' ? titles.get(l.resource_id) : null)}</p><p className="text-sm text-muted">{ago(l.created_at)}</p></div></li>); })}</ul>}
         </section>
       </div>
     </div>

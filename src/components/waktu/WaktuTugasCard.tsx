@@ -22,7 +22,7 @@ export default function WaktuTugasCard({ taskId, sesiTugas, aktif, bolehCatat, b
       {bolehCatat && (
         <div className="mt-4">
           <TimerKontrol aktif={aktif} taskId={taskId} back={back} ukuran="kecil" labelMulai={lainBerjalan ? 'Pindah fokus ke sini' : fokusSelesai ? 'Lanjutkan' : 'Mulai fokus'} />
-          {lainBerjalan && <p className="mt-2 text-[11px] leading-4 text-faint">Timer sedang berjalan di tugas lain; memulai di sini akan menghentikannya.</p>}
+          {lainBerjalan && <p className="mt-2 text-xs leading-4 text-faint">Timer sedang berjalan di tugas lain; memulai di sini akan menghentikannya.</p>}
         </div>)}
       {!bolehCatat && <p className="mt-4 text-xs leading-5 text-muted">Timer tidak tersedia pada tugas yang sedang direview, selesai, dibatalkan, atau diarsipkan.</p>}
       {terakhir.length > 0 && (
@@ -45,7 +45,7 @@ export default function WaktuTugasCard({ taskId, sesiTugas, aktif, bolehCatat, b
 export function ReferensiWaktu({ tahap, n, rata }: { tahap: string; n: number; rata: number }) {
   return (
     <section className="rounded-2xl bg-sunken p-5" aria-label="Referensi waktu">
-      <p className="text-[11px] font-semibold uppercase tracking-[.08em] text-muted">Referensi</p>
+      <p className="text-xs font-semibold uppercase tracking-[.08em] text-muted">Referensi</p>
       <p className="mt-2 text-sm leading-6 text-ink">Pekerjaan tahap {tahap.toLowerCase()} rata-rata {jam(rata)} dari {n} tugas pembanding.</p>
       <p className="mt-1 text-xs text-muted">Hanya referensi, bukan target atau tenggat.</p>
     </section>);

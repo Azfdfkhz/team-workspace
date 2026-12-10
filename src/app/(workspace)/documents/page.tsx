@@ -46,7 +46,7 @@ export default async function Documents({ searchParams }: { searchParams: SP }) 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-muted">Google Docs dan Sheets tampil langsung di sini</p>
-          <h1 className="mt-1 text-[34px] font-bold tracking-tight text-ink">Dokumen</h1>
+          <h1 className="page-title mt-1">Dokumen</h1>
         </div>
         <AddDocumentDialog projects={(projQ.data ?? []) as { id: string; name: string }[]} account={account} />
       </div>
@@ -68,10 +68,10 @@ export default async function Documents({ searchParams }: { searchParams: SP }) 
           {shown.map((d) => {
             const doc = d.kind === 'doc';
             return (
-              <Link key={d.id} href={`/documents/${d.id}`} className="card flex min-h-[200px] flex-col rounded-[28px] p-6 transition-colors hover:border-line-strong hover:bg-sunken/60">
+              <Link key={d.id} href={`/documents/${d.id}`} className="card flex min-h-[200px] flex-col rounded-3xl p-6 transition-colors hover:border-line-strong hover:bg-sunken/60">
                 <div className="flex items-start gap-4">
                   <span aria-hidden className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-sm font-bold ${doc ? 'bg-blue-soft text-blue' : 'bg-ok-soft text-ok'}`}>{KIND_BADGE[d.kind as 'doc' | 'sheet']}</span>
-                  <div className="min-w-0"><h2 className="line-clamp-2 text-[17px] font-semibold leading-snug text-ink">{d.title}</h2><p className="mt-1 text-sm text-muted">{KIND_LABEL[d.kind as 'doc' | 'sheet']}</p></div>
+                  <div className="min-w-0"><h2 className="line-clamp-2 text-lg font-semibold leading-snug text-ink">{d.title}</h2><p className="mt-1 text-sm text-muted">{KIND_LABEL[d.kind as 'doc' | 'sheet']}</p></div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <span className={`badge ${doc ? 'bg-indigo-soft text-indigo' : 'bg-primary-light text-primary'}`}><span className={`h-2 w-2 rounded-full ${doc ? 'bg-indigo' : 'bg-primary'}`} />{d.doc_type}</span>
@@ -82,7 +82,7 @@ export default async function Documents({ searchParams }: { searchParams: SP }) 
           })}
         </div>)}
 
-      <aside className="card mt-10 flex items-start gap-4 rounded-[24px] p-5">
+      <aside className="card mt-10 flex items-start gap-4 rounded-3xl p-5">
         <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary"><Icon name="info" className="h-5 w-5" /></span>
         <div><p className="font-semibold text-ink">Dokumen tetap tersimpan di Google Drive</p>
           <p className="mt-1 text-sm leading-6 text-muted">Website hanya menampilkannya. Edit isi dokumen tetap lewat Google, perubahan langsung terlihat di sini.</p></div>

@@ -18,7 +18,7 @@ export default function SheetTable({ view }: { view: TableView }) {
               <tr key={r.row}>
                 <td className="bg-sunken text-center text-xs text-muted">{r.row}</td>
                 {r.kind === 'title'
-                  ? <td colSpan={view.cols.length} className="text-[13px] font-bold tracking-wide text-ink">{first?.v}</td>
+                  ? <td colSpan={view.cols.length} className="text-sm font-bold tracking-wide text-ink">{first?.v}</td>
                   : r.cells.map((c, i) => (
                     <td key={i} className={r.kind === 'header' ? 'bg-primary-light font-semibold text-primary' : 'whitespace-pre-wrap text-ink'}>
                       {c.link ? <a href={c.link} target="_blank" rel="noopener noreferrer" className="text-blue underline-offset-2 hover:underline">{short(c.v)}</a> : c.v}

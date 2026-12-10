@@ -21,7 +21,7 @@ export default function WorkspaceSwitcher({ items, canCreate, summary, up = fals
                 <button disabled={w.is_active} aria-current={w.is_active ? 'true' : undefined}
                   className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ${w.is_active ? 'bg-primary-soft font-semibold text-primary-dark' : 'text-ink hover:bg-sunken'}`}>
                   <span className="min-w-0 flex-1"><span className="block truncate">{w.name}</span><span className="block truncate text-xs font-normal text-muted">{w.role_name ?? '—'}</span></span>
-                  {w.is_active && <span className="text-[11px]">Aktif</span>}
+                  {w.is_active && <span className="text-xs">Aktif</span>}
                 </button>
               </form>
             </li>))}

@@ -24,7 +24,7 @@ export type FormKalender = {
 };
 
 function Chip({ t }: { t: Tugas }) {
-  return <Link href={`/tasks/${t.id}`} title={t.title} className={`relative z-10 block truncate rounded-lg px-2 py-1 text-[10.5px] font-medium leading-tight ${chip(t.status)}`}>{t.title}</Link>;
+  return <Link href={`/tasks/${t.id}`} title={t.title} className={`relative z-10 block truncate rounded-lg px-2 py-1 text-xs font-medium leading-tight ${chip(t.status)}`}>{t.title}</Link>;
 }
 
 /** Satu sel tanggal: seluruh sel bisa diklik (memilih tanggal); chip tugas tetap tautan sendiri. */
@@ -33,10 +33,10 @@ function Sel({ k, v, d, hariIni, pilih, isi, luar, tinggi }: { k: string; v: Tam
   return (
     <div role="gridcell" aria-selected={dipilih} className={`relative flex min-w-0 flex-col gap-1 rounded-2xl p-2 transition-shadow ${tinggi} ${dipilih ? 'bg-surface ring-2 ring-primary-deep' : ini ? 'bg-surface ring-1 ring-primary-deep/50' : 'bg-sunken hover:ring-1 hover:ring-line-strong'}`}>
       <Link href={href(v, d, k)} aria-label={`Lihat tugas ${labelHari(k)}`} aria-current={ini ? 'date' : undefined} className="absolute inset-0 rounded-2xl" />
-      <span className={`pointer-events-none relative px-0.5 text-[13px] font-semibold ${luar ? 'text-faint' : 'text-ink'}`}>{Number(k.slice(8))}{ini && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-primary-deep align-middle" aria-label="hari ini" />}</span>
+      <span className={`pointer-events-none relative px-0.5 text-sm font-semibold ${luar ? 'text-faint' : 'text-ink'}`}>{Number(k.slice(8))}{ini && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-primary-deep align-middle" aria-label="hari ini" />}</span>
       <div className="mt-auto space-y-1">
         {isi.slice(0, v === 'pekan' ? 12 : 2).map((t) => <Chip key={t.id} t={t} />)}
-        {v !== 'pekan' && isi.length > 2 && <p className="pointer-events-none relative px-1 text-[11px] font-medium text-muted">+{isi.length - 2} lagi</p>}
+        {v !== 'pekan' && isi.length > 2 && <p className="pointer-events-none relative px-1 text-xs font-medium text-muted">+{isi.length - 2} lagi</p>}
       </div>
     </div>
   );
@@ -46,7 +46,7 @@ function Bulan({ d, hariIni, pilih, perHari }: { d: string; hariIni: string; pil
   const bulan = d.slice(0, 7);
   return (
     <div role="grid" aria-label={namaBulan(d)}>
-      <div className="mb-2 grid grid-cols-7 gap-2 text-center text-[13px] font-medium text-muted">{HARI_SINGKAT.map((h) => <span key={h}>{h}</span>)}</div>
+      <div className="mb-2 grid grid-cols-7 gap-2 text-center text-sm font-medium text-muted">{HARI_SINGKAT.map((h) => <span key={h}>{h}</span>)}</div>
       <div className="grid grid-cols-7 gap-2">
         {kisiBulan(d).flat().map((k) => <Sel key={k} k={k} v="bulan" d={d} hariIni={hariIni} pilih={pilih} isi={perHari.get(k) ?? []} luar={!k.startsWith(bulan)} tinggi="min-h-[124px]" />)}
       </div>
@@ -60,7 +60,7 @@ function Pekan({ d, hariIni, pilih, perHari }: { d: string; hariIni: string; pil
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7" role="grid" aria-label="Satu pekan">
       {Array.from({ length: 7 }, (_, i) => tambahHari(mulai, i)).map((k, i) => (
         <div key={k} className="min-w-0">
-          <p className="mb-1 px-1 text-[13px] font-semibold text-ink">{HARI_SINGKAT[i]} <span className="text-muted">{Number(k.slice(8))}</span></p>
+          <p className="mb-1 px-1 text-sm font-semibold text-ink">{HARI_SINGKAT[i]} <span className="text-muted">{Number(k.slice(8))}</span></p>
           <Sel k={k} v="pekan" d={d} hariIni={hariIni} pilih={pilih} isi={perHari.get(k) ?? []} tinggi="min-h-[200px]" />
         </div>))}
     </div>
@@ -74,7 +74,7 @@ function Agenda({ d, hariIni, pilih, perHari }: { d: string; hariIni: string; pi
     <div className="space-y-6">
       {hari.map((k) => (
         <section key={k} aria-label={k}>
-          <h2 className="mb-1 text-[11px] font-semibold uppercase tracking-[.08em] text-faint"><Link href={href('agenda', d, k)} className={k === pilih ? 'text-primary-dark' : 'hover:text-ink'}>{k === hariIni ? 'Hari ini · ' : ''}{labelHari(k)}</Link></h2>
+          <h2 className="mb-1 text-xs font-semibold uppercase tracking-[.08em] text-faint"><Link href={href('agenda', d, k)} className={k === pilih ? 'text-primary-dark' : 'hover:text-ink'}>{k === hariIni ? 'Hari ini · ' : ''}{labelHari(k)}</Link></h2>
           <ul>{perHari.get(k)!.map((t) => <TugasRow key={t.id} t={t} />)}</ul>
         </section>))}
     </div>
@@ -83,11 +83,11 @@ function Agenda({ d, hariIni, pilih, perHari }: { d: string; hariIni: string; pi
 
 /** Siapa yang mengerjakan: avatar bertumpuk + nama. */
 function Pic({ nama }: { nama: string[] }) {
-  if (!nama.length) return <p className="text-[11.5px] text-faint">Belum ada PIC</p>;
+  if (!nama.length) return <p className="text-xs text-faint">Belum ada PIC</p>;
   return (
     <div className="flex items-center gap-2">
       <div className="flex -space-x-2">{nama.slice(0, 3).map((n, i) => <Avatar key={i} name={n} size="sm" className="ring-2 ring-surface" />)}</div>
-      <p className="min-w-0 truncate text-[11.5px] text-muted">{nama.join(', ')}</p>
+      <p className="min-w-0 truncate text-xs text-muted">{nama.join(', ')}</p>
     </div>
   );
 }
@@ -142,10 +142,10 @@ export default function KalenderView({ v, d, hariIni, pilih, tugas, panel, error
         <section className="min-w-0 rounded-3xl bg-surface p-5 shadow-card sm:p-6" aria-labelledby="judul">
           <div className="mb-5 flex flex-nowrap items-center justify-between gap-3">
             <div className="flex items-center gap-1">
-              <h1 id="judul" className="mr-1 whitespace-nowrap text-[22px] font-bold text-ink">{judul}</h1>
+              <h1 id="judul" className="mr-1 whitespace-nowrap text-2xl font-bold text-ink">{judul}</h1>
               <Link href={href(v, sebelum, pilih)} aria-label="Sebelumnya" className={panah}><Icon name="left" className="h-4 w-4" /></Link>
               <Link href={href(v, sesudah, pilih)} aria-label="Berikutnya" className={panah}><Icon name="right" className="h-4 w-4" /></Link>
-              {!diHariIni && <Link href={href(v, hariIni, hariIni)} className="ml-1 text-[13px] font-medium text-primary-dark hover:underline">Hari ini</Link>}
+              {!diHariIni && <Link href={href(v, hariIni, hariIni)} className="ml-1 text-sm font-medium text-primary-dark hover:underline">Hari ini</Link>}
             </div>
             <nav aria-label="Tampilan kalender" className="flex shrink-0 gap-1.5">
               {TAMPILAN.map((t) => (

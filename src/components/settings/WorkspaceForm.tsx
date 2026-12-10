@@ -23,7 +23,7 @@ export default function WorkspaceForm({ aksi, nama, deskripsi, zona }: Props) {
             <input id="name" name="name" required maxLength={120} value={kini.name} onChange={(e) => setKini((k) => ({ ...k, name: e.target.value }))} className="input" /></div>
           <div><label className="label" htmlFor="zona">Zona waktu</label>
             <input id="zona" value={zona === 'Asia/Jakarta' ? 'Asia/Jakarta (WIB)' : zona} readOnly aria-describedby="zona-ket" className="input bg-sunken text-muted" />
-            <p id="zona-ket" className="mt-1 text-[11px] text-faint">Semua jadwal di aplikasi memakai WIB.</p></div>
+            <p id="zona-ket" className="mt-1 text-xs text-faint">Semua jadwal di aplikasi memakai WIB.</p></div>
         </div>
         <div className="mt-4"><label className="label" htmlFor="description">Deskripsi</label>
           <textarea id="description" name="description" rows={3} value={kini.description} onChange={(e) => setKini((k) => ({ ...k, description: e.target.value }))} className="input" /></div>

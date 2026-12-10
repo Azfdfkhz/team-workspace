@@ -17,24 +17,24 @@ function Runs({ runs }: { runs: Run[] }) {
 }
 
 // Ukuran teks dokumen sengaja besar (isi 17px) supaya nyaman dibaca lama; judul bertingkat jelas.
-const HEAD: Record<number, string> = { 1: 'text-[28px] leading-snug', 2: 'text-[23px] leading-snug', 3: 'text-[20px]', 4: 'text-[18px]', 5: 'text-[17px]', 6: 'text-[17px]' };
+const HEAD: Record<number, string> = { 1: 'text-[28px] leading-snug', 2: 'text-2xl leading-snug', 3: 'text-xl', 4: 'text-lg', 5: 'text-lg', 6: 'text-lg' };
 
 export default function DocBody({ blocks }: { blocks: Block[] }) {
   return (
     <article className="mx-auto max-w-[46rem] text-doc-ink">
       {blocks.map((b, i) => {
         switch (b.t) {
-          case 'title': return <h2 key={i} className="font-serif text-[38px] font-bold leading-tight tracking-tight"><Runs runs={b.runs} /></h2>;
+          case 'title': return <h2 key={i} className="font-serif text-4xl font-bold leading-tight tracking-tight"><Runs runs={b.runs} /></h2>;
           case 'subtitle': return <p key={i} className="mt-2 whitespace-pre-wrap text-base leading-7 text-doc-muted"><Runs runs={b.runs} /></p>;
           case 'heading': {
             const Tag = (`h${Math.min(b.level + 2, 6)}`) as 'h3';   // h1 = judul halaman, h2 = judul di dalam dokumen
             return <Tag key={i} id={b.id} className={`${HEAD[b.level]} mb-3 mt-10 scroll-mt-4 font-bold`}><Runs runs={b.runs} /></Tag>;
           }
-          case 'p': return <p key={i} className="my-4 whitespace-pre-wrap text-[17px] leading-[1.85]"><Runs runs={b.runs} /></p>;
+          case 'p': return <p key={i} className="my-4 whitespace-pre-wrap text-lg leading-[1.85]"><Runs runs={b.runs} /></p>;
           case 'list': return (
             <div key={i} className="my-4 space-y-2">
               {b.items.map((it, j) => (
-                <div key={j} className="flex gap-2 text-[17px] leading-[1.85]" style={{ paddingLeft: it.level * 22 + 10 }}>
+                <div key={j} className="flex gap-2 text-lg leading-[1.85]" style={{ paddingLeft: it.level * 22 + 10 }}>
                   <span aria-hidden className="w-6 shrink-0 text-doc-muted">{it.label}</span>
                   <span className="min-w-0 whitespace-pre-wrap"><Runs runs={it.runs} /></span>
                 </div>

@@ -31,7 +31,7 @@ export default async function Focus({ searchParams }: { searchParams: { error?: 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[26px] font-semibold tracking-tight text-ink">Focus</h1>
+        <h1 className="page-title">Fokus</h1>
         <p className="mt-1 text-sm leading-6 text-muted">Satu tugas dalam satu waktu. Waktu dicatat tanpa batas dan tanpa target — berhenti kapan pun kamu perlu.</p>
       </div>
       <ErrorBanner msg={searchParams.error} />
@@ -40,7 +40,7 @@ export default async function Focus({ searchParams }: { searchParams: { error?: 
         <FokusHariIni hari={perHari(sesi5, tambahHari(hari, -4), hari)} />
       </div>
       {lain.length > 0 && (
-        <section className="rounded-[28px] bg-surface p-6 shadow-card" aria-labelledby="h-pilih">
+        <section className="rounded-3xl bg-surface p-6 shadow-card" aria-labelledby="h-pilih">
           <h2 id="h-pilih" className="mb-1 !text-lg !font-bold">{timer.tugas ? 'Tugas lain' : 'Pilih tugas'}</h2>
           <p className="mb-3 text-xs text-muted">{timer.aktif ? 'Memulai tugas lain akan menghentikan timer yang sedang berjalan.' : 'Tugas yang ditugaskan kepadamu dan bisa dikerjakan sekarang.'}</p>
           <ul className="divide-y divide-line">

@@ -18,13 +18,13 @@ export default function MyTasksView({ tab, bagian, ringkasan, error }: { tab: Ta
       <section className="rounded-3xl bg-surface p-5 shadow-card sm:p-8" aria-labelledby="judul">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <div>
-            <h1 id="judul" className="text-2xl font-bold leading-8 tracking-[-0.03em] text-ink">Tugas Saya</h1>
+            <h1 id="judul" className="page-title">Tugas Saya</h1>
             <p className="mt-1 text-sm text-muted">{ringkasan.aktif} tugas aktif</p>
           </div>
           <nav aria-label="Filter waktu" className="flex gap-2 max-sm:-mx-1 max-sm:w-full max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1 sm:flex-wrap">
             {TABS.map((t) => (
               <Link key={t.key} href={`/my-tasks?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined}
-                className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[13px] transition-colors ${t.key === tab ? 'bg-primary-soft font-semibold text-primary-dark' : 'bg-sunken font-medium text-ink/70 hover:text-ink'}`}>{t.label}</Link>))}
+                className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm transition-colors ${t.key === tab ? 'bg-primary-soft font-semibold text-primary-dark' : 'bg-sunken font-medium text-ink/70 hover:text-ink'}`}>{t.label}</Link>))}
           </nav>
         </div>
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:mt-7 lg:grid-cols-4">

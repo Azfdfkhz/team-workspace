@@ -19,7 +19,7 @@ export default function Loading() {
             <div key={i} className="border-t border-line/70 py-4 first:border-t-0">
               <div className="flex items-start gap-3"><Block className="mt-0.5 h-5 w-5 shrink-0 rounded-full" /><Bar className="h-5 flex-1" /><Block className="h-6 w-20 rounded-full" /></div>
               <div className="mt-1.5 space-y-1.5 pl-8"><Bar className="h-3 w-2/3" /></div>
-              <div className="mt-3 flex justify-end"><Block className="h-7 w-16 rounded-[10px]" /></div>
+              <div className="mt-3 flex justify-end"><Block className="h-7 w-16 rounded-xl" /></div>
             </div>))}</div>
           <Block className="mt-4 h-11 rounded-2xl" />
         </Box>

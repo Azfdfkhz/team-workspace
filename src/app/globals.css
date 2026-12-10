@@ -209,6 +209,9 @@ body { @apply bg-canvas text-sm text-ink antialiased; }
   textarea.input { @apply py-3; }
   select.input { @apply pr-8; }
   .label { @apply mb-1.5 block text-xs font-medium tracking-wide text-muted; }
+  /* Judul halaman (h1) — satu gaya untuk semua halaman. Subjudul: .page-sub */
+  .page-title { @apply text-2xl font-bold tracking-tight text-ink md:text-[28px] md:leading-9; }
+  .page-sub { @apply mt-1 text-sm leading-6 text-muted; }
   .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium leading-4; }
   .divider { @apply border-t border-line; }
   /* Banner pesan (galat / peringatan / berhasil). Dipakai ErrorBanner, NoticeBanner, dan halaman login. */

@@ -8,7 +8,7 @@ import { jam, type Hari } from '@/lib/waktu';
 /** Kartu timer besar (Dashboard & halaman Focus): tugas yang sedang/akan dikerjakan, jam hitung-maju, tombol kendali. Tanpa batas waktu, tanpa target. */
 export default function TimerCard({ s, back }: { s: TimerState; back: string }) {
   if (!s.tugas) return (
-    <section className="flex min-h-[200px] flex-col justify-center rounded-[28px] bg-surface p-6 shadow-card md:p-8" aria-label="Timer fokus">
+    <section className="flex min-h-[200px] flex-col justify-center rounded-3xl bg-surface p-6 shadow-card md:p-8" aria-label="Timer fokus">
       <p className="text-lg font-semibold text-ink">Belum ada tugas untuk difokuskan</p>
       <p className="mt-1 text-sm leading-6 text-muted">Saat ada tugas yang ditugaskan kepadamu, kamu bisa mulai mencatat waktu kerjanya di sini.</p>
       <Link href="/my-tasks?tab=semua" className="mt-4 text-sm font-semibold text-primary-dark hover:underline">Buka Tugas Saya<Icon name="arrow" className="ml-1 inline h-4 w-4 align-[-3px]" /></Link>
@@ -16,7 +16,7 @@ export default function TimerCard({ s, back }: { s: TimerState; back: string }) 
   const { tugas, aktif } = s; const istirahat = aktif?.kind === 'break';
   const badge = aktif ? (istirahat ? 'Sedang istirahat' : 'Sedang dikerjakan') : s.dijeda ? 'Dijeda' : 'Siap dimulai';
   return (
-    <section className="rounded-[28px] bg-surface p-6 shadow-card md:p-8" aria-label="Timer fokus">
+    <section className="rounded-3xl bg-surface p-6 shadow-card md:p-8" aria-label="Timer fokus">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div className="min-w-0">
           <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${aktif ? (istirahat ? 'bg-warn-soft text-warn' : 'bg-primary-soft text-primary-dark') : 'bg-sunken text-muted'}`}>
@@ -40,7 +40,7 @@ export default function TimerCard({ s, back }: { s: TimerState; back: string }) 
 export function FokusHariIni({ hari }: { hari: Hari[] }) {
   const hariIni = hari[hari.length - 1]; const maks = Math.max(1, ...hari.map((h) => h.fokus));
   return (
-    <section className="rounded-[28px] bg-surface p-6 shadow-card" aria-label="Fokus hari ini">
+    <section className="rounded-3xl bg-surface p-6 shadow-card" aria-label="Fokus hari ini">
       <p className="text-sm font-medium text-muted">Fokus hari ini</p>
       <p className="mt-2 text-4xl font-bold tracking-tight text-ink">{jam(hariIni.fokus)}</p>
       <p className="mt-3 text-sm text-muted">Istirahat {jam(hariIni.istirahat)} · {hariIni.sesi} sesi</p>

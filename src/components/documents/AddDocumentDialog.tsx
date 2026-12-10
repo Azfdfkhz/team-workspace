@@ -64,15 +64,15 @@ export default function AddDocumentDialog({ projects, account }: { projects: { i
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="btn btn-primary min-h-12 gap-2 rounded-full px-6 text-[15px] font-semibold">
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-primary min-h-12 gap-2 rounded-full px-6 text-sm font-semibold">
         <Icon name="plus" className="h-4 w-4" />Tambah dokumen
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-          <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-t`} className="max-h-[94vh] w-full max-w-[560px] overflow-y-auto rounded-t-[32px] bg-surface p-6 shadow-2xl sm:rounded-[32px] sm:p-8">
+          <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-t`} className="max-h-[94vh] w-full max-w-[560px] overflow-y-auto rounded-t-[32px] bg-surface p-6 shadow-2xl sm:rounded-3xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 id={`${uid}-t`} className="text-[26px] font-bold tracking-tight text-ink">Tambah dokumen</h2>
+                <h2 id={`${uid}-t`} className="text-2xl font-bold tracking-tight text-ink">Tambah dokumen</h2>
                 <p className="mt-1 text-sm text-muted">Tempel link dari Google Docs atau Google Sheets.</p>
               </div>
               <button type="button" onClick={close} aria-label="Tutup" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-muted hover:bg-sunken hover:text-ink"><Icon name="close" className="h-5 w-5" /></button>
@@ -81,7 +81,7 @@ export default function AddDocumentDialog({ projects, account }: { projects: { i
             <label htmlFor={`${uid}-l`} className="sr-only">Link dokumen</label>
             <input id={`${uid}-l`} ref={input} value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoComplete="off" spellCheck={false}
               placeholder="https://docs.google.com/spreadsheets/d/…/edit"
-              className="mt-5 h-14 w-full rounded-2xl border-2 border-ink/80 bg-surface px-4 text-[15px] text-ink outline-none placeholder:text-muted/60 focus:border-primary" />
+              className="mt-5 h-14 w-full rounded-2xl border-2 border-ink/80 bg-surface px-4 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-primary" />
             <div className="mt-3 min-h-[34px]" aria-live="polite">
               {checking && <span className="text-sm text-muted">Memeriksa dokumen…</span>}
               {ok && <span className="inline-flex items-center gap-2 rounded-full bg-primary-light px-3.5 py-1.5 text-sm font-medium text-primary"><span className="h-2 w-2 rounded-full bg-primary" />{KIND_LABEL[ok.kind]} terdeteksi · jenis {ok.docType}</span>}
@@ -90,12 +90,12 @@ export default function AddDocumentDialog({ projects, account }: { projects: { i
 
             <label htmlFor={`${uid}-n`} className="mb-2 mt-4 block text-sm font-semibold text-ink">Nama tampilan</label>
             <input id={`${uid}-n`} value={title} onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }} maxLength={200} disabled={!ok}
-              className="h-14 w-full rounded-2xl bg-sunken px-4 text-[15px] text-ink outline-none focus:outline-2 focus:outline-primary/40 disabled:opacity-60" />
+              className="h-14 w-full rounded-2xl bg-sunken px-4 text-sm text-ink outline-none focus:outline-2 focus:outline-primary/40 disabled:opacity-60" />
 
             <label htmlFor={`${uid}-p`} className="mb-2 mt-5 block text-sm font-semibold text-ink">Project</label>
             <div className="relative">
               <select id={`${uid}-p`} value={project} onChange={(e) => setProject(e.target.value)} disabled={!ok}
-                className="h-14 w-full appearance-none rounded-2xl bg-sunken px-4 pr-11 text-[15px] text-ink outline-none focus:outline-2 focus:outline-primary/40 disabled:opacity-60">
+                className="h-14 w-full appearance-none rounded-2xl bg-sunken px-4 pr-11 text-sm text-ink outline-none focus:outline-2 focus:outline-primary/40 disabled:opacity-60">
                 <option value="">Tanpa project</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
@@ -107,12 +107,12 @@ export default function AddDocumentDialog({ projects, account }: { projects: { i
                 <legend className="mb-2 text-sm font-semibold text-ink">Cara menampilkan</legend>
                 <div className="space-y-3">
                   <button type="button" onClick={() => setMode('view')} aria-pressed={mode === 'view'} className={`${OPTION} ${mode === 'view' ? 'border-primary bg-primary-light' : 'border-line bg-surface hover:bg-sunken'}`}>
-                    <span className="block text-[15px] font-semibold text-ink">Tampilan saja</span>
+                    <span className="block text-sm font-semibold text-ink">Tampilan saja</span>
                     <span className="mt-0.5 block text-sm text-muted">Tabel hanya bisa dibaca, sama seperti di Google Sheets</span>
                   </button>
                   <button type="button" disabled={!ok.canIO} onClick={() => setMode('input_output')} aria-pressed={mode === 'input_output'}
                     className={`${OPTION} disabled:cursor-not-allowed disabled:opacity-50 ${mode === 'input_output' ? 'border-primary bg-primary-light' : 'border-line bg-surface hover:bg-sunken'}`}>
-                    <span className={`block text-[15px] font-semibold ${mode === 'input_output' ? 'text-primary' : 'text-ink'}`}>Input &amp; Output</span>
+                    <span className={`block text-sm font-semibold ${mode === 'input_output' ? 'text-primary' : 'text-ink'}`}>Input &amp; Output</span>
                     <span className="mt-0.5 block text-sm text-muted">{ok.canIO ? 'Status, PIC, dan Deadline bisa diisi dari sini, ringkasan dihitung otomatis' : 'Tidak tersedia: kolom PIC, Deadline, dan Status tidak ditemukan di sheet ini'}</span>
                   </button>
                 </div>

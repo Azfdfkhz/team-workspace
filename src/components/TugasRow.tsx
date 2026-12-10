@@ -18,7 +18,7 @@ const TOMBOL = {
   lembut: 'bg-primary-soft text-primary-dark hover:bg-primary-soft/70',
   garis: 'border border-line bg-surface text-ink hover:bg-sunken',
 };
-const tombol = 'inline-flex h-9 min-w-[5.5rem] items-center justify-center whitespace-nowrap rounded-[10px] px-4 text-xs font-medium transition-colors sm:h-8';
+const tombol = 'inline-flex h-9 min-w-[5.5rem] items-center justify-center whitespace-nowrap rounded-xl px-4 text-xs font-medium transition-colors sm:h-8';
 
 /** Tombol aksi sesuai status: Lihat revisi · Submit · Mulai · Lihat. */
 export function AksiTugas({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: string }) {

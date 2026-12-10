@@ -95,7 +95,7 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
   const R = 48; const C = 2 * Math.PI * R;
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <section className="card rounded-[28px] p-6" aria-label="Isi sel">
+      <section className="card rounded-3xl p-6" aria-label="Isi sel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4 text-sm">
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-ink">
             <li className="flex items-center gap-2"><span aria-hidden className="h-3.5 w-3.5 rounded-full border border-line-strong" />Input (bisa diisi)</li>
@@ -111,7 +111,7 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-[680px] text-[15px]">
+          <table className="min-w-[680px] text-sm">
             <thead><tr><th className="w-10">No</th><th>{io.nameLabel}</th><th>PIC</th><th>Deadline</th><th>{io.hasStatus ? 'Status' : 'Kategori'}</th></tr></thead>
             <tbody>
               {slice.map((r, i) => {
@@ -123,7 +123,7 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
                     <td className="max-w-[22rem]">
                       <span className="font-semibold text-ink">{r.name}</span>
                       {r.details.length > 0 && (
-                        <dl className="mt-1.5 space-y-1 text-[13px] leading-5 text-muted">
+                        <dl className="mt-1.5 space-y-1 text-sm leading-5 text-muted">
                           {r.details.map((d) => (
                             <div key={d.label}><dt className="inline font-medium text-ink/70">{d.label}: </dt>
                               <dd className="inline whitespace-pre-wrap">{/^https?:\/\//i.test(d.value) ? <a href={d.value.split('\n')[0]} target="_blank" rel="noopener noreferrer" className="text-blue underline-offset-2 hover:underline">Buka link</a> : d.value}</dd></div>))}
@@ -146,29 +146,29 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
       </section>
 
       <aside className="space-y-5" aria-label="Ringkasan">
-        <section className="rounded-[28px] border border-ok/20 bg-ok-soft p-6">
+        <section className="rounded-3xl border border-ok/20 bg-ok-soft p-6">
           <div className="flex items-center gap-5">
             <div className="relative h-[112px] w-[112px] shrink-0">
               <svg viewBox="0 0 112 112" className="h-full w-full -rotate-90" aria-hidden>
                 <circle cx="56" cy="56" r={R} fill="none" strokeWidth="9" className="stroke-primary/15" />
                 <circle cx="56" cy="56" r={R} fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-primary transition-[stroke-dashoffset] duration-500" strokeDasharray={C} strokeDashoffset={C * (1 - sum.percent / 100)} />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[26px] font-bold text-ink">{sum.percent}%</span>
+              <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-ink">{sum.percent}%</span>
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-muted">Output otomatis</p>
+              <p className="text-xs font-semibold uppercase tracking-[.14em] text-muted">Output otomatis</p>
               <p className="mt-1 text-xl font-bold leading-tight text-ink">{io.hasStatus ? `${Noun} selesai` : `${Noun} terisi lengkap`}</p>
               <p className="mt-1 text-sm text-muted">{io.hasStatus ? '' : 'PIC dan deadline sudah diisi, '}dari {sum.total} {noun}</p>
             </div>
           </div>
-          <ul className="mt-5 space-y-3 border-t border-ok/20 pt-4 text-[15px]">
+          <ul className="mt-5 space-y-3 border-t border-ok/20 pt-4 text-sm">
             {sum.counts.map((c) => (
               <li key={c.label} className="flex items-center gap-3 text-ink"><span aria-hidden className={`h-2.5 w-2.5 rounded-full ${TONE_DOT[c.tone]}`} />{c.label}<span className="ml-auto font-bold">{c.count}</span></li>))}
           </ul>
         </section>
 
-        <section className="card rounded-[28px] p-6">
-          <h2 className="text-[17px] font-bold text-ink">Sel yang dikenali</h2>
+        <section className="card rounded-3xl p-6">
+          <h2 className="text-lg font-bold text-ink">Sel yang dikenali</h2>
           <div className="mt-3 flex flex-wrap gap-2 text-sm">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-light px-3 py-1.5 font-medium text-primary"><span className="h-2 w-2 rounded-full bg-primary" />Input</span>
             {([['pic', 'PIC'], ['deadline', 'Deadline'], io.hasStatus ? ['status', 'Status'] : ['category', 'Kategori']] as [keyof IOModel['ranges'], string][]).map(([f, l]) => <span key={f} className="rounded-full bg-sunken px-3 py-1.5 text-ink">{io.ranges[f]} {l}</span>)}
@@ -177,12 +177,12 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
         </section>
 
         {sum.invalidStatus > 0 && (
-          <p role="status" className="rounded-[22px] border border-warn/25 bg-warn-soft px-5 py-4 text-sm leading-6 text-warn">
+          <p role="status" className="rounded-3xl border border-warn/25 bg-warn-soft px-5 py-4 text-sm leading-6 text-warn">
             {sum.invalidStatus} sel Status berisi nilai yang bukan status (mis. tanggal). Rapikan di Sheets agar hitungan akurat.
           </p>)}
       </aside>
 
-      <div className="card sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[24px] px-6 py-4 shadow-lg md:bottom-4 lg:col-span-2">
+      <div className="card sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-3 rounded-3xl px-6 py-4 shadow-lg md:bottom-4 lg:col-span-2">
         <p role="status" className={`text-sm ${msg ? (msg.ok ? 'text-ok' : 'text-bad') : 'text-muted'}`}>{msg ? msg.text : dirty ? `${dirty} sel diubah, belum disimpan` : 'Belum ada perubahan'}</p>
         <div className="flex gap-3">
           <button type="button" className="btn min-h-11 rounded-full px-6 font-semibold" disabled={!dirty || saving} onClick={() => { setEdits({}); setMsg(null); }}>Batalkan</button>

@@ -1,3 +1,4 @@
+import ConfirmAction from '@/components/ConfirmAction';
 import PendingButton from '@/components/PendingButton';
 import Icon from '@/components/Icon';
 import { hapusSesi, jedaTimer, mulaiFokus, mulaiIstirahat, selesaiTimer } from '@/app/(workspace)/time/actions';
@@ -45,7 +46,8 @@ export default function TimerKontrol({ aktif, taskId, back, ukuran = 'besar', la
 /** Tombol hapus kecil untuk satu sesi yang sudah selesai (Riwayat Waktu). */
 export function HapusSesi({ id, back }: { id: string; back: string }) {
   return (
-    <form action={hapusSesi.bind(null, id, back)}>
-      <PendingButton aria-label="Hapus sesi ini" title="Hapus sesi ini (mis. timer lupa dimatikan)" className="flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-bad-soft hover:text-bad"><Icon name="trash" className="h-4 w-4" /></PendingButton>
-    </form>);
+    <ConfirmAction action={hapusSesi.bind(null, id, back)} title="Hapus sesi ini?"
+      message="Sesi dihapus dari Riwayat Waktu dan ikut keluar dari ringkasan serta Insights. Gunakan untuk koreksi, misalnya timer yang lupa dimatikan. Tindakan ini tidak bisa dibatalkan."
+      confirmLabel="Ya, hapus sesi" pendingText="Menghapus…" triggerLabel="Hapus sesi ini" triggerClassName="flex h-9 w-9 items-center justify-center rounded-lg text-faint transition-colors hover:bg-bad-soft hover:text-bad"
+      trigger={<Icon name="trash" className="h-4 w-4" />} />);
 }

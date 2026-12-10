@@ -24,7 +24,7 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-ink">Insights</h1>
+          <h1 className="page-title">Insights</h1>
           <p className="mt-1 text-sm leading-6 text-muted">Pola kerja dan riwayat waktu</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -38,7 +38,7 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
       <ErrorBanner msg={searchParams.error} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="rounded-[28px] bg-surface p-6 shadow-card md:p-7" aria-labelledby="h-pola">
+        <section className="rounded-3xl bg-surface p-6 shadow-card md:p-7" aria-labelledby="h-pola">
           <h2 id="h-pola" className="!text-lg !font-bold">Work Patterns</h2>
           <p className="mt-1 text-xs text-muted">Fokus (hijau) dan istirahat (pasir) · {label}</p>
           {!st.totalFokus && !st.totalIstirahat ? <p className="mt-8 rounded-2xl bg-sunken py-12 text-center text-sm text-muted">Belum ada waktu tercatat pada rentang ini.</p> : (
@@ -51,12 +51,12 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
                     const tIst = total ? Math.round((h.istirahat / total) * tinggi) : 0; const ini = i === hari.length - 1;
                     return (
                       <div key={h.key} className="flex min-w-0 flex-1 flex-col items-center justify-end" title={`${tanggalPendek(h.key)} · fokus ${jam(h.fokus)} · istirahat ${jam(h.istirahat)}`}>
-                        {!padat && <span className="mb-1.5 h-4 whitespace-nowrap text-[11px] text-muted">{h.fokus ? jam(h.fokus) : ''}</span>}
+                        {!padat && <span className="mb-1.5 h-4 whitespace-nowrap text-xs text-muted">{h.fokus ? jam(h.fokus) : ''}</span>}
                         <div className="flex w-full max-w-[52px] flex-col overflow-hidden rounded-xl" style={{ height: tinggi }}>
                           {tIst > 0 && <span className="bg-warn-soft" style={{ height: tIst }} />}
                           <span className={`flex-1 ${ini ? 'bg-primary-deep' : h.fokus ? 'bg-primary/30' : 'bg-line'}`} />
                         </div>
-                        <span className={`mt-2 text-[11px] ${ini ? 'font-semibold text-ink' : 'text-muted'}`}>{padat ? h.key.slice(8) : ini ? 'Hari ini' : DAY3[new Date(`${h.key}T00:00:00Z`).getUTCDay()]}</span>
+                        <span className={`mt-2 text-xs ${ini ? 'font-semibold text-ink' : 'text-muted'}`}>{padat ? h.key.slice(8) : ini ? 'Hari ini' : DAY3[new Date(`${h.key}T00:00:00Z`).getUTCDay()]}</span>
                       </div>); })}
                 </div>
               </div>
@@ -68,7 +68,7 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
             </div>)}
         </section>
 
-        <section className="rounded-[28px] bg-surface p-6 shadow-card md:p-7" aria-labelledby="h-ref">
+        <section className="rounded-3xl bg-surface p-6 shadow-card md:p-7" aria-labelledby="h-ref">
           <h2 id="h-ref" className="!text-lg !font-bold">Historical References</h2>
           <p className="mt-1 text-xs text-muted">Rata-rata fokus per tugas di tiap tahap · {label}</p>
           {!tahap.length ? <p className="mt-6 text-sm text-muted">Belum ada data tahap. Tahap diambil dari judul tugas sebelum tanda “—”, mis. “Modeling — Coconut Tree”.</p> : (
@@ -83,7 +83,7 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
         </section>
       </div>
 
-      <section className="rounded-[28px] bg-surface p-6 shadow-card md:p-7" aria-labelledby="h-riwayat">
+      <section className="rounded-3xl bg-surface p-6 shadow-card md:p-7" aria-labelledby="h-riwayat">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id="h-riwayat" className="!text-lg !font-bold">Riwayat sesi</h2>
           <Link href="/time" className="text-sm font-semibold text-primary-dark hover:underline">Lihat semua riwayat</Link>

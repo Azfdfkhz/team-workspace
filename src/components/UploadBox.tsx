@@ -99,7 +99,7 @@ export function FileUploader({ taskId }: { taskId: string }) {
         className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition ${over ? 'border-primary bg-primary-soft' : 'border-line-strong bg-sunken/50 hover:bg-sunken'}`}>
         <Icon name="upload" className="h-5 w-5 text-muted" />
         <p className="text-xs text-ink">Seret file ke sini atau <span className="font-semibold text-primary-deep">pilih file</span></p>
-        <p className="text-[11px] leading-4 text-faint">Semua jenis dan ukuran, disimpan di Google Drive</p>
+        <p className="text-xs leading-4 text-faint">Semua jenis dan ukuran, disimpan di Google Drive</p>
       </div>
       {sisa.length > 0 && (
         <div role="status" className="rounded-2xl border border-line bg-primary-soft/50 p-3 text-xs leading-5">

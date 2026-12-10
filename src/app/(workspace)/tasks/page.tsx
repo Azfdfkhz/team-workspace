@@ -13,7 +13,7 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
 
   const nowIso = new Date().toISOString();
   const tampilDibatalkan = KOLOM_DIBATALKAN || q.status === 'cancelled';
-  let query = sb.from('tasks').select(`id,title,status,priority,due_at,project_id,projects(name),task_assignees${q.assignee ? '!inner' : ''}(user_id,profiles!user_id(display_name))`);
+  let query = sb.from('tasks').select(`id,title,status,priority,due_at,project_id,projects(name),task_assignees${q.assignee ? '!inner' : ''}(user_id,profiles!user_id(display_name))`, { count: 'exact' });
   query = q.arsip === '1' ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
   if (q.status) query = query.eq('status', q.status); else if (!tampilDibatalkan) query = query.neq('status', 'cancelled');
   if (q.priority) query = query.eq('priority', q.priority);
@@ -23,7 +23,7 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
   if (q.q) query = query.ilike('title', `%${q.q.replace(/[%,]/g, ' ')}%`);
   if (q.due === 'overdue') query = query.lt('due_at', nowIso).not('status', 'in', SELESAI);
 
-  const [{ data, error }, { data: projects }, { data: members }, telat, review] = await Promise.all([
+  const [{ data, error, count: totalAll }, { data: projects }, { data: members }, telat, review] = await Promise.all([
     query.order('due_at', { ascending: true, nullsFirst: false }).limit(200),
     sb.from('projects').select('id,name').order('name'),
     sb.from('workspace_members').select('user_id,profiles(display_name)').eq('status', 'active').eq('workspace_id', member.workspace_id),
@@ -80,5 +80,5 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
     </form>
   );
 
-  return <SemuaTugasView total={tugas.length} chips={chips} projects={projectChips} panel={panel} view={view} tugas={tugas} kolom={kolom} error={q.error} notice={q.deleted ? 'Tugas berhasil dihapus.' : undefined} />;
+  return <SemuaTugasView total={tugas.length} totalAll={totalAll ?? undefined} chips={chips} projects={projectChips} panel={panel} view={view} tugas={tugas} kolom={kolom} error={q.error} notice={q.deleted ? 'Tugas berhasil dihapus.' : undefined} />;
 }

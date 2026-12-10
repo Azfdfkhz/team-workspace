@@ -9,7 +9,7 @@ const DENYUT = 'animate-pulse motion-reduce:animate-none';
 export const Bar = ({ className = '' }: { className?: string }) => <div aria-hidden className={`${DENYUT} rounded-md bg-skeleton ${className}`} />;
 /** Kotak/pil/lingkaran abu-abu yang lebih lembut. */
 export const Block = ({ className = '' }: { className?: string }) => <div aria-hidden className={`${DENYUT} bg-skeleton/60 ${className}`} />;
-/** Pembungkus kartu: isi className dengan kelas kartu aslinya (mis. "rounded-[28px] bg-surface p-6 shadow-card"). */
+/** Pembungkus kartu: isi className dengan kelas kartu aslinya (mis. "rounded-3xl bg-surface p-6 shadow-card"). */
 export const Box = ({ className = '', style, children }: { className?: string; style?: CSSProperties; children?: ReactNode }) => (
   <div aria-hidden className={className} style={style}>{children}</div>
 );
@@ -31,7 +31,7 @@ export const BarisTugas = () => (
   <div className="flex items-center gap-x-4 border-t border-line/70 py-4">
     <Block className="h-5 w-5 shrink-0 rounded-full" />
     <div className="min-w-0 flex-1"><Bar className="h-5 w-3/5" /><Bar className="mt-1 h-4 w-2/5" /></div>
-    <div className="flex shrink-0 items-center gap-4"><div className="hidden sm:block sm:w-28"><Block className="h-6 w-20 rounded-full" /></div><div className="flex sm:w-28 sm:justify-end"><Block className="h-9 w-[5.5rem] rounded-[10px] sm:h-8" /></div></div>
+    <div className="flex shrink-0 items-center gap-4"><div className="hidden sm:block sm:w-28"><Block className="h-6 w-20 rounded-full" /></div><div className="flex sm:w-28 sm:justify-end"><Block className="h-9 w-[5.5rem] rounded-xl sm:h-8" /></div></div>
   </div>
 );
 /** Judul halaman standar (PageHeader). */

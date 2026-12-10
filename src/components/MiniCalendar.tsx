@@ -19,7 +19,7 @@ export default function MiniCalendar({ tasks, month }: { tasks: { due_at: string
   const week = cells.length && Object.entries(per).filter(([k]) => { const v = Date.parse(`${k}T00:00:00Z`); return v >= wkStart && v < wkStart + 7 * 864e5; }).reduce((a, [, n]) => a + n, 0);
   const nav = 'flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-ink hover:bg-primary-light';
   return (
-    <section className="card !rounded-[28px] !p-6" aria-label="Kalender deadline">
+    <section className="card !rounded-3xl !p-6" aria-label="Kalender deadline">
       <div className="mb-4 flex items-center justify-between">
         <Link href={`/?m=${shift(ym, -1)}`} aria-label="Bulan sebelumnya" className={nav}><Icon name="left" className="h-4 w-4" /></Link>
         <div className="text-center"><h2 className="!text-xl !font-bold">{MONTHS_ID[m - 1]} {y}</h2><p className="text-sm text-muted">{week} deadline pekan ini</p></div>
@@ -31,7 +31,7 @@ export default function MiniCalendar({ tasks, month }: { tasks: { due_at: string
           const inMonth = k.slice(0, 7) === ym; const isToday = k === today; const n = per[k] ?? 0;
           return (
             <div key={k} className="flex flex-col items-center py-1" aria-current={isToday ? 'date' : undefined}>
-              <span className={`flex h-10 w-10 items-center justify-center rounded-full text-[15px] ${isToday ? 'bg-primary font-bold text-on-primary' : inMonth ? 'text-ink' : 'text-muted'}`}>{Number(k.slice(8))}</span>
+              <span className={`flex h-10 w-10 items-center justify-center rounded-full text-sm ${isToday ? 'bg-primary font-bold text-on-primary' : inMonth ? 'text-ink' : 'text-muted'}`}>{Number(k.slice(8))}</span>
               <span className="mt-0.5 flex h-1.5 gap-0.5" aria-label={n ? `${n} deadline` : undefined}>{Array.from({ length: Math.min(n, 3) }, (_, i) => <i key={i} className="h-1.5 w-1.5 rounded-full bg-primary" />)}</span>
             </div>);
         })}

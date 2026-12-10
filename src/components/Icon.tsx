@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 const P: Record<string, ReactNode> = {
   dashboard: <><rect x="3" y="3" width="7.5" height="9" rx="2" /><rect x="13.5" y="3" width="7.5" height="5" rx="2" /><rect x="13.5" y="11" width="7.5" height="10" rx="2" /><rect x="3" y="15" width="7.5" height="6" rx="2" /></>,
   tasks: <><circle cx="12" cy="12" r="9" /><path d="m8 12.2 2.8 2.8L16 9.5" /></>,
+  board: <><rect x="3.5" y="4" width="5" height="16" rx="1.8" /><rect x="10" y="4" width="5" height="10" rx="1.8" /><rect x="16.5" y="4" width="4" height="13" rx="1.8" /></>,
   calendar: <><rect x="3.5" y="5" width="17" height="16" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   file: <><path d="M6.5 3h7.5l4 4v13.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-17a.5.5 0 0 1 .5-.5Z" /><path d="M14 3v4h4M9 13h6M9 17h6" /></>,
   activity: <path d="M3 12h4l3-8 4 16 3-8h4" />,

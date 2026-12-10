@@ -23,7 +23,7 @@ export default function DriveFolderLink({ taskId, label }: { taskId: string; lab
         <p className="min-w-0 text-xs leading-5 text-muted [overflow-wrap:anywhere]">Folder Drive: {label ?? 'folder tugas ini'}</p>
         <a className="btn btn-sm shrink-0" href={href} target="_blank" rel="noopener noreferrer" onClick={saatDibuka}>Buka<Icon name="external" className="h-3.5 w-3.5" /></a>
       </div>
-      <p className="mt-2 text-[11px] leading-4 text-faint">File sangat besar atau satu folder penuh? Seret langsung ke folder ini di Google Drive.</p>
+      <p className="mt-2 text-xs leading-4 text-faint">File sangat besar atau satu folder penuh? Seret langsung ke folder ini di Google Drive.</p>
       {terisi && (
         <p className="mt-2 text-xs text-ok" role="status">
           Kolom link di atas sudah terisi alamat folder ini. Setelah selesai menyeret file di Drive, kembali ke sini dan kirim.

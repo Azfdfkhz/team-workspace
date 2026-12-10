@@ -66,25 +66,40 @@ export const PageHeader = ({
 }) => (
   <div className="mb-6 flex flex-wrap items-start justify-between gap-4 md:mb-8">
     <div className="min-w-0">
-      <h1 className="text-2xl font-bold tracking-tight text-ink md:text-[28px]">{title}</h1>
-      {sub && <p className="mt-1 text-sm leading-6 text-muted">{sub}</p>}
+      <h1 className="page-title">{title}</h1>
+      {sub && <p className="page-sub">{sub}</p>}
     </div>
     {action && <div className="shrink-0">{action}</div>}
   </div>
 );
 
 /* ── Empty state ───────────────────────────────────────── */
-export const Empty = ({ children, icon }: { children: ReactNode; icon?: string }) => (
+export const Empty = ({ children, icon, action }: { children: ReactNode; icon?: string; action?: ReactNode }) => (
   <div className="card flex flex-col items-center gap-3 border-dashed bg-sunken px-4 py-12 text-center shadow-none sm:py-14">
     {icon && <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface text-muted"><Icon name={icon} className="h-6 w-6" /></span>}
     <p className="max-w-md text-sm leading-6 text-muted">{children}</p>
+    {action}
+  </div>
+);
+
+/* ── Error state (halaman gagal dimuat) ────────────────── */
+/** Menjelaskan apa yang terjadi dan memberi jalan keluar: coba lagi, atau kembali ke Dashboard. */
+export const ErrorState = ({ title = 'Halaman tidak dapat dimuat', children, onRetry }: { title?: string; children?: ReactNode; onRetry?: () => void }) => (
+  <div role="alert" className="card mx-auto mt-10 flex max-w-lg flex-col items-center gap-3 px-6 py-12 text-center">
+    <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-2xl bg-bad-soft text-bad"><Icon name="alert" className="h-6 w-6" /></span>
+    <h1 className="text-lg font-semibold text-ink">{title}</h1>
+    <p className="max-w-md text-sm leading-6 text-muted">{children ?? 'Terjadi kendala saat mengambil data. Data Anda tidak berubah.'}</p>
+    <div className="mt-2 flex flex-wrap justify-center gap-2">
+      {onRetry && <button type="button" onClick={onRetry} className="btn btn-primary"><Icon name="refresh" className="h-4 w-4" />Coba lagi</button>}
+      <Link href="/" className="btn">Kembali ke Dashboard</Link>
+    </div>
   </div>
 );
 
 /* ── Banners (galat / peringatan) ──────────────────────── */
 /** Kerangka bersama banner. Nama kelas ditulis utuh (bukan disusun dari teks) supaya Tailwind tidak membuangnya saat build. */
-const BANNER_TONE = { bad: 'banner banner-bad', warn: 'banner banner-warn' } as const;
-const Banner = ({ tone, role, icon, msg }: { tone: 'bad' | 'warn'; role: 'alert' | 'status'; icon: string; msg?: string }) =>
+const BANNER_TONE = { bad: 'banner banner-bad', warn: 'banner banner-warn', ok: 'banner banner-ok' } as const;
+const Banner = ({ tone, role, icon, msg }: { tone: 'bad' | 'warn' | 'ok'; role: 'alert' | 'status'; icon: string; msg?: string }) =>
   msg ? (
     <div role={role} className={`${BANNER_TONE[tone]} mb-4`}>
       <Icon name={icon} className="mt-0.5 h-4 w-4 shrink-0" />
@@ -95,6 +110,9 @@ const Banner = ({ tone, role, icon, msg }: { tone: 'bad' | 'warn'; role: 'alert'
 export const ErrorBanner = ({ msg }: { msg?: string }) => <Banner tone="bad" role="alert" icon="alert" msg={msg} />;
 
 /** Peringatan (kuning): hal yang berhasil, tetapi ada bagian yang perlu perhatian. */
+/** Konfirmasi tindakan berhasil (hijau). Satu bentuk untuk semua halaman. */
+export const SuccessBanner = ({ msg }: { msg?: string }) => <Banner tone="ok" role="status" icon="check" msg={msg} />;
+
 export const NoticeBanner = ({ msg }: { msg?: string }) => <Banner tone="warn" role="status" icon="info" msg={msg} />;
 
 /* ── Task row (list view) ──────────────────────────────── */

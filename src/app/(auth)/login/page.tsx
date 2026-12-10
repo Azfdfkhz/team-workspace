@@ -139,7 +139,7 @@ export default function Login() {
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-deep text-2xl font-bold text-on-primary">T</span>
             <span className="text-xl font-bold text-ink">Team Workspace</span>
           </div>
-          <h2 className="mt-14 max-w-md text-[34px] font-bold leading-tight tracking-tight text-ink">Semua tugas tim, dalam satu tempat.</h2>
+          <h2 className="mt-14 max-w-md text-4xl font-bold leading-tight tracking-tight text-ink">Semua tugas tim, dalam satu tempat.</h2>
           <ul className="mt-8 space-y-4 text-lg text-ink">
             {['Bagi tugas dan pantau progresnya', 'Dokumen dan Spreadsheet tersinkron otomatis', 'Catat waktu kerja dengan Timer Focus'].map((t) => (
               <li key={t} className="flex items-start gap-3"><span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-deep text-on-primary"><Icon name="check" className="h-3.5 w-3.5" /></span>{t}</li>))}
@@ -167,8 +167,8 @@ export default function Login() {
                 className={`min-h-11 rounded-xl text-base font-semibold transition-colors ${tab === k ? 'bg-primary-deep text-on-primary shadow-sm' : 'text-ink/70 hover:bg-sunken hover:text-ink'}`}>{l}</button>))}
           </div>
 
-          {err && <div role="alert" className="banner banner-bad text-[15px] leading-6">{err}</div>}
-          {info && <div role="status" className="banner banner-ok text-[15px] leading-6">{info}</div>}
+          {err && <div role="alert" className="banner banner-bad text-sm leading-6">{err}</div>}
+          {info && <div role="status" className="banner banner-ok text-sm leading-6">{info}</div>}
 
           <button type="button" onClick={google} disabled={loading} aria-busy={loading}
             className="btn min-h-12 w-full gap-3 border-line-strong text-base font-semibold">
@@ -182,13 +182,13 @@ export default function Login() {
           {via === 'kode' && !daftar ? (
             !otpSent ? (
               <form onSubmit={sendOtp} className="card space-y-4 !p-6">
-                <p className="text-[15px] leading-6 text-muted">Kami kirim kode 6 digit ke email Anda. Tidak perlu password.</p>
+                <p className="text-sm leading-6 text-muted">Kami kirim kode 6 digit ke email Anda. Tidak perlu password.</p>
                 {emailField('email-otp')}
                 {submitBtn('Kirim kode ke email', 'Mengirim…')}
               </form>
             ) : (
               <form onSubmit={verifyOtp} className="card space-y-4 !p-6">
-                <ol className="space-y-1.5 text-[15px] leading-6 text-ink">
+                <ol className="space-y-1.5 text-sm leading-6 text-ink">
                   <li><b>1.</b> Buka email di <b className="break-all">{email}</b> (cek juga folder Spam).</li>
                   <li><b>2.</b> Masukkan kode 6 digit dari email itu di bawah, atau klik tautan di dalamnya.</li>
                 </ol>
@@ -197,7 +197,7 @@ export default function Login() {
                   <input id="otp" type="text" inputMode="numeric" autoComplete="one-time-code" required className={`${FIELD} text-center font-mono text-xl tracking-[0.4em]`} placeholder="123456" value={otpCode} onChange={(e) => setOtpCode(e.target.value)} />
                 </div>
                 {submitBtn('Masuk', 'Memverifikasi…')}
-                <div className="flex items-center justify-between text-[15px]">
+                <div className="flex items-center justify-between text-sm">
                   <button type="button" className="min-h-10 font-semibold text-primary-dark hover:underline disabled:opacity-40" disabled={loading} onClick={sendOtp}>Kirim ulang kode</button>
                   <button type="button" className="min-h-10 text-ink/70 hover:text-ink hover:underline" onClick={() => { setOtpSent(false); setOtpCode(''); reset(); }}>Ganti email</button>
                 </div>
@@ -212,7 +212,7 @@ export default function Login() {
             </form>
           )}
 
-          <div className="space-y-2 text-center text-[15px] text-ink/80">
+          <div className="space-y-2 text-center text-sm text-ink/80">
             {!daftar && (via === 'password'
               ? <p>Lupa password atau tidak mau pakai password? <button type="button" className="font-semibold text-primary-dark hover:underline" onClick={() => { setVia('kode'); setOtpSent(false); reset(); }}>Masuk dengan kode lewat email</button></p>
               : <p><button type="button" className="font-semibold text-primary-dark hover:underline" onClick={() => { setVia('password'); setOtpSent(false); reset(); }}>← Kembali masuk dengan password</button></p>)}

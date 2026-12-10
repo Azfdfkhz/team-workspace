@@ -189,7 +189,7 @@ export default async function NewTask({
           <Icon name="left" className="mr-1 h-3.5 w-3.5" />{dariKalender ? 'Kembali ke Kalender' : 'Semua Tugas'}
         </Link>
 
-        <h1 className="mt-1 text-2xl font-semibold leading-8 tracking-tight text-ink md:text-[26px] md:leading-9">
+        <h1 className="page-title mt-1">
           Buat tugas
         </h1>
 
@@ -420,7 +420,7 @@ export default async function NewTask({
                           className="
                             max-w-24 shrink-0 truncate
                             rounded-md bg-sunken px-2 py-1
-                            text-[10px] font-medium text-muted
+                            text-xs font-medium text-muted
                           "
                         >
                           {m.role === 'leader'

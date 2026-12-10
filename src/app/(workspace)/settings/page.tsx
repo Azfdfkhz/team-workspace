@@ -201,7 +201,7 @@ export default async function Settings({ searchParams }: { searchParams: { tab?:
   return (
     <div className="mx-auto max-w-3xl">
       <header className="mb-6 text-center">
-        <h1 className="text-[26px] font-semibold tracking-tight text-ink">Pengaturan</h1>
+        <h1 className="page-title">Pengaturan</h1>
         <p className="mt-1 text-sm text-muted">Atur akun dan workspace-mu</p>
       </header>
       <TabPengaturan aktif={tab} isLeader={isLeader} />

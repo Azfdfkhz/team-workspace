@@ -176,7 +176,7 @@ export default function Tutorial({ peran, otomatis, kunci, selesai }: { peran: P
           <h2 id="tutorial-judul" className="text-lg font-bold leading-snug text-ink">{l.judul}</h2>
         </div>
         <p id="tutorial-isi" className="mt-3 text-sm leading-6 text-muted">{l.isi}</p>
-        {l.poin && <ul className="mt-3 space-y-1.5 rounded-2xl bg-sunken px-4 py-3 text-[13px] leading-5 text-muted">
+        {l.poin && <ul className="mt-3 space-y-1.5 rounded-2xl bg-sunken px-4 py-3 text-sm leading-5 text-muted">
           {l.poin.map((p) => <li key={p.judul}><span className="font-semibold text-ink">{p.judul}</span> {p.isi}</li>)}</ul>}
         <div className="mt-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-1" aria-hidden>

@@ -22,7 +22,7 @@ export default function DocToc({ items }: { items: TocEntry[] }) {
       {items.map((t) => (
         <a key={t.id} href={`#${t.id}`} aria-current={active === t.id ? 'location' : undefined}
           onClick={(e) => { e.preventDefault(); document.getElementById(t.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setActive(t.id); }}
-          className={`rounded-xl px-3 py-2 text-[15px] leading-snug transition-colors ${t.level === 2 ? 'ml-3' : ''} ${active === t.id ? 'bg-primary-light font-semibold text-primary' : 'text-ink/80 hover:bg-sunken hover:text-ink'}`}>
+          className={`rounded-xl px-3 py-2 text-sm leading-snug transition-colors ${t.level === 2 ? 'ml-3' : ''} ${active === t.id ? 'bg-primary-light font-semibold text-primary' : 'text-ink/80 hover:bg-sunken hover:text-ink'}`}>
           {t.text}
         </a>))}
     </nav>

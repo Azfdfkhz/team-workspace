@@ -25,7 +25,7 @@ export default async function RiwayatWaktu({ searchParams }: { searchParams: { r
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-ink">Riwayat Waktu</h1>
+          <h1 className="page-title">Riwayat Waktu</h1>
           <p className="mt-1 text-sm leading-6 text-muted">Catatan pribadi — hanya kamu yang bisa melihatnya.</p>
         </div>
         <nav aria-label="Rentang" className="flex gap-1 rounded-2xl bg-sunken p-1">
@@ -37,7 +37,7 @@ export default async function RiwayatWaktu({ searchParams }: { searchParams: { r
       {!hariUrut.length ? <Empty>Belum ada waktu tercatat pada rentang ini.</Empty> : hariUrut.map((k) => {
         const s = perHari.get(k)!; const h = ringkasHari(s, k);
         return (
-          <section key={k} className="rounded-[28px] bg-surface p-5 shadow-card md:p-6" aria-label={label(k)}>
+          <section key={k} className="rounded-3xl bg-surface p-5 shadow-card md:p-6" aria-label={label(k)}>
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="!text-base !font-bold">{k === hari ? 'Hari ini' : label(k)}</h2>
               <p className="text-xs text-muted">Fokus <b className="font-semibold text-ink">{jam(h.fokus)}</b> · Istirahat {jam(h.istirahat)} · {h.sesi} sesi</p>
