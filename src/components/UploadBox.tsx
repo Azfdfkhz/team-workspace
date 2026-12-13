@@ -96,10 +96,12 @@ export function FileUploader({ taskId }: { taskId: string }) {
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); pilih(e.dataTransfer.files); }}
-        className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition ${over ? 'border-primary bg-primary-soft' : 'border-line-strong bg-sunken/50 hover:bg-sunken'}`}>
-        <Icon name="upload" className="h-5 w-5 text-muted" />
-        <p className="text-xs text-ink">Seret file ke sini atau <span className="font-semibold text-primary-deep">pilih file</span></p>
-        <p className="text-xs leading-4 text-faint">Semua jenis dan ukuran, disimpan di Google Drive</p>
+        className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed px-4 py-4 text-left transition ${over ? 'border-primary bg-primary-soft' : 'border-line-strong bg-sunken/50 hover:bg-sunken'}`}>
+        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-muted"><Icon name="upload" className="h-5 w-5" /></span>
+        <span className="min-w-0">
+          <span className="block text-sm text-ink">Seret file ke sini atau <span className="font-semibold text-primary-deep">pilih file</span></span>
+          <span className="block text-xs leading-5 text-faint">Semua jenis dan ukuran, disimpan di Google Drive</span>
+        </span>
       </div>
       {sisa.length > 0 && (
         <div role="status" className="rounded-2xl border border-line bg-primary-soft/50 p-3 text-xs leading-5">

@@ -149,7 +149,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
   return (
     <>
       {/* ── Ringkasan: judul, status, aksi utama, tahap, info ── */}
-      <header className="card mb-4 space-y-6 sm:p-6">
+      <header className="card mb-5 space-y-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div className="min-w-0 flex-1 basis-72">
             <p className="text-xs leading-4 text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> / {namaProject}</p>
@@ -188,12 +188,12 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="px-1 sm:px-4"><TaskStepper status={t.status} /></div>
-          <p className="mx-auto max-w-xl text-center text-sm leading-5 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
+        <div className="space-y-3 rounded-2xl bg-sunken/60 px-4 py-4 sm:px-8">
+          <TaskStepper status={t.status} />
+          <p className="mx-auto max-w-xl text-center text-sm leading-6 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-5">
+        <div className="flex flex-wrap items-center gap-2">
           <Chip label="Project" edit={editable ? (
             <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('project')}
               <label className="label" htmlFor="c-project">Pindahkan ke project</label>
@@ -240,7 +240,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
         <span>Tugas ini diarsipkan ({fmt(t.archived_at)}) dan bersifat baca-saja.</span>
         {mgr && <form action={setArchived.bind(null, id, false)}><PendingButton className="btn btn-sm">Kembalikan dari arsip</PendingButton></form>}</div>}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* ════ Kolom kiri: tab Detail / Submission / Komentar ════ */}
         <div className="min-w-0">
           <nav aria-label="Bagian tugas" className="mb-5 flex gap-7 overflow-x-auto border-b border-line px-1 text-sm">
@@ -251,7 +251,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           </nav>
 
           {tab === 'detail' && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {editable ? (
                 <details className="group card">
                   <summary className={`${SUMMARY} flex items-center justify-between`}>
@@ -274,7 +274,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                 <h2 id="h-cek" className={`${H2} flex items-center justify-between gap-3`}>Checklist <span className="text-xs font-normal text-muted">{doneCount}/{items?.length ?? 0}</span></h2>
                 {!!items?.length && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Progres checklist" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((doneCount / items.length) * 100)}>
                   <div className="h-full rounded-full bg-primary-deep" style={{ width: `${Math.round((doneCount / items.length) * 100)}%` }} /></div>}
-                {!items?.length && <p className="mt-3 text-sm leading-6 text-muted">Belum ada langkah. Pecah tugas jadi langkah kecil agar mudah dipantau.</p>}
+                {!items?.length && <p className="mt-2 text-sm leading-6 text-muted">Belum ada langkah.{mgr && !archived ? ' Pecah tugas jadi langkah kecil agar mudah dipantau.' : ''}</p>}
                 {!!items?.length && <ul className="mt-3 divide-y divide-line">
                   {items.map((i: any) => (
                     <li key={i.id} className="flex flex-wrap items-start gap-x-3 py-1">
@@ -289,14 +289,14 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                             <form action={deleteItem.bind(null, id, i.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
                     </li>))}
                 </ul>}
-                {mgr && !archived && <form action={addItem.bind(null, id)} className="mt-5 flex gap-3"><label className="sr-only" htmlFor="new-item">Langkah baru</label>
+                {mgr && !archived && <form action={addItem.bind(null, id)} className={`flex gap-2 ${items?.length ? 'mt-4 border-t border-line pt-4' : 'mt-4'}`}><label className="sr-only" htmlFor="new-item">Langkah baru</label>
                   <input id="new-item" name="title" required maxLength={300} placeholder="Tambah langkah..." className="input !bg-sunken" />
-                  <PendingButton className="btn shrink-0 border-transparent bg-primary-soft px-6 font-semibold text-primary-dark hover:bg-hero-a">Tambah</PendingButton></form>}
+                  <PendingButton className="btn btn-primary shrink-0 px-5">Tambah</PendingButton></form>}
               </section>
             </div>)}
 
           {tab === 'submission' && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {!cards.length && <p className="card text-sm text-muted">Belum ada submission.</p>}
               {cards.map(({ s, vs, urls, rv }: any) => (
                 <article key={s.id} className="card space-y-4">
@@ -332,7 +332,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
         </div>
 
         {/* ════ Kolom kanan: kartu aksi sesuai tahap + Aktivitas ════ */}
-        <aside className="space-y-4" aria-label="Aksi dan aktivitas">
+        <aside className="space-y-5" aria-label="Aksi dan aktivitas">
           {isAssignee && (
             <>
               <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
@@ -346,20 +346,27 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             </div>)}
 
           {canSubmit && (
-            <form id="kirim-hasil" action={submit.bind(null, id)} className="card scroll-mt-4 space-y-4">
+            <form id="kirim-hasil" action={submit.bind(null, id)} className="card scroll-mt-4 space-y-5">
               <div>
                 <h2 className={H2}>{t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil kerja'}</h2>
                 <p className="mt-1 text-xs leading-5 text-muted">{t.status === 'revision' ? `Submission baru akan menjadi #${nextNo}.` : isLeader ? 'Sebagai Leader, hasil langsung disetujui tanpa review. Kamu tetap bisa membukanya lagi lewat tombol Revisi.' : 'Setelah dikirim, tugas masuk antrean review.'}</p>
               </div>
-              {driveReady
-                ? <FileUploader taskId={id} />
-                : <div><label className="label" htmlFor="files">File (PDF, gambar, txt/md, docx, xlsx, pptx · maks 10 MB)</label>
-                    <input id="files" name="files" type="file" multiple className="input py-2" />
-                    <p className="mt-1.5 text-xs leading-4 text-faint">Hubungkan Google Drive di Settings untuk semua jenis dan ukuran file.</p></div>}
-              <label className="sr-only" htmlFor="link">Link desain</label>
-              <input id="link" name="link" type="url" placeholder="Tempel link desain (opsional)" className="input !bg-sunken" />
-              <label className="sr-only" htmlFor="message">Catatan untuk reviewer</label>
-              <textarea id="message" name="message" rows={4} placeholder="Catatan untuk reviewer (opsional)" className="input !bg-sunken" />
+              <div className="space-y-2">
+                <p className="label !mb-0">File</p>
+                {driveReady
+                  ? <FileUploader taskId={id} />
+                  : <div><label className="sr-only" htmlFor="files">Pilih file</label>
+                      <input id="files" name="files" type="file" multiple className="input py-2" />
+                      <p className="mt-1.5 text-xs leading-5 text-faint">PDF, gambar, txt/md, docx, xlsx, pptx · maks 10 MB. Hubungkan Google Drive di Settings untuk semua jenis dan ukuran file.</p></div>}
+              </div>
+              <div>
+                <label className="label" htmlFor="link">Link desain <span className="font-normal text-faint">(opsional)</span></label>
+                <input id="link" name="link" type="url" placeholder="https://…" className="input !bg-sunken" />
+              </div>
+              <div>
+                <label className="label" htmlFor="message">Catatan untuk reviewer <span className="font-normal text-faint">(opsional)</span></label>
+                <textarea id="message" name="message" rows={3} placeholder="Tulis hal yang perlu diketahui reviewer" className="input !bg-sunken" />
+              </div>
               <SubmitButton label={isLeader ? (t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil') : t.status === 'revision' ? 'Kirim ulang untuk review' : 'Kirim untuk review'} className="btn btn-primary w-full" />
               {driveReady && <DriveFolderLink taskId={id} label={`${namaProject} › ${t.title}`} />}
             </form>)}
@@ -397,13 +404,13 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             </section>)}
 
           <section className="card" aria-labelledby="h-akt">
-            <h2 id="h-akt" className={`${H2} mb-4`}>Aktivitas</h2>
+            <h2 id="h-akt" className={`${H2} mb-3`}>Aktivitas</h2>
             {!logs?.length ? <p className="text-sm text-muted">Belum ada aktivitas.</p> : (
-              <ul className="space-y-4">
+              <ul className="relative space-y-4 before:absolute before:bottom-1 before:left-[3px] before:top-2 before:w-px before:bg-line">
                 {(logs as any[]).map((l) => (
-                  <li key={l.id} className="flex gap-3">
-                    <span aria-hidden className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-primary-deep" />
-                    <div className="min-w-0"><p className="text-sm font-semibold text-ink">{shortActivity(l)}</p>
+                  <li key={l.id} className="relative flex gap-3">
+                    <span aria-hidden className="relative z-10 mt-[7px] h-[7px] w-[7px] shrink-0 rounded-full bg-primary-deep" />
+                    <div className="min-w-0"><p className="text-sm font-medium leading-5 text-ink">{shortActivity(l)}</p>
                       <p className="mt-0.5 text-xs text-muted">{arr<any>(l.profiles)[0]?.display_name ?? 'Sistem'} · {ago(l.created_at)}</p></div>
                   </li>))}
               </ul>)}
