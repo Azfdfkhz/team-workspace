@@ -1,10 +1,14 @@
 import { createHash, randomBytes } from 'crypto';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireMember, isMgr } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import Avatar from '@/components/Avatar';
 import { PageHeader, ErrorBanner, fmt } from '@/components/ui';
+import ConfirmAction from '@/components/ConfirmAction';
+import TransferOwnership from '@/components/TransferOwnership';
+import CopyLinkButton from '@/components/documents/CopyLinkButton';
 
 const back = (msg: string) => redirect(`/team?error=${encodeURIComponent(msg)}`);
 const flag = (fd: FormData, k: string) => fd.get(k) === 'on';
@@ -80,8 +84,16 @@ export default async function Team({ searchParams }: { searchParams: { error?: s
     <>
       <PageHeader title="Team" sub={`${members?.length ?? 0} anggota`} />
       <ErrorBanner msg={searchParams.error} />
-      {searchParams.link && <div role="status" className="card mb-4 border-primary text-sm">Tautan undangan (tampil sekali, berlaku 7 hari):<br />
-        <code className="break-all">{`/invite/${searchParams.link}`}</code> — tambahkan domain aplikasi di depannya.</div>}
+      {searchParams.link && (() => {
+        const h = headers(); const host = h.get('x-forwarded-host') ?? h.get('host') ?? '';
+        const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
+        const url = `${proto}://${host}/invite/${searchParams.link}`;
+        return <div role="status" className="card mb-4 space-y-3 border-primary text-sm">
+          <p>Tautan undangan (tampil sekali, berlaku 7 hari). Salin dan kirim ke yang diundang:</p>
+          <code className="block break-all rounded-xl bg-sunken p-3 text-xs">{url}</code>
+          <CopyLinkButton url={url} />
+        </div>;
+      })()}
       {leader && <form action={invite} className="card mb-4 flex flex-wrap items-end gap-2">
         <div className="min-w-[220px] flex-1"><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required className="input" /></div>
         <div><label className="label" htmlFor="role">Role</label><RoleSelect id="role" /></div>
@@ -94,22 +106,29 @@ export default async function Team({ searchParams }: { searchParams: { error?: s
             {leader && m.role !== 'leader' && <>
               <form action={setRole.bind(null, m.user_id)} className="flex gap-1"><label className="sr-only" htmlFor={`r-${m.user_id}`}>Role</label>
                 <RoleSelect id={`r-${m.user_id}`} def={m.role_id ?? undefined} /><button className="btn !min-h-[32px]">Simpan</button></form>
-              <form action={setStatus.bind(null, m.user_id, m.status === 'active' ? 'suspended' : 'active')}><button className="btn !min-h-[32px]">{m.status === 'active' ? 'Suspend' : 'Aktifkan'}</button></form></>}
+              {m.status === 'active'
+                ? <ConfirmAction action={setStatus.bind(null, m.user_id, 'suspended')} title={`Suspend ${m.profiles?.display_name ?? 'anggota'}?`} message="Anggota tidak dapat masuk ke workspace sampai diaktifkan kembali. Tugas dan datanya tidak dihapus." confirmLabel="Ya, suspend" pendingText="Memproses…" trigger="Suspend" triggerLabel={`Suspend ${m.profiles?.display_name ?? 'anggota'}`} triggerClassName="btn !min-h-[32px]" />
+                : <form action={setStatus.bind(null, m.user_id, 'active')}><button className="btn !min-h-[32px]">Aktifkan</button></form>}
+            </>}
           </div></div>))}</div>
 
       {leader && <>
         <h2 className="mb-1 mt-6 text-sm font-semibold">Role &amp; hak akses</h2>
         <p className="mb-2 text-xs text-muted">Leader tetap yang berkuasa: hanya Leader yang bisa mengundang, mengubah role, mengelola integrasi, dan transfer kepemilikan. Role lain diatur hak tugasnya di sini.</p>
         <div className="card divide-y divide-line">{roleList.map((r) => (
-          <form key={r.id} action={saveRole.bind(null, r.id)} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-            <div><label className="sr-only" htmlFor={`n-${r.id}`}>Nama role</label><input id={`n-${r.id}`} name="name" defaultValue={r.name} required maxLength={40} className="input !min-h-[32px] w-44" /></div>
-            <Cek name="view_all" label="Lihat semua tugas" on={r.can_view_all} disabled={r.is_leader} />
-            <Cek name="create" label="Tambah tugas" on={r.can_create_task} disabled={r.is_leader} />
-            <Cek name="delete" label="Hapus tugas" on={r.can_delete_task} disabled={r.is_leader} />
-            <span className="text-xs text-muted">{pakai(r.id)} anggota{r.is_leader ? ' · semua hak' : ''}</span>
-            <span className="flex gap-1 sm:ml-auto"><button className="btn !min-h-[32px]">Simpan</button>
-              {!r.is_leader && <button formAction={removeRole.bind(null, r.id)} disabled={pakai(r.id) > 0} title={pakai(r.id) > 0 ? 'Pindahkan anggotanya dulu' : undefined} className="btn !min-h-[32px] disabled:opacity-50">Hapus</button>}</span>
-          </form>))}</div>
+          <div key={r.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+            <form action={saveRole.bind(null, r.id)} className="contents">
+              <div><label className="sr-only" htmlFor={`n-${r.id}`}>Nama role</label><input id={`n-${r.id}`} name="name" defaultValue={r.name} required maxLength={40} className="input !min-h-[32px] w-44" /></div>
+              <Cek name="view_all" label="Lihat semua tugas" on={r.can_view_all} disabled={r.is_leader} />
+              <Cek name="create" label="Tambah tugas" on={r.can_create_task} disabled={r.is_leader} />
+              <Cek name="delete" label="Hapus tugas" on={r.can_delete_task} disabled={r.is_leader} />
+              <span className="text-xs text-muted">{pakai(r.id)} anggota{r.is_leader ? ' · semua hak' : ''}</span>
+              <button className="btn !min-h-[32px] sm:ml-auto">Simpan</button>
+            </form>
+            {!r.is_leader && (pakai(r.id) > 0
+              ? <button type="button" disabled title="Pindahkan anggotanya dulu" className="btn !min-h-[32px] disabled:opacity-50">Hapus</button>
+              : <ConfirmAction action={removeRole.bind(null, r.id)} title={`Hapus role ${r.name}?`} message="Role dihapus dari workspace. Tidak ada anggota yang memakainya." confirmLabel="Ya, hapus role" pendingText="Menghapus…" trigger="Hapus" triggerLabel={`Hapus role ${r.name}`} triggerClassName="btn !min-h-[32px]" />)}
+          </div>))}</div>
         <form action={addRole} className="card mt-3 flex flex-wrap items-end gap-3">
           <div><label className="label" htmlFor="role-baru">Role baru</label><input id="role-baru" name="name" required maxLength={40} className="input" placeholder="mis. UI Designer" /></div>
           <Cek name="view_all" label="Lihat semua tugas" on /><Cek name="create" label="Tambah tugas" on /><Cek name="delete" label="Hapus tugas" on />
@@ -118,9 +137,7 @@ export default async function Team({ searchParams }: { searchParams: { error?: s
 
       {leader && invites && invites.length > 0 && <><h2 className="mb-2 mt-6 text-sm font-semibold">Undangan terakhir</h2>
         <div className="card divide-y divide-line text-sm">{invites.map((i: any) => <div key={i.id} className="flex items-center justify-between gap-3 py-2.5"><span className="min-w-0 truncate">{i.email} · {nm(i.workspace_roles) ?? i.role}</span><span className="shrink-0 text-muted">{i.status}</span></div>)}</div></>}
-      {leader && <form action={transfer} className="card mt-6 flex flex-wrap items-end gap-2"><div><label className="label" htmlFor="to">Transfer kepemilikan ke</label>
-        <select id="to" name="to" required className="input">{(members ?? []).filter((m: any) => m.user_id !== user.id && m.status === 'active').map((m: any) => <option key={m.user_id} value={m.user_id}>{m.profiles?.display_name}</option>)}</select></div>
-        <button className="btn">Transfer (Anda menukar role dengan Leader baru)</button></form>}
+      {leader && <TransferOwnership action={transfer} members={(members ?? []).filter((m: any) => m.user_id !== user.id && m.status === 'active').map((m: any) => ({ id: m.user_id as string, name: (m.profiles?.display_name ?? 'Tanpa nama') as string }))} />}
     </>
   );
 }

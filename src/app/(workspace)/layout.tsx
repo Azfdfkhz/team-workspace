@@ -21,6 +21,10 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
           <p className="mt-2 text-sm leading-6 text-muted">Anda belum bergabung dengan workspace. Buat ruang kerja baru atau buka tautan undangan.</p>
         </div>
         <SetupForm />
+        <div className="space-y-3 border-t border-line pt-5 text-sm text-muted">
+          <p>Punya undangan? Buka tautan undangan dari Leader workspace Anda. Salah akun? Keluar lalu masuk dengan akun lain.</p>
+          <form action={signOut}><button className="btn w-full">Keluar</button></form>
+        </div>
       </main>
     );
   }
