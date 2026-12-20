@@ -8,12 +8,18 @@ import Nav from '@/components/Nav';
 import SetupForm from '@/components/SetupForm';
 import Tutorial from '@/components/Tutorial';
 import TimerGuard from '@/components/waktu/TimerGuard';
+import ThemeProvider from '@/components/ThemeProvider';
+import ThemeBoot from '@/components/ThemeBoot';
+import { loadPrefs } from '@/lib/theme/server';
+import { simpanTampilan } from './settings/appearance-actions';
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const { member, sb, user, workspaces } = await getCtx();
+  const prefs = await loadPrefs(sb, user.id);
+  const themed = (node: React.ReactNode) => (<ThemeProvider initial={prefs} persist={simpanTampilan}><ThemeBoot prefs={prefs} />{node}</ThemeProvider>);
 
   if (!member) {
-    return (
+    return themed(
       <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6 py-10">
         <div>
           <span className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-on-primary">T</span>
@@ -52,7 +58,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   const signOutBtn = (
     <form action={signOut}><button className="flex h-10 w-full items-center gap-2 rounded-xl px-3 text-sm font-medium text-ink hover:bg-sunken"><Icon name="logout" className="h-4 w-4" />Keluar</button></form>
   );
-  return (
+  return themed(
     <div className="min-h-screen">
       <a href="#konten" className="skip-link">Lewati ke konten</a>
       <Nav workspace={wsName} roleLabel={labelRole(member)} memberCount={memQ.count ?? 0} myCount={myQ.count ?? 0}

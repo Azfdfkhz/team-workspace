@@ -40,7 +40,7 @@ export default function SheetSyncCard({ docs, driveConnected, defaultOn = false,
         <label className={`relative inline-flex shrink-0 items-center ${usable ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}>
           <input type="checkbox" name="sheet_on" value="1" checked={on && usable} disabled={!usable} onChange={(e) => { setOn(e.target.checked); setTab(''); setTable(''); setExtra({}); }}
             className="peer sr-only" aria-label="Simpan juga ke Spreadsheet" />
-          <span className="h-6 w-11 rounded-full bg-line-strong transition peer-checked:bg-[rgb(var(--primary-deep))] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary" />
+          <span className="h-6 w-11 rounded-full bg-control transition peer-checked:bg-[rgb(var(--primary-deep))] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary" />
           <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5" />
         </label>
       </div>

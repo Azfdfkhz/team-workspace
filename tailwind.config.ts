@@ -17,6 +17,7 @@ export default {
         muted: w('muted'),               // teks pendukung
         line: w('line'),                 // garis tipis
         'line-strong': w('line-strong'), // garis saat di-hover
+        control: w('control'),           // batas kolom isian dan saklar (kontras ≥3:1)
         primary: w('primary'),
         'primary-deep': w('primary-deep'),   // tombol utama (#1D735A)
         'primary-dark': w('primary-dark'),   // teks menu aktif / hover tombol

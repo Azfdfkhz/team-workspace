@@ -1,6 +1,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import { Poppins } from 'next/font/google';
+import { cacheScript } from '@/lib/theme/boot';
 
 // Font Poppins. next/font mengunduhnya saat build lalu menyajikannya dari server sendiri.
 // Poppins tidak punya font "variabel", jadi bobot yang dipakai harus disebutkan satu per satu.
@@ -8,11 +9,8 @@ const poppins = Poppins({ subsets: ['latin'], weight: ['400', '500', '600', '700
 
 export const metadata: Metadata = { title: 'Team Workspace' };
 
-// Skrip kecil ini jalan SEBELUM halaman digambar. Ia membaca pilihan tema
-// yang tersimpan di browser ("light" / "dark") dan memasangnya di <html>.
-// Tanpa ini, halaman akan berkedip terang dulu baru berubah gelap.
-// Jika tidak ada pilihan tersimpan, tema mengikuti pengaturan perangkat.
-const skripTema = `try{var t=localStorage.getItem('tema');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}}catch(e){}`;
+// Skrip awal (lib/theme/boot.ts) jalan SEBELUM halaman digambar: memasang tema dari cache browser supaya tidak berkedip.
+// Untuk akun yang masuk, pilihan dari database dipasang lagi oleh ThemeBoot di layout workspace (database = sumber utama).
 
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
@@ -20,7 +18,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
     // jadi React tidak perlu mengeluh bahwa HTML-nya "berbeda" dari server.
     <html lang="id" className={poppins.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: skripTema }} />
+        <script dangerouslySetInnerHTML={{ __html: cacheScript }} />
       </head>
       <body>{children}</body>
     </html>

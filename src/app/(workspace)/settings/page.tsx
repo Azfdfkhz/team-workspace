@@ -8,7 +8,7 @@ import { ErrorBanner, fmt, arr } from '@/components/ui';
 import { missingConfig } from '@/lib/google/oauth';
 import { initials } from '@/lib/activity';
 import { nilaiNotif } from '@/lib/notif-prefs';
-import ThemeToggle from '@/components/ThemeToggle';
+import AppearanceSettings from '@/components/settings/AppearanceSettings';
 import BukaTutorial from '@/components/BukaTutorial';
 import TabPengaturan, { type TabId } from '@/components/settings/TabPengaturan';
 import NotifToggles from '@/components/settings/NotifToggles';
@@ -51,7 +51,7 @@ async function putuskanDrive() {
 
 type DriveRow = { connected: boolean; account_email: string | null; connected_at: string | null; root_folder_id: string | null };
 const NAMA_PERAN: Record<string, string> = { leader: 'Leader', management: 'Management', member: 'Member' };
-const TAB_VALID: TabId[] = ['akun', 'notifikasi', 'workspace', 'integrasi'];
+const TAB_VALID: TabId[] = ['akun', 'tampilan', 'notifikasi', 'workspace', 'integrasi'];
 
 function Baris({ k, v }: { k: string; v: React.ReactNode }) {
   return <div className="flex items-center justify-between gap-4 border-b border-line py-3.5 text-sm last:border-b-0"><dt className="text-muted">{k}</dt><dd className="min-w-0 text-right font-semibold text-ink [overflow-wrap:anywhere]">{v}</dd></div>;
@@ -97,11 +97,6 @@ export default async function Settings({ searchParams }: { searchParams: { tab?:
           </div>
         </form>
       </section>
-      <section className="card mt-4" aria-labelledby="tema-title">
-        <h2 id="tema-title" className="text-lg">Tampilan</h2>
-        <p className="mb-4 mt-1 text-sm text-muted">Langsung diterapkan. Pilihan hanya berlaku di browser ini.</p>
-        <ThemeToggle />
-      </section>
       <section className="card mt-4 flex flex-wrap items-center justify-between gap-3" aria-labelledby="tutorial-title">
         <div><h2 id="tutorial-title" className="text-base">Tutorial</h2><p className="mt-0.5 text-sm text-muted">Panduan singkat yang menyorot tiap menu dan fungsinya.</p></div>
         <BukaTutorial />
@@ -112,6 +107,8 @@ export default async function Settings({ searchParams }: { searchParams: { tab?:
       </section>
     </>);
   }
+
+  if (tab === 'tampilan') konten = <AppearanceSettings />;
 
   if (tab === 'notifikasi') {
     const { data: np } = await sb.from('notification_preferences').select('prefs').eq('user_id', user.id).maybeSingle();

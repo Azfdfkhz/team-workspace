@@ -20,25 +20,25 @@
   --sunken: 245 246 244;          /* #F5F6F4 */
   --line: 230 233 229;            /* #E6E9E5 */
   --ink: 22 48 43;                /* #16302B */
-  --muted: 107 123 117;           /* #6B7B75 */
-  --primary: 31 138 112;          /* #1F8A70 */
+  --muted: 96 112 106;           /* #6B7B75 */
+  --primary: 27 122 98;           /* #1B7A62 — Sage, kontras ≥4,5 di atas primary-soft */
   --primary-dark: 20 89 74;       /* #14594A */
   --primary-soft: 221 243 234;    /* #DDF3EA */
   --forest: 29 75 64;             /* #1D4B40 */
   --hero-a: 191 235 221;          /* #BFEBDD */
   --hero-b: 232 248 240;          /* #E8F8F0 */
   --on-primary: 255 255 255;      /* #FFFFFF */
-  --ok: 46 139 87;                /* #2E8B57 */
+  --ok: 30 105 62;                /* #2E8B57 */
   --ok-soft: 225 243 232;         /* #E1F3E8 */
-  --warn: 185 116 15;             /* #B9740F */
+  --warn: 140 85 5;             /* #B9740F */
   --warn-soft: 251 239 214;       /* #FBEFD6 */
-  --bad: 200 72 62;               /* #C8483E */
+  --bad: 176 52 44;               /* #C8483E */
   --bad-soft: 251 230 227;        /* #FBE6E3 */
-  --info: 76 111 224;             /* #4C6FE0 */
+  --info: 52 82 196;             /* #4C6FE0 */
   --info-soft: 228 234 252;       /* #E4EAFC */
   /* — Tambahan yang terukur dari desain halaman — */
   --primary-deep: 29 115 90;      /* #1D735A  tombol utama */
-  --faint: 148 163 184;           /* #94A3B8  label bagian, placeholder, subjudul */
+  --faint: 100 116 110;           /* #94A3B8  label bagian, placeholder, subjudul */
   --peach: 254 215 170;           /* #FED7AA  avatar pojok kanan atas */
   --peach-ink: 154 52 18;         /* #9A3412 */
   /* — Nama lama (dipakai halaman lain) — nilainya ikut palet baru — */
@@ -46,6 +46,7 @@
   --primary-press: 29 75 64;
   --primary-light: 221 243 234;
   --line-strong: 208 214 209;
+  --control: 133 145 139;         /* batas kolom isian dan saklar (≥3:1) */
   --bad-line: 244 200 195;
   --neutral-soft: 245 246 244;
   --skeleton: 224 229 225;
@@ -76,9 +77,9 @@
     --line: 29 75 64;                 /* #1D4B40  = forest */
     --ink: 241 243 240;               /* #F1F3F0  = canvas terang */
     --muted: 160 184 175;             /* #A0B8AF  muted terang */
-    --primary: 31 138 112;            /* #1F8A70  = primary */
+    --primary: 90 200 160;            /* #1F8A70  = primary */
     --primary-dark: 191 235 221;      /* #BFEBDD  = hero-a (teks menu aktif) */
-    --primary-soft: 20 89 74;         /* #14594A  = primary-dark (latar menu aktif) */
+    --primary-soft: 18 72 60;         /* #14594A  = primary-dark (latar menu aktif) */
     --forest: 29 75 64;               /* #1D4B40 */
     --hero-a: 29 75 64;               /* #1D4B40 */
     --hero-b: 20 89 74;               /* #14594A */
@@ -91,14 +92,15 @@
     --bad-soft: 70 36 34;
     --info: 138 160 240;
     --info-soft: 32 46 92;
-    --primary-deep: 31 138 112;       /* tombol utama */
-    --faint: 128 160 150;
+    --primary-deep: 24 124 100;       /* tombol utama */
+    --faint: 140 170 160;
     --peach: 254 215 170;
     --peach-ink: 154 52 18;
     --primary-hover: 29 75 64;
     --primary-press: 29 75 64;
-    --primary-light: 20 89 74;
+    --primary-light: 18 72 60;
     --line-strong: 40 100 85;
+    --control: 96 130 118;
     --bad-line: 110 52 48;
     --neutral-soft: 27 60 52;
     --skeleton: 33 70 61;
@@ -125,9 +127,9 @@
   --line: 29 75 64;
   --ink: 241 243 240;
   --muted: 160 184 175;
-  --primary: 31 138 112;
+  --primary: 90 200 160;
   --primary-dark: 191 235 221;
-  --primary-soft: 20 89 74;
+  --primary-soft: 18 72 60;
   --forest: 29 75 64;
   --hero-a: 29 75 64;
   --hero-b: 20 89 74;
@@ -140,14 +142,15 @@
   --bad-soft: 70 36 34;
   --info: 138 160 240;
   --info-soft: 32 46 92;
-  --primary-deep: 31 138 112;
-  --faint: 128 160 150;
+  --primary-deep: 24 124 100;
+  --faint: 140 170 160;
   --peach: 254 215 170;
   --peach-ink: 154 52 18;
   --primary-hover: 29 75 64;
   --primary-press: 29 75 64;
-  --primary-light: 20 89 74;
+  --primary-light: 18 72 60;
   --line-strong: 40 100 85;
+    --control: 96 130 118;
   --bad-line: 110 52 48;
   --neutral-soft: 27 60 52;
   --skeleton: 33 70 61;
@@ -201,7 +204,7 @@ body { @apply bg-canvas text-sm text-ink antialiased; }
   .btn-sm { @apply min-h-8 rounded-lg px-3 text-xs; }
   .btn-icon { @apply min-h-9 w-9 rounded-xl p-0; }
   .input {
-    @apply min-h-10 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink transition placeholder:text-muted hover:border-line-strong focus-visible:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/30;
+    @apply min-h-10 w-full rounded-xl border border-control bg-surface px-3.5 text-sm text-ink transition placeholder:text-muted hover:border-muted focus-visible:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/30;
   }
   /* Status galat: pasang aria-invalid="true" pada kolom yang salah. */
   .input[aria-invalid='true'] { @apply border-bad focus-visible:outline-bad/30; }
@@ -214,6 +217,14 @@ body { @apply bg-canvas text-sm text-ink antialiased; }
   .page-sub { @apply mt-1 text-sm leading-6 text-muted; }
   .badge { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium leading-4; }
   .divider { @apply border-t border-line; }
+  /* Kepadatan "Ringkas" (Pengaturan > Tampilan). Hanya untuk pointer halus (mouse); layar sentuh tetap memakai target besar. */
+  @media (pointer: fine) {
+    html[data-density='compact'] .btn { @apply min-h-9 px-3.5; }
+    html[data-density='compact'] .btn-sm { @apply min-h-8; }
+    html[data-density='compact'] .input { @apply min-h-9; }
+    html[data-density='compact'] .card { @apply p-4; }
+    html[data-density='compact'] td, html[data-density='compact'] th { @apply py-2; }
+  }
   /* Banner pesan (galat / peringatan / berhasil). Dipakai ErrorBanner, NoticeBanner, dan halaman login. */
   .banner { @apply flex items-start gap-2 rounded-xl border p-3 text-sm; }
   .banner-bad { @apply border-bad-line bg-bad-soft text-bad; }

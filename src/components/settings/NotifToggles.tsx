@@ -34,7 +34,7 @@ export default function NotifToggles({ nilaiAwal, tampilkanReview, simpan }: Pro
                   <p className="mt-0.5 text-xs text-muted">{i.ket}</p>
                 </div>
                 <button type="button" role="switch" aria-checked={nilai[i.kunci]} aria-labelledby={`l-${i.kunci}`} onClick={() => ubah(i.kunci)}
-                  className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${nilai[i.kunci] ? 'bg-primary-deep' : 'bg-line-strong'}`}>
+                  className={`relative h-7 w-12 shrink-0 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${nilai[i.kunci] ? 'bg-primary-deep' : 'bg-control'}`}>
                   <span aria-hidden className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${nilai[i.kunci] ? 'translate-x-5' : ''}`} />
                 </button>
               </li>

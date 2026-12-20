@@ -1,8 +1,8 @@
 import Link from 'next/link';
 
-export type TabId = 'akun' | 'notifikasi' | 'workspace' | 'integrasi';
+export type TabId = 'akun' | 'tampilan' | 'notifikasi' | 'workspace' | 'integrasi';
 const DAFTAR: { id: TabId; label: string; hanyaLeader?: boolean }[] = [
-  { id: 'akun', label: 'Akun saya' }, { id: 'notifikasi', label: 'Notifikasi' },
+  { id: 'akun', label: 'Akun saya' }, { id: 'tampilan', label: 'Tampilan' }, { id: 'notifikasi', label: 'Notifikasi' },
   { id: 'workspace', label: 'Workspace' }, { id: 'integrasi', label: 'Integrasi', hanyaLeader: true },
 ];
 
