@@ -1,174 +1,228 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
 import { requireMember, getProfile, isMgr } from '@/lib/auth/session';
-import { createClient } from '@/lib/supabase/server';
-import { ErrorBanner, StatusBadge, Empty, arr, isOverdue } from '@/components/ui';
+import { ErrorBanner, StatusBadge, arr, isOverdue } from '@/components/ui';
+import Avatar from '@/components/Avatar';
 import Icon from '@/components/Icon';
-import HeroArt from '@/components/HeroArt';
-import MiniCalendar from '@/components/MiniCalendar';
-import { dueLabel, greeting } from '@/lib/datetime';
-import { ago, colorFor, describeActivity, initials } from '@/lib/activity';
-import TimerCard, { FokusHariIni } from '@/components/waktu/TimerCard';
+import CheckMark from '@/components/CheckMark';
+import LiveClock from '@/components/waktu/LiveClock';
+import TimerKontrol from '@/components/waktu/TimerKontrol';
+import { dueLabel, greeting, todayKey } from '@/lib/datetime';
+import { colorFor } from '@/lib/activity';
 import { ambilTimer, sesiRentang, type Kandidat } from '@/lib/waktu-data';
-import { batasIso, perHari } from '@/lib/waktu';
-import { todayKey } from '@/lib/datetime';
-import { tambahHari } from '@/lib/kalender';  
+import { batasIso, jam, perHari } from '@/lib/waktu';
+import { awalPekan, tambahHari } from '@/lib/kalender';
+import { hariLengkap, kapital, terbilang } from '@/lib/tugas-saya';
+import { jamDesimal, kemajuanProject, pekanIni, tugasHariIni } from '@/lib/dashboard';
 
-async function startTask(id: string) {
-  'use server';
-  const { error } = await createClient().rpc('change_task_status', { p_task: id, p_to: 'in_progress' });
-  if (error) redirect(`/?error=${encodeURIComponent(error.message)}`);
-  revalidatePath('/'); revalidatePath('/my-tasks');
+type SP = { error?: string };
+const KARTU = 'rounded-lg border border-line bg-surface p-6';
+const JUDUL = 'section-title-sm';
+
+function Kepala({ judul, href, label = 'Lihat semua' }: { judul: string; href?: string; label?: string }) {
+  return (
+    <div className="mb-4 flex items-baseline justify-between gap-3">
+      <h2 className={JUDUL}>{judul}</h2>
+      {href && <Link href={href} className="shrink-0 text-sm font-medium text-primary-dark hover:underline">{label}</Link>}
+    </div>);
 }
-
-const RING: Record<string, string> = { revision: 'border-bad', in_progress: 'border-primary', in_review: 'border-warn' };
-type SP = { error?: string; f?: string; m?: string };
+const Kosong = ({ children }: { children: React.ReactNode }) => <p className="py-6 text-center text-sm text-muted">{children}</p>;
 
 export default async function Dashboard({ searchParams }: { searchParams: SP }) {
   const { sb, user, member } = await requireMember();
   const mgr = isMgr(member.role); const { name } = await getProfile();
+  const first = name.split(/\s+/)[0];
+
   const { data } = await sb.from('tasks').select('id,title,status,priority,due_at,project_id,projects(name),task_assignees(user_id,profiles!user_id(display_name))')
     .is('archived_at', null).order('due_at', { ascending: true, nullsFirst: false }).limit(500);
-  const all: any[] = data ?? [];
+  const all: any[] = (data ?? []).map((t: any) => ({ ...t, project_name: arr<any>(t.projects)[0]?.name ?? null }));
   const isMine = (t: any) => arr<any>(t.task_assignees).some((a) => a.user_id === user.id);
   const base = mgr ? all : all.filter(isMine);
   const active = base.filter((t) => !['completed', 'cancelled'].includes(t.status));
   const late = active.filter(isOverdue);
   const rev = active.filter((t) => t.status === 'revision');
   const review = active.filter((t) => t.status === 'in_review');
-  const doing = active.filter((t) => t.status === 'in_progress');
 
-  const stats = mgr
-    ? [['Tugas aktif', active.length, '/tasks', 'list', 'primary'], ['Menunggu review', review.length, '/tasks?status=in_review', 'clock', 'warn'], ['Butuh revisi', rev.length, '/tasks?status=revision', 'refresh', 'warn'], ['Terlambat', late.length, '/tasks?due=overdue', 'alert', 'bad']]
-    : [['Tugas aktif', active.length, '/my-tasks', 'list', 'primary'], ['Dikerjakan', doing.length, '/my-tasks', 'clock', 'info'], ['Perlu revisi', rev.length, '/my-tasks', 'refresh', 'warn'], ['Terlambat', late.length, '/my-tasks', 'alert', 'bad']] as const;
-  const TONE: Record<string, string> = { primary: 'bg-primary-light text-primary', info: 'bg-info-soft text-info', warn: 'bg-warn-soft text-warn', bad: 'bg-bad-soft text-bad' };
+  const hariIniKey = todayKey();
+  const hariIni = tugasHariIni(active, hariIniKey);
+  const pekan = pekanIni(base, hariIniKey);
+  const agenda = active.filter((t) => t.due_at && !isOverdue(t)).slice(0, 4);
+  const proyek = kemajuanProject(base);
 
-  // Filter daftar (dari data nyata; tiap pill menampilkan jumlahnya)
-  const filters: [string, string, any[]][] = mgr
-    ? [['all', 'Semua', active], ['review', 'Review', review], ['revision', 'Revisi', rev], ['late', 'Terlambat', late]]
-    : [['all', 'Semua', active], ['doing', 'Dikerjakan', doing], ['revision', 'Revisi', rev], ['late', 'Terlambat', late]];
-  const cur = filters.find(([k]) => k === searchParams.f) ?? filters[0];
-  const rows = cur[2].slice(0, 8);
-
-  const upNext = active.filter((t) => t.due_at && !isOverdue(t)).slice(0, 2);
-  const first = name.split(/\s+/)[0];
-  const sub = mgr ? `Ada ${active.length} tugas aktif di workspace, ${review.length} menunggu review.` : `Kamu punya ${active.length} tugas aktif, ${rev.length} butuh revisi.`;
-
-  // "Perlu perhatian": prioritas Member = revisi > terlambat; Management = review > terlambat > revisi
-  const order: [string, any[]][] = mgr ? [['review', review], ['late', late], ['revision', rev]] : [['revision', rev], ['late', late]];
-  const [kind, list] = order.find(([, l]) => l.length) ?? ['safe', [] as any[]];
-  const focus = list[0];
-  let fb: { by?: string } = {};
-  if (kind === 'revision' && focus) {
-    const { data: r } = await sb.from('task_reviews').select('reviewer_id,profiles:reviewer_id(display_name)').eq('task_id', focus.id).eq('decision', 'revision_requested').order('reviewed_at', { ascending: false }).limit(1);
-    fb = { by: arr<any>((r as any)?.[0]?.profiles)[0]?.display_name };
-  }
-  const attn = {
-    review: ['menunggu review', 'Buka review'], late: ['tugas terlambat', 'Buka tugas'], revision: [mgr ? 'butuh revisi' : 'revisi diminta', mgr ? 'Buka tugas' : 'Buka revisi'], safe: ['', ''],
-  }[kind as 'review'];
-
-  // Calm Productivity: timer fokus + ringkasan 5 hari. Kandidat = tugas milikku yang bisa dikerjakan (Dikerjakan → Revisi → To do → Belum mulai).
+  // Fokus: kandidat = tugas milikku yang bisa dikerjakan (Dikerjakan → Revisi → To do → Belum mulai)
   const URUT = ['in_progress', 'revision', 'todo', 'not_started'];
   const kandidat: Kandidat[] = active.filter((t) => isMine(t) && URUT.includes(t.status))
     .sort((a, b) => URUT.indexOf(a.status) - URUT.indexOf(b.status))
-    .map((t) => ({ id: t.id, judul: t.title, project: arr<any>(t.projects)[0]?.name ?? null }));
-  const hariIniKey = todayKey();
-  const { dariIso, sampaiIso } = batasIso(tambahHari(hariIniKey, -4), hariIniKey);
-  const [timer, sesi5] = await Promise.all([ambilTimer(sb, kandidat), sesiRentang(sb, dariIso, sampaiIso)]);
-  const hari5 = perHari(sesi5, tambahHari(hariIniKey, -4), hariIniKey);
+    .map((t) => ({ id: t.id, judul: t.title, project: t.project_name }));
+  const senin = awalPekan(hariIniKey); const minggu = tambahHari(senin, 6);
+  const { dariIso, sampaiIso } = batasIso(senin, minggu);
+  const [timer, sesiPekan, { data: anggotaRaw }] = await Promise.all([
+    ambilTimer(sb, kandidat),
+    sesiRentang(sb, dariIso, sampaiIso),
+    sb.from('workspace_members').select('user_id,role,profiles(display_name)').eq('status', 'active').eq('workspace_id', member.workspace_id),
+  ]);
+  const fokusHari = perHari(sesiPekan, senin, minggu);
+  const totalFokus = fokusHari.reduce((n, h) => n + h.fokus, 0);
+  const maksFokus = Math.max(1, ...fokusHari.map((h) => h.fokus));
+  const tim = (anggotaRaw ?? []).map((m: any) => ({
+    id: m.user_id as string, nama: (arr<any>(m.profiles)[0]?.display_name ?? 'Tanpa nama') as string, role: m.role as string,
+    aktif: all.filter((t) => !['completed', 'cancelled'].includes(t.status) && arr<any>(t.task_assignees).some((a) => a.user_id === m.user_id)).length,
+  })).sort((a, b) => b.aktif - a.aktif || a.nama.localeCompare(b.nama)).slice(0, 5);
 
-  const { data: logs } = await sb.from('activity_logs').select('id,event_type,resource_type,resource_id,metadata,created_at,profiles:actor_id(display_name)').order('created_at', { ascending: false }).limit(5);
-  const titles = new Map(all.map((t) => [t.id, t.title as string]));
+  const ringkas = mgr
+    ? `${kapital(terbilang(active.length))} tugas aktif di workspace, ${terbilang(review.length)} menunggu review${late.length ? ` dan ${terbilang(late.length)} terlambat` : ''}.`
+    : `${kapital(terbilang(hariIni.length))} tugas perlu perhatian hari ini${rev.length ? `, ${terbilang(rev.length)} butuh revisi` : ''}.`;
+
+  const t = timer.tugas; const berjalan = !!timer.aktif; const istirahat = timer.aktif?.kind === 'break';
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0 space-y-6">
-        <ErrorBanner msg={searchParams.error} />
-        <section className="relative overflow-hidden rounded-3xl p-6 md:p-9" style={{ background: 'linear-gradient(135deg, rgb(var(--art-1)), rgb(var(--art-2)))' }}>
-          <HeroArt className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] w-full" />
-          <div className="relative z-10 grid gap-6 lg:grid-cols-[1fr_330px]">
-            <div><h1 className="text-3xl font-bold tracking-tight text-ink md:text-[34px] md:leading-tight">{greeting()}, {first}</h1><p className="mt-3 max-w-md text-lg leading-snug text-muted">{sub}</p></div>
-            <div className="rounded-3xl bg-surface p-5 shadow-sm">
-              <div className="mb-3 flex items-center justify-between"><h2 className="!text-lg !font-bold">Up next</h2><span className="text-sm text-muted">Deadline</span></div>
-              {upNext.length ? <ul className="space-y-3">{upNext.map((t) => (
-                <li key={t.id}><Link href={`/tasks/${t.id}`} className="flex gap-3"><span className="w-1 shrink-0 rounded-full" style={{ background: colorFor(t.project_id) }} />
-                  <span className="min-w-0"><span className="block truncate font-semibold text-ink">{t.title}</span><span className="text-sm text-muted">{dueLabel(t.due_at)}</span></span></Link></li>))}</ul>
-                : <p className="text-sm text-muted">Tidak ada deadline mendatang.</p>}
-            </div>
-          </div>
-          <div className="h-16 lg:h-24" aria-hidden />
-        </section>
-
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <TimerCard s={timer} back="/" />
-          <FokusHariIni hari={hari5} />
+    <div className="space-y-8">
+      <ErrorBanner msg={searchParams.error} />
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b-2 border-ink pb-6">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-primary-dark">{hariLengkap()}</p>
+          <h1 className="page-title mt-2">{greeting()}, {first}</h1>
         </div>
+        <p className="max-w-sm font-serif text-xl italic leading-snug text-muted md:text-right">{ringkas}</p>
+      </header>
 
-        <section aria-label="Ringkasan" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {stats.map(([l, n, h, ic, tone]) => (
-            <Link key={l as string} href={h as string} className="flex items-center gap-3 rounded-3xl bg-surface p-4 transition-colors hover:bg-sunken">
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${TONE[tone as string]}`}><Icon name={ic as string} className="h-6 w-6" /></span>
-              <span><span className="block text-3xl font-bold leading-none text-ink">{n as number}</span><span className="text-sm text-muted">{l as string}</span></span>
-            </Link>))}
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* FOKUS BERIKUTNYA */}
+        <section aria-label="Fokus berikutnya" className="flex min-h-[300px] flex-col justify-between rounded-lg bg-[#32422C] p-6 text-[#F5F6F2] lg:col-span-7 md:p-8">
+          <div>
+            <p className="text-sm font-medium text-[#C9D6BE]">{berjalan ? (istirahat ? 'Sedang istirahat' : 'Sedang dikerjakan') : timer.dijeda ? 'Dijeda' : 'Fokus berikutnya'}</p>
+            {t ? (<>
+              <h2 className="mt-3 max-w-[26ch] font-serif text-h3 leading-tight !text-[#F5F6F2]"><Link href={`/tasks/${t.id}`} className="hover:underline">{t.judul}</Link></h2>
+              {t.project && <p className="mt-2 text-sm text-[#C9D6BE]">{t.project}</p>}
+            </>) : (<>
+              <h2 className="mt-3 font-serif text-h3 leading-tight !text-[#F5F6F2]">Belum ada tugas untuk difokuskan</h2>
+              <p className="mt-2 max-w-sm text-sm text-[#C9D6BE]">Saat ada tugas yang ditugaskan kepadamu, kamu bisa mencatat waktu kerjanya di sini.</p>
+            </>)}
+          </div>
+          {t && (
+            <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
+              <div>
+                <LiveClock base={istirahat ? 0 : timer.fokusTotal} since={timer.aktif?.started_at ?? null} className="font-serif text-h1 text-[#F5F6F2]" />
+                <p className="mt-1 text-xs text-[#C9D6BE]">{berjalan ? 'Durasi tercatat · tanpa batas waktu' : timer.fokusTotal ? 'Total fokus di tugas ini' : 'Belum ada waktu tercatat'}</p>
+              </div>
+              <TimerKontrol gelap aktif={timer.aktif ? { task_id: t.id, kind: timer.aktif.kind } : null} taskId={t.id} back="/" labelMulai={timer.dijeda ? 'Lanjutkan' : 'Mulai fokus'} />
+            </div>)}
         </section>
 
-        <section className="rounded-3xl bg-surface p-5 md:p-7" aria-label={mgr ? 'Tugas workspace' : 'Tugas saya'}>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="!text-2xl !font-bold">{mgr ? 'Tugas workspace' : 'Tugas saya'}</h2>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter tugas">
-              {filters.map(([k, label, l]) => (
-                <Link key={k} href={k === 'all' ? '/' : `/?f=${k}`} aria-current={cur[0] === k ? 'true' : undefined}
-                  className={`rounded-full px-4 py-2 text-sm font-medium ${cur[0] === k ? 'bg-primary-light text-primary' : 'bg-sunken text-muted hover:text-ink'}`}>{label}{k !== 'all' && l.length > 0 ? ` · ${l.length}` : ''}</Link>))}
-            </div>
+        {/* TUGAS HARI INI */}
+        <section aria-label="Tugas hari ini" className={`${KARTU} lg:col-span-5`}>
+          <Kepala judul="Tugas hari ini" href="/my-tasks" />
+          {hariIni.length ? (
+            <ul className="divide-y divide-line">
+              {hariIni.slice(0, 5).map((x) => (
+                <li key={x.id}>
+                  <Link href={`/tasks/${x.id}`} className="flex items-center gap-3 py-3 hover:bg-sunken/60">
+                    <CheckMark on={false} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-ink">{x.title}</span>
+                      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorFor(x.project_id) }} />
+                        <span className="truncate">{x.project_name ?? 'Tanpa project'}</span><span aria-hidden>·</span>
+                        <span className={isOverdue(x) ? 'text-bad' : ''}>{dueLabel(x.due_at)}</span>
+                      </span>
+                    </span>
+                    <StatusBadge s={x.status} />
+                  </Link>
+                </li>))}
+            </ul>) : <Kosong>Tidak ada tugas yang jatuh tempo hari ini.</Kosong>}
+        </section>
+
+        {/* JAM FOKUS */}
+        <section aria-label="Jam fokus" className={`${KARTU} lg:col-span-4`}>
+          <Kepala judul="Jam fokus" href="/time" label="Riwayat" />
+          <p className="font-serif text-h2 leading-none text-ink num">{jamDesimal(totalFokus)}<span className="ml-2 font-sans text-sm text-muted">jam pekan ini</span></p>
+          <div className="mt-6 flex h-24 items-end gap-2" role="img" aria-label={`Fokus pekan ini: ${fokusHari.map((h) => jam(h.fokus)).join(', ')}`}>
+            {fokusHari.map((h) => (
+              <div key={h.key} className="flex h-full flex-1 flex-col justify-end">
+                <span className={`block w-full rounded-t ${h.key === hariIniKey ? 'bg-primary-deep' : 'bg-primary/30'}`} style={{ height: `${Math.max(4, Math.round((h.fokus / maksFokus) * 100))}%`, opacity: h.fokus ? 1 : 0.5 }} />
+              </div>))}
           </div>
-          {!rows.length ? <Empty>{cur[0] === 'all' ? 'Belum ada tugas aktif.' : 'Tidak ada tugas pada filter ini.'}</Empty> : (
-            <ul className="divide-y divide-line">{rows.map((t) => {
-              const od = isOverdue(t); const mine = isMine(t);
-              const ring = od ? 'border-bad' : RING[t.status] ?? 'border-muted';
-              const act = mgr
-                ? t.status === 'in_review' ? <Link href={`/tasks/${t.id}`} className="btn btn-primary !rounded-2xl">Review</Link> : <Link href={`/tasks/${t.id}`} className="btn !rounded-2xl">Lihat</Link>
-                : t.status === 'revision' ? <Link href={`/tasks/${t.id}`} className="btn btn-primary !rounded-2xl">Lihat revisi</Link>
-                : t.status === 'in_progress' ? <Link href={`/tasks/${t.id}`} className="btn btn-primary !rounded-2xl">Submit</Link>
-                : ['todo', 'not_started'].includes(t.status) && mine ? <form action={startTask.bind(null, t.id)}><button className="btn !rounded-2xl !bg-primary-light !text-primary !border-transparent">Mulai</button></form>
-                : <Link href={`/tasks/${t.id}`} className="btn !rounded-2xl">Lihat</Link>;
-              return (
-                <li key={t.id} className="flex flex-wrap items-center gap-3 py-4">
-                  <span aria-hidden className={`h-7 w-7 shrink-0 rounded-full border-2 ${ring}`} />
-                  <div className="min-w-0 flex-1 basis-48">
-                    <Link href={`/tasks/${t.id}`} className="block truncate text-lg font-semibold text-ink hover:underline">{t.title}</Link>
-                    <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
-                      {t.projects?.name && <><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: colorFor(t.project_id) }} />{t.projects.name}<span aria-hidden>·</span></>}
-                      {t.due_at ? <span className={od ? 'font-medium text-bad' : ''}>{dueLabel(t.due_at)}{od && ' · Terlambat'}</span> : <span>Tanpa deadline</span>}
-                      {t.status === 'in_review' && !mgr && <span>· menunggu review</span>}
-                      {mgr && <span>· {arr<any>(t.task_assignees).map((a) => a.profiles?.display_name).filter(Boolean).join(', ') || 'Belum ditugaskan'}</span>}
-                    </p>
+          <div className="mt-2 flex gap-2 text-xs text-muted" aria-hidden>
+            {pekan.map((d) => <span key={d.key} className={`flex-1 text-center ${d.hariIni ? 'font-semibold text-ink' : ''}`}>{d.label}</span>)}
+          </div>
+        </section>
+
+        {/* KEMAJUAN PROJECT */}
+        <section aria-label="Kemajuan project" className={`${KARTU} lg:col-span-4`}>
+          <Kepala judul="Kemajuan project" href="/projects" />
+          {proyek.length ? (
+            <ul className="space-y-5">
+              {proyek.map((p) => (
+                <li key={p.id}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <Link href="/projects" className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink hover:underline">
+                      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorFor(p.id) }} /><span className="truncate">{p.nama}</span></Link>
+                    <span className="num text-sm text-muted">{p.persen}%</span>
                   </div>
-                  <StatusBadge s={t.status} />{act}
-                </li>); })}</ul>)}
-          {cur[2].length > rows.length && <Link href={mgr ? '/tasks' : '/my-tasks'} className="mt-3 inline-block text-sm font-medium text-primary">Lihat semua ({cur[2].length})</Link>}
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuenow={p.persen} aria-valuemin={0} aria-valuemax={100} aria-label={`Kemajuan ${p.nama}`}>
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${p.persen}%` }} /></div>
+                  <p className="mt-1.5 text-xs text-muted">{p.aktif} tugas aktif{p.terlambat ? <span className="text-bad"> · {p.terlambat} terlambat</span> : p.tenggatTerdekat ? ` · tenggat ${dueLabel(p.tenggatTerdekat).split(',')[0].toLowerCase()}` : ''}</p>
+                </li>))}
+            </ul>) : <Kosong>Belum ada project dengan tugas aktif.</Kosong>}
         </section>
-      </div>
 
-      <div className="min-w-0 space-y-6">
-        <MiniCalendar tasks={active} month={searchParams.m} />
-        <section className="relative overflow-hidden rounded-3xl p-6" style={{ background: 'linear-gradient(160deg, rgb(var(--art-1)), rgb(var(--art-2)))' }}>
-          <HeroArt variant="card" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 w-full" />
-          <div className="relative z-10 min-h-[200px]">
-            <p className="font-medium text-primary">Perlu perhatian</p>
-            {kind === 'safe' ? <><p className="mt-1 text-3xl font-bold leading-tight text-ink">Semua aman</p><p className="mt-1 text-sm text-muted">Tidak ada revisi, review, atau tugas terlambat.</p></> : <>
-              <p className="mt-1 text-3xl font-bold leading-tight text-ink">{list.length} {attn[0]}</p>
-              <p className="mt-1 max-w-[16rem] text-sm text-muted">{focus.title}{fb.by && ` · feedback dari ${fb.by}`}</p>
-              <Link href={`/tasks/${focus.id}`} className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-sm font-semibold text-ink">{attn[1]}<Icon name="right" className="h-4 w-4" /></Link></>}
-          </div>
+        {/* MENUNGGU REVIEW */}
+        <section aria-label="Menunggu review" className={`${KARTU} lg:col-span-4`}>
+          <Kepala judul="Menunggu review" href={mgr ? '/tasks?status=in_review' : '/my-tasks?status=direview'} />
+          {review.length ? (
+            <ul className="divide-y divide-line">
+              {review.slice(0, 4).map((x) => {
+                const pic = arr<any>(x.task_assignees).map((a) => arr<any>(a.profiles)[0]?.display_name).filter(Boolean)[0] as string | undefined;
+                return (
+                  <li key={x.id} className="flex items-center gap-3 py-3">
+                    <Avatar name={pic} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-ink">{x.title}</span>
+                      <span className="block truncate text-xs text-muted">{pic ?? 'Tanpa PIC'}{x.due_at ? ` · ${dueLabel(x.due_at)}` : ''}</span>
+                    </span>
+                    <Link href={`/tasks/${x.id}`} className="btn btn-sm shrink-0">{mgr ? 'Tinjau' : 'Lihat'}</Link>
+                  </li>); })}
+            </ul>) : <Kosong>Tidak ada tugas yang menunggu review.</Kosong>}
         </section>
-        <section className="min-w-0 overflow-hidden rounded-3xl bg-surface p-6" aria-label="Aktivitas tim">
-          <div className="mb-3 flex items-center justify-between"><h2 className="!text-xl !font-bold">Aktivitas tim</h2><Link href="/activity" className="text-sm font-medium text-primary">Lihat semua</Link></div>
-          {!logs?.length ? <p className="text-sm text-muted">Belum ada aktivitas.</p> : <ul className="space-y-4">{(logs as any[]).map((l) => {
-            const actor = arr<any>(l.profiles)[0]?.display_name ?? 'Sistem';
-            return (<li key={l.id} className="flex min-w-0 items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-ink" style={{ background: `${colorFor(actor)}33` }}>{initials(actor)}</span>
-              <div className="min-w-0 flex-1"><p className="line-clamp-3 break-words text-sm font-medium leading-snug text-ink [overflow-wrap:anywhere]"><span className="font-semibold">{actor}</span> {describeActivity(l, l.resource_type === 'task' ? titles.get(l.resource_id) : null)}</p><p className="text-sm text-muted">{ago(l.created_at)}</p></div></li>); })}</ul>}
+
+        {/* PEKAN INI */}
+        <section aria-label="Pekan ini" className={`${KARTU} lg:col-span-7`}>
+          <Kepala judul="Pekan ini" href="/calendar" label="Buka kalender" />
+          <ol className="grid grid-cols-7 gap-1.5">
+            {pekan.map((d) => (
+              <li key={d.key} aria-current={d.hariIni ? 'date' : undefined}
+                className={`flex flex-col items-center rounded py-2.5 ${d.hariIni ? 'bg-primary-deep text-on-primary' : 'bg-sunken text-ink'}`}>
+                <span className={`text-xs ${d.hariIni ? 'text-on-primary/80' : 'text-muted'}`}>{d.label}</span>
+                <span className="num mt-0.5 text-base font-semibold">{d.tanggal}</span>
+                <span className="mt-1 flex h-1.5 gap-0.5" aria-label={d.jumlah ? `${d.jumlah} tenggat` : undefined}>
+                  {Array.from({ length: Math.min(d.jumlah, 3) }, (_, i) => <span key={i} className={`h-1.5 w-1.5 rounded-full ${d.hariIni ? 'bg-on-primary' : 'bg-primary'}`} />)}
+                </span>
+              </li>))}
+          </ol>
+          {agenda.length ? (
+            <ul className="mt-4 divide-y divide-line">
+              {agenda.map((x) => (
+                <li key={x.id}><Link href={`/tasks/${x.id}`} className="flex items-center gap-3 py-2.5 hover:bg-sunken/60">
+                  <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorFor(x.project_id) }} />
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink">{x.title}</span>
+                  <span className="shrink-0 text-xs text-muted">{dueLabel(x.due_at)}</span></Link></li>))}
+            </ul>) : <Kosong>Tidak ada tenggat yang akan datang.</Kosong>}
+        </section>
+
+        {/* TIM */}
+        <section aria-label="Tim" className={`${KARTU} lg:col-span-5`}>
+          <Kepala judul="Tim" href="/team" />
+          {tim.length ? (
+            <ul className="divide-y divide-line">
+              {tim.map((m) => (
+                <li key={m.id} className="flex items-center gap-3 py-3">
+                  <Avatar name={m.nama} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-ink">{m.nama}</span>
+                    <span className="block text-xs text-muted">{m.aktif ? `${m.aktif} tugas aktif` : 'Tidak ada tugas aktif'}</span>
+                  </span>
+                  {m.id === user.id && <span className="text-xs text-muted">Kamu</span>}
+                </li>))}
+            </ul>) : <Kosong>Belum ada anggota aktif.</Kosong>}
         </section>
       </div>
     </div>

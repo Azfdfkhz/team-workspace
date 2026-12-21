@@ -4,7 +4,7 @@ import { Bar, Block, Box, Pil, Shell } from '@/components/Skeleton';
 export default function Loading() {
   return (
     <Shell>
-      <Box className="rounded-3xl bg-surface p-5 shadow-card sm:px-8 sm:py-6">
+      <Box className="rounded-3xl bg-surface p-5 border border-line sm:px-8 sm:py-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div><Bar className="h-7 w-40" /><Bar className="mt-1.5 h-3 w-16" /></div>
           <div className="flex flex-wrap items-center gap-2"><Pil w="w-28" /><Pil w="w-32" /><Pil w="w-32" /><Pil w="w-28" /><Pil w="w-20" /></div>
@@ -16,7 +16,7 @@ export default function Loading() {
           <div key={c} className="min-w-[170px] flex-1 basis-0 rounded-3xl bg-sunken p-3">
             <div className="mb-3 flex items-center justify-between px-1.5 pt-1"><Block className="h-6 w-24 rounded-full" /><Bar className="h-3.5 w-3" /></div>
             <div className="space-y-3">{Array.from({ length: n }).map((_, i) => (
-              <Box key={i} className="rounded-2xl bg-surface p-3.5 shadow-card">
+              <Box key={i} className="rounded-2xl bg-surface p-3.5 border border-line">
                 <Block className="h-[22px] w-28 rounded-full" />
                 <Bar className="mt-2 h-3.5 w-full" /><Bar className="mt-1.5 h-3.5 w-2/3" />
                 <Bar className="mt-1.5 h-3 w-16" />

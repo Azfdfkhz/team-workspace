@@ -5,10 +5,16 @@ import { hapusSesi, jedaTimer, mulaiFokus, mulaiIstirahat, selesaiTimer } from '
 
 const DASAR = 'inline-flex items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-colors disabled:cursor-wait';
 const UKURAN = { besar: 'h-11 px-5', kecil: 'h-8 px-3.5 !text-xs !rounded-xl' };
-const GAYA = {
+const GAYA_TERANG = {
   jeda: 'border border-line bg-surface text-ink hover:bg-sunken',
   istirahat: 'bg-primary-soft text-primary-dark hover:bg-primary-soft/70',
   utama: 'bg-primary-deep text-on-primary hover:bg-forest',
+};
+
+const GAYA_GELAP = {
+  jeda: 'border border-white/30 bg-transparent text-white hover:bg-white/10',
+  istirahat: 'bg-white/15 text-white hover:bg-white/25',
+  utama: 'bg-white text-[#32422C] hover:bg-[#E2E9DA]',
 };
 
 type Props = {
@@ -19,10 +25,13 @@ type Props = {
   back: string;
   ukuran?: keyof typeof UKURAN;
   labelMulai?: string;
+  /** Untuk latar gelap (kartu Fokus berikutnya di Dashboard). */
+  gelap?: boolean;
 };
 
 /** Tombol timer sesuai keadaan: Jeda · Istirahat · Selesai (fokus berjalan) / Lanjut fokus · Selesai (istirahat) / Mulai fokus. */
-export default function TimerKontrol({ aktif, taskId, back, ukuran = 'besar', labelMulai }: Props) {
+export default function TimerKontrol({ aktif, taskId, back, ukuran = 'besar', labelMulai, gelap = false }: Props) {
+  const GAYA = gelap ? GAYA_GELAP : GAYA_TERANG;
   const u = UKURAN[ukuran]; const ico = ukuran === 'besar' ? 'h-4 w-4' : 'h-3.5 w-3.5';
   const diTugasIni = !!aktif && (!taskId || aktif.task_id === taskId);
   const tombol = (aksi: (...a: any[]) => Promise<void>, args: any[], cls: string, ikon: string, teks: string, pending: string) => (

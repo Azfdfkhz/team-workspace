@@ -5,14 +5,13 @@ import { z } from 'zod';
 import { requireMember, perm } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import { ErrorBanner, PRIORITY, arr } from '@/components/ui';
-import Avatar from '@/components/Avatar';
 import Icon from '@/components/Icon';
 import PendingButton from '@/components/PendingButton';
 import { inputToIso, wibKey } from '@/lib/datetime';
 import { keyValid, tampilanValid } from '@/lib/kalender';
 import SheetSyncCard from '@/components/task/SheetSyncCard';
 import ChecklistInput from '@/components/task/ChecklistInput';
-import { PeerCheck } from '@/components/CheckMark';
+import { JudulField, TenggatField, PicPicker } from '@/components/task/BuatTugasFields';
 import { sheetWarning } from '@/lib/documents/task-sync';
 import { linkTaskSheetFromForm } from '@/lib/documents/task-sheet-link';
 
@@ -25,10 +24,10 @@ const schema = z.object({
 });
 
 const PRIO_CLS: Record<string, string> = {
-  low: 'peer-checked:border-line-strong peer-checked:bg-neutral-soft',
-  medium: 'peer-checked:border-primary peer-checked:bg-primary-soft peer-checked:text-primary-dark',
-  high: 'peer-checked:border-warn peer-checked:bg-warn-soft peer-checked:text-warn',
-  urgent: 'peer-checked:border-bad peer-checked:bg-bad-soft peer-checked:text-bad',
+  low: 'peer-checked:bg-primary-soft peer-checked:text-primary-dark peer-checked:border-b-primary',
+  medium: 'peer-checked:bg-primary-soft peer-checked:text-primary-dark peer-checked:border-b-primary',
+  high: 'peer-checked:bg-primary-soft peer-checked:text-primary-dark peer-checked:border-b-primary',
+  urgent: 'peer-checked:bg-bad-soft peer-checked:text-bad peer-checked:border-b-bad',
 };
 
 /** Kembali ke form dengan mempertahankan konteks kalender dan project. */
@@ -166,6 +165,12 @@ export default async function NewTask({
     ? `/calendar?v=${tampilanValid(q.v)}&d=${tgl || wibKey(Date.now())}&p=${tgl || wibKey(Date.now())}`
     : '/tasks';
 
+  const anggota = (members ?? []).map((m: any) => {
+    const pr = arr<any>(m.profiles)[0];
+    return { id: m.user_id as string, nama: (pr?.display_name || pr?.email || 'Tanpa nama') as string, email: (pr?.email || '') as string, role: m.role as string };
+  });
+  const errJudul = q.error?.startsWith('Judul') ? q.error : undefined;
+
   return (
     <form action={create}>
       {dariKalender && (
@@ -175,296 +180,74 @@ export default async function NewTask({
           <input type="hidden" name="_tgl" value={tgl} />
         </>
       )}
+      {q.project && <input type="hidden" name="_project" value={q.project} />}
 
-      {q.project && (
-        <input type="hidden" name="_project" value={q.project} />
-      )}
+      <header className="border-b-2 border-ink pb-6">
+        <nav aria-label="Jejak halaman" className="flex items-center gap-2 text-sm text-muted">
+          <Link href={dariKalender ? batal : '/my-tasks'} className="hover:text-ink hover:underline">{dariKalender ? 'Kalender' : 'Tugas Saya'}</Link>
+          <span aria-hidden>/</span><span className="text-ink">Buat tugas</span>
+        </nav>
+        <h1 className="page-title mt-3">Tugas baru</h1>
+        {tgl && <p className="page-sub mt-2">Tenggat sudah diisi dari tanggal yang Anda pilih di Kalender. Bisa diubah.</p>}
+      </header>
 
-      {/* HEADER */}
-      <div className="mb-6">
-        <Link
-          href={batal}
-          className="inline-flex min-h-8 items-center text-xs font-medium text-muted transition hover:text-ink"
-        >
-          <Icon name="left" className="mr-1 h-3.5 w-3.5" />{dariKalender ? 'Kembali ke Kalender' : 'Semua Tugas'}
-        </Link>
+      <div className="mt-6"><ErrorBanner msg={errJudul ? undefined : q.error} /></div>
 
-        <h1 className="page-title mt-1">
-          Buat tugas
-        </h1>
+      <div className="mt-8 grid min-w-0 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
+        <div className="min-w-0 space-y-10">
+          <JudulField serverError={errJudul} />
 
-        <p className="mt-1.5 max-w-2xl text-sm text-muted">
-          {tgl
-            ? 'Deadline sudah diisi dari tanggal yang Anda pilih di Kalender — bisa diubah.'
-            : 'Isi detail tugas, tentukan deadline, lalu pilih siapa yang mengerjakan.'}
-        </p>
-      </div>
+          <div className="min-w-0">
+            <label className="label" htmlFor="description">Deskripsi <span className="font-normal text-faint">(opsional)</span></label>
+            <textarea id="description" name="description" rows={6} placeholder="Tujuan, acuan, dan hasil yang diharapkan" className="input mt-1" />
+          </div>
 
-      <ErrorBanner msg={q.error} />
-
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-
-        {/* KOLOM KIRI */}
-        <div className="min-w-0 space-y-4">
-
-          {/* DETAIL TUGAS */}
-          <section className="card min-w-0 space-y-5" aria-labelledby="sec-detail">
-            <h2 id="sec-detail" className="text-base font-semibold text-ink">
-              Detail tugas
-            </h2>
-
-            <div className="min-w-0">
-              <label className="label" htmlFor="title">
-                Judul *
-              </label>
-
-              <input
-                id="title"
-                name="title"
-                required
-                maxLength={200}
-                autoFocus
-                placeholder="Apa yang harus dikerjakan?"
-                className="input !min-h-12 text-base font-medium"
-              />
-            </div>
-
-            <div className="min-w-0">
-              <label className="label" htmlFor="description">
-                Deskripsi / brief
-              </label>
-
-              <textarea
-                id="description"
-                name="description"
-                rows={6}
-                placeholder="Tujuan, acuan, dan hasil yang diharapkan"
-                className="input"
-              />
-            </div>
+          <section aria-labelledby="sec-cek" className="min-w-0">
+            <h2 id="sec-cek" className="label">Daftar periksa <span className="font-normal text-faint">— satu langkah per baris</span></h2>
+            <div className="mt-3"><ChecklistInput /></div>
           </section>
-
-          {/* CHECKLIST */}
-          <section className="card min-w-0 space-y-3" aria-labelledby="sec-cek">
-            <div>
-              <h2 id="sec-cek" className="text-base font-semibold text-ink">
-                Checklist
-              </h2>
-
-              <p className="mt-0.5 text-xs text-muted">
-                Opsional. Tulis satu langkah per kolom, tekan Enter untuk menambah langkah berikutnya.
-              </p>
-            </div>
-
-            <ChecklistInput />
-          </section>
-
-          {/* GOOGLE SHEET */}
-          <SheetSyncCard
-            docs={(sheets ?? []).map((d: any) => ({
-              id: d.id,
-              title: d.title,
-              docType: d.doc_type,
-            }))}
-            driveConnected={driveConnected}
-          />
         </div>
 
-        {/* KOLOM KANAN */}
-        <div className="min-w-0 space-y-4">
+        <aside className="min-w-0 rounded-lg border border-line bg-surface p-6" aria-labelledby="sec-rincian">
+          <h2 id="sec-rincian" className="section-title-sm">Rincian</h2>
+          <div className="mt-5 space-y-6">
+            <div>
+              <label className="label" htmlFor="project">Project</label>
+              <select id="project" name="project" defaultValue={proyekAwal} className="input mt-1">
+                <option value="">Tanpa project</option>
+                {(projects ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+              {!projects?.length && <p className="field-hint mt-1.5">Belum ada project. <Link href="/projects" className="underline">Buat project</Link></p>}
+            </div>
 
-          {/* PENGATURAN */}
-          <section className="card min-w-0 space-y-5" aria-labelledby="sec-atur">
-            <h2 id="sec-atur" className="text-base font-semibold text-ink">
-              Pengaturan
-            </h2>
+            <PicPicker anggota={anggota} />
+
+            <TenggatField defaultDate={tgl} />
 
             <fieldset>
               <legend className="label">Prioritas</legend>
-
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-1 grid grid-cols-4 overflow-hidden rounded border border-line">
                 {Object.entries(PRIORITY).map(([k, v]) => (
-                  <label key={k} className="min-w-0 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="priority"
-                      value={k}
-                      defaultChecked={k === 'medium'}
-                      className="peer sr-only"
-                    />
-
-                    <span
-                      className={`flex h-11 items-center justify-center rounded-xl border border-line bg-surface text-xs font-medium text-muted transition peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-primary ${PRIO_CLS[k]}`}
-                    >
-                      {v}
-                    </span>
-                  </label>
-                ))}
+                  <label key={k} className="min-w-0 cursor-pointer border-l border-line first:border-l-0">
+                    <input type="radio" name="priority" value={k} defaultChecked={k === 'medium'} className="peer sr-only" />
+                    <span className={`flex h-10 items-center justify-center border-b-2 border-transparent bg-surface px-1 text-sm font-medium text-muted transition-colors hover:bg-sunken peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-primary ${PRIO_CLS[k]}`}>{v}</span>
+                  </label>))}
               </div>
             </fieldset>
 
-            <div>
-              <label className="label" htmlFor="due">
-                Deadline (WIB)
-              </label>
-
-              <input
-                id="due"
-                name="due"
-                type="datetime-local"
-                defaultValue={tgl ? `${tgl}T17:00` : undefined}
-                className="input"
-              />
+            <div className="border-t border-line pt-6">
+              <SheetSyncCard editorial bare
+                docs={(sheets ?? []).map((d: any) => ({ id: d.id, title: d.title, docType: d.doc_type }))}
+                driveConnected={driveConnected} />
             </div>
-
-            <div>
-              <label className="label" htmlFor="project">
-                Project
-              </label>
-
-              <select
-                id="project"
-                name="project"
-                defaultValue={proyekAwal}
-                className="input"
-              >
-                <option value="">Tanpa project</option>
-
-                {(projects ?? []).map((p: any) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-
-              {!projects?.length && (
-                <p className="mt-1.5 text-xs text-muted">
-                  Belum ada project.{' '}
-                  <Link href="/projects" className="underline">
-                    Buat project
-                  </Link>
-                </p>
-              )}
-            </div>
-          </section>
-
-          {/* PIC */}
-          <section
-            className="card min-w-0 space-y-4"
-            aria-labelledby="sec-pic"
-          >
-            <div className="flex min-w-0 items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2
-                  id="sec-pic"
-                  className="text-base font-semibold text-ink"
-                >
-                  PIC
-                </h2>
-
-                <p className="mt-1 text-xs leading-5 text-muted">
-                  Pilih satu atau lebih anggota yang bertanggung jawab.
-                </p>
-              </div>
-
-            </div>
-
-            <fieldset className="min-w-0 space-y-2">
-              <legend className="sr-only">Daftar anggota tim</legend>
-
-              <div className="max-h-96 min-w-0 space-y-2 overflow-y-auto overflow-x-hidden p-0.5 pr-1.5">
-                {(members ?? []).map((m: any) => {
-                  const pr = arr<any>(m.profiles)[0];
-
-                  return (
-                    <label
-                      key={m.user_id}
-                      className="
-                        group flex min-w-0 w-full cursor-pointer
-                        items-center gap-3 rounded-xl
-                        border border-line bg-surface p-3
-                        transition-colors
-                        hover:border-primary/50 hover:bg-sunken
-                        has-[:checked]:border-primary
-                        has-[:checked]:bg-primary-soft/50
-                      "
-                    >
-                      <input
-                        type="checkbox"
-                        name="assignees"
-                        value={m.user_id}
-                        className="peer sr-only"
-                      />
-
-                      <PeerCheck />
-
-                      <div className="shrink-0">
-                        <Avatar
-                          name={pr?.display_name}
-                          size="sm"
-                        />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-ink">
-                          {pr?.display_name || 'Tanpa nama'}
-                        </p>
-
-                        <p className="truncate text-xs text-muted">
-                          {pr?.email || '-'}
-                        </p>
-                      </div>
-
-                      {m.role !== 'member' && (
-                        <span
-                          className="
-                            max-w-24 shrink-0 truncate
-                            rounded-md bg-sunken px-2 py-1
-                            text-xs font-medium text-muted
-                          "
-                        >
-                          {m.role === 'leader'
-                            ? 'Leader'
-                            : m.role === 'management'
-                              ? 'Management'
-                              : m.role}
-                        </span>
-                      )}
-                    </label>
-                  );
-                })}
-
-                {!members?.length && (
-                  <div className="rounded-xl border border-dashed border-line p-5 text-center">
-                    <p className="text-sm font-medium text-ink">
-                      Belum ada anggota aktif
-                    </p>
-
-                    <p className="mt-1 text-xs text-muted">
-                      Undang anggota melalui halaman Team.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </fieldset>
-
-          </section>
-
-        </div>
+          </div>
+        </aside>
       </div>
 
-      {/* AKSI */}
-      <div className="mt-6 flex items-center justify-end gap-3 border-t border-line pt-5 [&>*]:max-sm:flex-1">
-        <Link href={batal} className="btn">
-          Batal
-        </Link>
-
-        <PendingButton
-          className="btn btn-primary px-8"
-          pendingText="Menyimpan…"
-        >
-          Simpan tugas
-        </PendingButton>
+      <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-6">
+        <PendingButton className="btn btn-primary btn-lg px-8 max-sm:w-full" pendingText="Menyimpan…">Buat tugas</PendingButton>
+        <Link href={batal} className="btn btn-ghost btn-lg max-sm:w-full">Batal</Link>
+        <p className="text-sm text-muted sm:ml-auto">PIC akan mendapat notifikasi. Tugas muncul di Tugas Saya dan Semua Tugas.</p>
       </div>
     </form>
   );

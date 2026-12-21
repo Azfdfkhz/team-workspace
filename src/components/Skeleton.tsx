@@ -9,7 +9,7 @@ const DENYUT = 'animate-pulse motion-reduce:animate-none';
 export const Bar = ({ className = '' }: { className?: string }) => <div aria-hidden className={`${DENYUT} rounded-md bg-skeleton ${className}`} />;
 /** Kotak/pil/lingkaran abu-abu yang lebih lembut. */
 export const Block = ({ className = '' }: { className?: string }) => <div aria-hidden className={`${DENYUT} bg-skeleton/60 ${className}`} />;
-/** Pembungkus kartu: isi className dengan kelas kartu aslinya (mis. "rounded-3xl bg-surface p-6 shadow-card"). */
+/** Pembungkus kartu: isi className dengan kelas kartu aslinya (mis. "rounded-lg border border-line bg-surface p-6"). */
 export const Box = ({ className = '', style, children }: { className?: string; style?: CSSProperties; children?: ReactNode }) => (
   <div aria-hidden className={className} style={style}>{children}</div>
 );

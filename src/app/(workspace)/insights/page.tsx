@@ -30,7 +30,7 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
         <div className="flex flex-wrap items-center gap-3">
           <nav aria-label="Rentang" className="flex gap-1 rounded-2xl bg-sunken p-1">
             {RENTANG.map((x) => <Link key={x.key} href={`/insights?r=${x.key}`} aria-current={x.key === r ? 'page' : undefined}
-              className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${x.key === r ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>{x.label}</Link>)}
+              className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${x.key === r ? 'bg-surface text-ink border border-line' : 'text-muted hover:text-ink'}`}>{x.label}</Link>)}
           </nav>
           <a href={`/insights/export?r=${r}`} download className="inline-flex h-10 items-center gap-2 rounded-2xl border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-sunken"><Icon name="download" className="h-4 w-4" />Ekspor</a>
         </div>
@@ -38,7 +38,7 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
       <ErrorBanner msg={searchParams.error} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="rounded-3xl bg-surface p-6 shadow-card md:p-7" aria-labelledby="h-pola">
+        <section className="rounded-3xl bg-surface p-6 border border-line md:p-7" aria-labelledby="h-pola">
           <h2 id="h-pola" className="!text-lg !font-bold">Work Patterns</h2>
           <p className="mt-1 text-xs text-muted">Fokus (hijau) dan istirahat (pasir) · {label}</p>
           {!st.totalFokus && !st.totalIstirahat ? <p className="mt-8 rounded-2xl bg-sunken py-12 text-center text-sm text-muted">Belum ada waktu tercatat pada rentang ini.</p> : (
@@ -68,7 +68,7 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
             </div>)}
         </section>
 
-        <section className="rounded-3xl bg-surface p-6 shadow-card md:p-7" aria-labelledby="h-ref">
+        <section className="rounded-3xl bg-surface p-6 border border-line md:p-7" aria-labelledby="h-ref">
           <h2 id="h-ref" className="!text-lg !font-bold">Historical References</h2>
           <p className="mt-1 text-xs text-muted">Rata-rata fokus per tugas di tiap tahap · {label}</p>
           {!tahap.length ? <p className="mt-6 text-sm text-muted">Belum ada data tahap. Tahap diambil dari judul tugas sebelum tanda “—”, mis. “Modeling — Coconut Tree”.</p> : (
@@ -83,7 +83,7 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
         </section>
       </div>
 
-      <section className="rounded-3xl bg-surface p-6 shadow-card md:p-7" aria-labelledby="h-riwayat">
+      <section className="rounded-3xl bg-surface p-6 border border-line md:p-7" aria-labelledby="h-riwayat">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id="h-riwayat" className="!text-lg !font-bold">Riwayat sesi</h2>
           <Link href="/time" className="text-sm font-semibold text-primary-dark hover:underline">Lihat semua riwayat</Link>

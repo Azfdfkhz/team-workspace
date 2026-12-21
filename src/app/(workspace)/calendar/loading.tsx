@@ -5,7 +5,7 @@ export default function Loading() {
   return (
     <Shell>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_384px]">
-        <Box className="min-w-0 rounded-3xl bg-surface p-5 shadow-card sm:p-6">
+        <Box className="min-w-0 rounded-3xl bg-surface p-5 border border-line sm:p-6">
           <div className="mb-5 flex flex-nowrap items-center justify-between gap-3">
             <div className="flex items-center gap-1"><Bar className="mr-1 h-[26px] w-44" /><Block className="h-8 w-8 rounded-full" /><Block className="h-8 w-8 rounded-full" /></div>
             <div className="flex shrink-0 gap-1.5"><Pil w="w-16" /><Pil w="w-16" /><Pil w="w-16" /></div>
@@ -13,7 +13,7 @@ export default function Loading() {
           <div className="mb-2 grid grid-cols-7 gap-1.5">{Array.from({ length: 7 }).map((_, i) => <Bar key={i} className="mx-auto h-3 w-8" />)}</div>
           <div className="grid grid-cols-7 gap-1.5">{Array.from({ length: 35 }).map((_, i) => <Block key={i} className="h-24 rounded-xl" />)}</div>
         </Box>
-        <Box className="rounded-3xl bg-surface p-5 shadow-card sm:p-6 lg:self-start">
+        <Box className="rounded-3xl bg-surface p-5 border border-line sm:p-6 lg:self-start">
           <Bar className="h-7 w-44" /><Bar className="mt-0.5 h-3 w-60 max-w-full" />
           <div className="mt-3">{[0, 1, 2].map((i) => (
             <div key={i} className="border-t border-line/70 py-4 first:border-t-0">

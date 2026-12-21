@@ -20,7 +20,7 @@ export default function TransferOwnership({ action, members }: Props) {
       </div>
       <button type="button" className="btn" disabled={!to} onClick={() => ref.current?.showModal()}>Transfer kepemilikan…</button>
       <dialog ref={ref} aria-labelledby="transfer-judul" onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}
-        className="m-auto w-[min(92vw,420px)] rounded-3xl border border-line bg-surface p-6 text-ink shadow-card backdrop:bg-ink/40">
+        className="m-auto w-[min(92vw,420px)] rounded-dialog border border-line bg-surface p-6 text-ink shadow-pop backdrop:bg-ink/40">
         <h2 id="transfer-judul" className="text-lg font-semibold">Pindahkan kepemilikan ke {nama}?</h2>
         <p className="mt-2 text-sm leading-6 text-muted">Anda dan {nama} saling menukar role: {nama} menjadi Leader, Anda menerima role Leader sebelumnya. Hanya Leader baru yang dapat menukarnya kembali.</p>
         <form action={action} className="mt-6 flex flex-wrap justify-end gap-2">

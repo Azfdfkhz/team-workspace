@@ -10,54 +10,77 @@ import { googleUrl } from '@/lib/documents/link';
 import { isoToInput } from '@/lib/datetime';
 import DriveFolderLink from '@/components/DriveFolderLink';
 import PendingButton from '@/components/PendingButton';
-import Avatar from '@/components/Avatar';
+import Avatar, { AvatarMore } from '@/components/Avatar';
 import CheckMark, { PeerCheck } from '@/components/CheckMark';
 import TautkanSheet from '@/components/task/TautkanSheet';
 import Icon from '@/components/Icon';
 import TaskStepper from '@/components/task/TaskStepper';
-import { ago, shortActivity } from '@/lib/activity';
+import { ago, colorFor, shortActivity } from '@/lib/activity';
+import { tanggalPanjang, tenggatPanjang } from '@/lib/tugas-saya';
 import { jenisFile, ukuranFile, SUMBER_FILE } from '@/lib/task-detail';
 import WaktuTugasCard, { ReferensiWaktu } from '@/components/waktu/WaktuTugasCard';
 import { sesiTerbuka, sesiUntukTugas } from '@/lib/waktu-data';
 
-type Tab = 'detail' | 'submission' | 'komentar';
-const H2 = 'text-base font-semibold text-ink';
-const CHIP = 'inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1 text-xs';
+const H2 = 'section-title-sm';
 const SUMMARY = 'cursor-pointer list-none [&::-webkit-details-marker]:hidden';
-const MENU_ITEM = 'flex min-h-9 w-full items-center rounded-xl px-3 text-left text-sm font-medium text-ink hover:bg-sunken';
+const MENU_ITEM = 'flex min-h-9 w-full items-center rounded px-3 text-left text-sm font-medium text-ink hover:bg-sunken';
 
-/** Satu "chip" info (Project / Prioritas / Deadline / PIC). Bila `edit` diisi, chip membuka kotak kecil untuk mengubahnya. */
-function Chip({ label, children, edit, wide }: { label: string; children: ReactNode; edit?: ReactNode; wide?: boolean }) {
-  const isi = <><span className="text-muted">{label}</span>{children}{edit && <Icon name="chevron" className="h-3.5 w-3.5 text-muted" />}</>;
-  if (!edit) return <span className={CHIP}>{isi}</span>;
+/** Judul bagian: serif besar + keterangan kecil + garis tegas di bawahnya. */
+function Judul({ id, title, count, aksi }: { id: string; title: string; count?: string; aksi?: ReactNode }) {
   return (
-    <details className="group relative">
-      <summary className={`${CHIP} ${SUMMARY} hover:border-line-strong group-open:border-primary`}>{isi}</summary>
-      <div className={`absolute left-0 top-full z-20 mt-2 rounded-2xl border border-line bg-surface p-3 shadow-card ${wide ? 'w-72' : 'w-64'}`}>{edit}</div>
-    </details>
+    <div className="flex items-baseline justify-between gap-4 border-b border-ink pb-3">
+      <div className="flex min-w-0 items-baseline gap-3"><h2 id={id} className="section-title">{title}</h2>{count && <span className="num text-sm text-faint">{count}</span>}</div>
+      {aksi && <div className="shrink-0 text-sm font-medium text-primary-dark underline underline-offset-4">{aksi}</div>}
+    </div>
   );
 }
 
-/** Baris berkas pada kartu review / riwayat submission: lencana jenis, nama, info, tombol Buka. */
+/** Satu baris pada panel Rincian: label di kiri, nilai di kanan. Bila `edit` diisi, nilai membuka kotak kecil untuk mengubahnya. */
+function Baris({ label, children, edit, wide }: { label: string; children: ReactNode; edit?: ReactNode; wide?: boolean }) {
+  return (
+    <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-b border-line py-3.5 text-base">
+      <dt className="text-muted">{label}</dt>
+      <dd className="min-w-0">
+        {edit ? (
+          <details className="group relative">
+            <summary className={`${SUMMARY} -mx-1.5 flex min-h-8 items-center gap-2 rounded px-1.5 hover:bg-sunken group-open:bg-sunken`}>{children}<Icon name="chevron" className="ml-auto h-4 w-4 shrink-0 text-faint" /></summary>
+            <div className={`absolute left-0 top-full z-20 mt-2 rounded-lg border border-line bg-surface p-3 shadow-pop ${wide ? 'w-72' : 'w-64'}`}>{edit}</div>
+          </details>
+        ) : <div className="flex min-h-8 items-center gap-2">{children}</div>}
+      </dd>
+    </div>
+  );
+}
+
+/** Baris berkas: kotak jenis, nama, info, tombol Buka. */
 function FileRow({ v, url, by }: { v: any; url?: string | null; by?: string | null }) {
   const nama = v.external_url ? v.external_url : v.file_name;
   const info = [SUMBER_FILE(v), ukuranFile(v.file_size), by].filter(Boolean).join(' · ');
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-sunken p-3">
-      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-xs font-bold text-ink">{jenisFile(v)}</span>
+    <div className="flex items-center gap-4 py-3">
+      <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-line-strong bg-surface text-xs font-semibold text-ink">{jenisFile(v)}</span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-ink" title={nama}>{nama}</p>
-        {info && <p className="truncate text-xs text-muted">{info}</p>}
+        <p className="truncate text-base font-medium text-ink" title={nama}>{nama}</p>
+        {info && <p className="truncate text-sm text-muted">{info}</p>}
       </div>
       {url ? <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-sm shrink-0">Buka</a> : <span className="shrink-0 text-xs text-muted">Tidak tersedia</span>}
     </div>
   );
 }
 
+/** Tumpukan avatar PIC (maks. 3) + sisa. */
+function TumpukPic({ names }: { names: (string | undefined)[] }) {
+  return (
+    <span className="flex -space-x-1.5" aria-hidden>
+      {names.slice(0, 3).map((n, i) => <Avatar key={i} name={n} size="sm" className="ring-2 ring-canvas" />)}
+      {names.length > 3 && <AvatarMore n={names.length - 3} className="ring-2 ring-canvas" />}
+    </span>
+  );
+}
+
 export default async function TaskDetail({ params, searchParams }: { params: { taskId: string }; searchParams: { error?: string; warn?: string; tab?: string; sheet?: string } }) {
   const { sb, user, member } = await requireMember();
   const id = params.taskId; const role = member.role as Role; const mgr = isMgr(role); const bisaHapus = perm(member, 'delete');
-  const tab: Tab = searchParams.tab === 'submission' || searchParams.tab === 'komentar' ? searchParams.tab : 'detail';
   const { data: t, error: tErr } = await sb.from('tasks').select('*, projects(name), task_assignees(user_id,profiles!user_id(display_name))').eq('id', id).maybeSingle();
   if (tErr) throw new Error(`Gagal membaca tugas: ${tErr.message}`);   // error asli ditampilkan, bukan disamarkan jadi 404
   if (!t) notFound();   // RLS hides tasks the user may not see (AC-05)
@@ -144,195 +167,202 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
     {!ubah.includes('due') && <input type="hidden" name="due" value={isoToInput(t.due_at)} />}
   </>);
 
-  const tabs: [Tab, string, number | null][] = [['detail', 'Detail', null], ['submission', 'Submission', subs?.length ?? 0], ['komentar', 'Komentar', comments?.length ?? 0]];
+  const sisaCek = (items?.length ?? 0) - doneCount;
+  const sheetDoc = sheetLink ? arr<any>((sheetLink as any).documents)[0] : null;
 
   return (
     <>
-      {/* ── Ringkasan: judul, status, aksi utama, tahap, info ── */}
-      <header className="card mb-5 space-y-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <div className="min-w-0 flex-1 basis-72">
-            <p className="text-xs leading-4 text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> / {namaProject}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="page-title min-w-0 leading-snug [overflow-wrap:anywhere]">{t.title}</h1>
-              <StatusBadge s={t.status} />
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full">
-            {bisaMulai && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn btn-primary">Mulai kerjakan</PendingButton></form>}
-            {canSubmit && <a href="#kirim-hasil" className="btn btn-primary">{t.status === 'revision' ? 'Kirim ulang' : isLeader ? 'Kirim hasil' : 'Kirim untuk review'}</a>}
-            {bisaReviseOwn && <form action={reviseOwn.bind(null, id)}><PendingButton className="btn" pendingText="Membuka…">Revisi</PendingButton></form>}
-            {canReview && <>
-              <a href="#feedback" className="btn">Minta revisi</a>
-              <form action={review.bind(null, id, pending!.id)}><input type="hidden" name="decision" value="approved" /><PendingButton className="btn btn-primary">Setujui</PendingButton></form>
-            </>}
-            {adaMenu && (
-              <details className="group relative">
-                <summary className={`btn btn-icon ${SUMMARY}`} aria-label="Menu tugas"><Icon name="more" className="h-5 w-5" /></summary>
-                <div className="absolute right-0 top-full z-20 mt-2 w-64 space-y-0.5 rounded-2xl border border-line bg-surface p-2 shadow-card">
-                  {menuStatus.map(({ to }) => (
-                    <form key={to} action={setStatus.bind(null, id, to)}><PendingButton className={`${MENU_ITEM} ${to === 'cancelled' ? '!text-bad' : ''}`}>
-                      {to === 'cancelled' ? 'Batalkan tugas' : to === 'todo' ? 'Kembalikan ke To do' : t.status === 'revision' ? 'Kembali ke Dikerjakan' : 'Mulai kerjakan'}</PendingButton></form>))}
-                  {bisaBukaLagi && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className={MENU_ITEM}>Buka kembali tugas</PendingButton></form>}
-                  {mgr && !archived && <form action={setArchived.bind(null, id, true)}><PendingButton className={MENU_ITEM}>Arsipkan tugas</PendingButton></form>}
-                  {bisaHapus && (
-                    <details className="rounded-xl open:bg-bad-soft/60">
-                      <summary className={`${SUMMARY} flex min-h-9 items-center rounded-xl px-3 text-sm font-medium text-bad hover:bg-bad-soft`}>Hapus tugas…</summary>
-                      <div className="space-y-3 px-3 pb-3 pt-1">
-                        <p className="text-xs leading-5 text-muted">Salah buat tugas? Hapus permanen beserta checklist, komentar, dan submission-nya. Tidak bisa dibatalkan. Untuk menyimpan riwayat, pakai <b>Arsipkan</b>.</p>
-                        <form action={deleteTask.bind(null, id)}><PendingButton className="btn btn-danger w-full" pendingText="Menghapus…">Ya, hapus tugas ini</PendingButton></form>
-                      </div>
-                    </details>)}
-                </div>
-              </details>)}
-          </div>
+      {/* ── Kepala: jalan setapak, judul serif, status · tenggat · PIC, tahap ── */}
+      <header className="mb-10">
+        <p className="text-base text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> <span aria-hidden className="px-1.5">/</span> <span className="text-primary-dark">{namaProject}</span></p>
+        <h1 className="page-title mt-5 max-w-4xl [overflow-wrap:anywhere]">{t.title}</h1>
+        <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3 text-base">
+          <StatusBadge s={t.status} />
+          {t.due_at && <span className="text-muted">Tenggat <b className={`font-semibold ${telat ? 'text-bad' : 'text-ink'}`}>{tenggatPanjang(t.due_at)}</b>{telat && <span className="text-bad"> · Terlambat</span>}</span>}
+          {pics.length > 0 && <span className="flex items-center gap-3"><TumpukPic names={pics.map((p) => p.name)} /><b className="font-semibold text-ink">{picNames}</b></span>}
         </div>
-
-        <div className="space-y-3 rounded-2xl bg-sunken/60 px-4 py-4 sm:px-8">
+        <div className="mt-10 max-w-3xl space-y-4">
           <TaskStepper status={t.status} />
-          <p className="mx-auto max-w-xl text-center text-sm leading-6 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Chip label="Project" edit={editable ? (
-            <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('project')}
-              <label className="label" htmlFor="c-project">Pindahkan ke project</label>
-              <select id="c-project" name="project" defaultValue={t.project_id ?? ''} className="input"><option value="">Tanpa project</option>
-                {(projectRows ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-              <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
-            <b className="font-semibold text-ink">{namaProject}</b></Chip>
-          <Chip label="Prioritas" edit={editable ? (
-            <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('priority')}
-              <label className="label" htmlFor="c-priority">Prioritas</label>
-              <select id="c-priority" name="priority" defaultValue={t.priority} className="input">{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-              <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
-            <b className={`font-semibold ${t.priority === 'urgent' ? 'text-bad' : t.priority === 'high' ? 'text-warn' : 'text-ink'}`}>{PRIORITY[t.priority]}</b></Chip>
-          <Chip label="Deadline" edit={editable ? (
-            <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('due')}
-              <label className="label" htmlFor="c-due">Deadline (WIB)</label>
-              <input id="c-due" name="due" type="datetime-local" defaultValue={isoToInput(t.due_at)} className="input" />
-              <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
-            <b className={`font-semibold ${telat ? 'text-bad' : 'text-ink'}`}>{t.due_at ? fmt(t.due_at) : 'Atur tanggal'}{telat && ' · Terlambat'}</b></Chip>
-          <Chip label="PIC" wide edit={picEditable ? (
-            <form action={setAssignees.bind(null, id)} className="space-y-2"><fieldset><legend className="label">Pilih PIC</legend>
-              <div className="max-h-56 space-y-1 overflow-y-auto">
-                {[...assigneeOptions].map(([uid, name]) => <label key={uid} className="flex items-center gap-2.5 rounded-lg px-1 py-1.5 text-sm"><input type="checkbox" name="assignees" value={uid} defaultChecked={currentAssignees.has(uid)} className="peer sr-only" /><PeerCheck /><Avatar name={name} size="sm" />{name}</label>)}</div>
-              {!assigneeOptions.size && <p className="text-sm text-muted">Belum ada anggota aktif.</p>}</fieldset>
-              <PendingButton className="btn btn-primary btn-sm w-full">Simpan PIC</PendingButton></form>) : undefined}>
-            {pics.length
-              ? <><Avatar name={pics[0].name} size="sm" className="!h-5 !w-5 !text-xs" /><b className="max-w-[9rem] truncate font-semibold text-ink">{pics[0].name}</b>{pics.length > 1 && <span className="text-muted">+{pics.length - 1}</span>}</>
-              : <b className="font-semibold text-ink">Belum ada PIC</b>}</Chip>
+          <p className="text-center text-sm leading-6 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
         </div>
       </header>
+      <hr className="border-ink" />
 
-      <ErrorBanner msg={searchParams.error} />
-      <NoticeBanner msg={searchParams.warn} />
-      {sheetLink && (() => { const d = arr<any>((sheetLink as any).documents)[0]; return (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 text-sm">
-          <span className="min-w-0 text-muted">Tersimpan di Spreadsheet{' '}
-            {d?.provider_file_id ? <a href={googleUrl('sheet', d.provider_file_id)} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline">{d.title}</a> : <b className="text-ink">{d?.title}</b>}
-            {' · '}tab {(sheetLink as any).tab_title}{(sheetLink as any).row_number ? <> · baris {(sheetLink as any).row_number}</> : ' · baris belum dibuat'}
-            {(sheetLink as any).last_error && <span className="mt-1 block text-xs text-warn">Sinkron terakhir gagal: {(sheetLink as any).last_error}</span>}</span>
-          {mgr && !archived && <form action={resyncSheet.bind(null, id)}><PendingButton className="btn btn-sm" pendingText="Menyinkronkan…">Sinkronkan ulang</PendingButton></form>}
-        </div>); })()}
-      {bisaTautSheet && <TautkanSheet action={linkSheet.bind(null, id)} docs={((sheetDocs ?? []) as any[]).map((d) => ({ id: d.id, title: d.title, docType: d.doc_type }))} driveConnected={driveReady} openAwal={!!searchParams.sheet} />}
-      {archived && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-neutral-soft p-3 text-sm">
+      <div className="mt-4"><ErrorBanner msg={searchParams.error} /><NoticeBanner msg={searchParams.warn} /></div>
+      {archived && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-neutral-soft p-3 text-sm">
         <span>Tugas ini diarsipkan ({fmt(t.archived_at)}) dan bersifat baca-saja.</span>
         {mgr && <form action={setArchived.bind(null, id, false)}><PendingButton className="btn btn-sm">Kembalikan dari arsip</PendingButton></form>}</div>}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        {/* ════ Kolom kiri: tab Detail / Submission / Komentar ════ */}
-        <div className="min-w-0">
-          <nav aria-label="Bagian tugas" className="mb-5 flex gap-7 overflow-x-auto border-b border-line px-1 text-sm">
-            {tabs.map(([k, nama, n]) => (
-              <Link key={k} href={k === 'detail' ? `/tasks/${id}` : `/tasks/${id}?tab=${k}`} scroll={false} aria-current={tab === k ? 'page' : undefined}
-                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 pt-1 font-medium transition-colors ${tab === k ? 'border-primary-deep text-primary-deep' : 'border-transparent text-muted hover:text-ink'}`}>
-                {nama}{n !== null && <span className="font-normal"> · {n}</span>}</Link>))}
-          </nav>
+      <div className="mt-10 grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_380px]">
+        {/* ════ Kolom kiri: Deskripsi · Daftar periksa · Berkas dan pengajuan · Komentar ════ */}
+        <div className="min-w-0 space-y-16">
+          <section aria-labelledby="h-desk">
+            {editable ? (
+              <details className="group">
+                <summary className={`${SUMMARY} flex items-baseline justify-between gap-4 border-b border-ink pb-3`}>
+                  <h2 id="h-desk" className="section-title">Deskripsi</h2>
+                  <span className="shrink-0 text-sm font-medium text-primary-dark underline underline-offset-4"><span className="group-open:hidden">Ubah</span><span className="hidden group-open:inline">Batal</span></span>
+                </summary>
+                <p className="mt-6 whitespace-pre-wrap text-lg leading-[30px] text-ink group-open:hidden">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p>
+                <form action={updateTask.bind(null, id)} className="mt-6 hidden space-y-4 group-open:block">
+                  {simpan('title', 'description')}
+                  <div><label className="label" htmlFor="e-title">Judul *</label><input id="e-title" name="title" defaultValue={t.title} required maxLength={200} className="input" /></div>
+                  <div><label className="label" htmlFor="e-desc">Deskripsi</label><textarea id="e-desc" name="description" defaultValue={t.description ?? ''} rows={5} className="input" /></div>
+                  <PendingButton className="btn btn-primary">Simpan perubahan</PendingButton>
+                </form>
+              </details>
+            ) : (<>
+              <Judul id="h-desk" title="Deskripsi" />
+              <p className="mt-6 whitespace-pre-wrap text-lg leading-[30px] text-ink">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p></>)}
+          </section>
 
-          {tab === 'detail' && (
-            <div className="space-y-5">
-              {editable ? (
-                <details className="group card">
-                  <summary className={`${SUMMARY} flex items-center justify-between`}>
-                    <h2 className={H2}>Deskripsi</h2>
-                    <span className="btn btn-sm shrink-0"><span className="group-open:hidden">Edit</span><span className="hidden group-open:inline">Batal</span></span>
-                  </summary>
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-ink/90 group-open:hidden">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p>
-                  <form action={updateTask.bind(null, id)} className="mt-3 hidden space-y-3 group-open:block">
-                    {simpan('title', 'description')}
-                    <div><label className="label" htmlFor="e-title">Judul *</label><input id="e-title" name="title" defaultValue={t.title} required maxLength={200} className="input" /></div>
-                    <div><label className="label" htmlFor="e-desc">Deskripsi</label><textarea id="e-desc" name="description" defaultValue={t.description ?? ''} rows={5} className="input" /></div>
-                    <PendingButton className="btn btn-primary">Simpan perubahan</PendingButton>
-                  </form>
-                </details>
-              ) : (
-                <section className="card"><h2 className={`${H2} mb-3`}>Deskripsi</h2>
-                  <p className="whitespace-pre-wrap text-sm leading-7 text-ink/90">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p></section>)}
+          <section aria-labelledby="h-cek">
+            <Judul id="h-cek" title="Daftar periksa" count={items?.length ? `${doneCount} dari ${items.length} selesai` : undefined} />
+            {!!items?.length && <div className="h-0.5 bg-line" role="progressbar" aria-label="Progres daftar periksa" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((doneCount / items.length) * 100)}>
+              <div className="-mt-px h-[3px] bg-primary-deep" style={{ width: `${Math.round((doneCount / items.length) * 100)}%` }} /></div>}
+            {!items?.length && <p className="mt-5 text-base leading-6 text-muted">Belum ada langkah.{mgr && !archived ? ' Pecah tugas jadi langkah kecil agar mudah dipantau.' : ''}</p>}
+            {!!items?.length && <ul>
+              {items.map((i: any) => (
+                <li key={i.id} className="flex flex-wrap items-start gap-x-3 border-b border-line">
+                  <form action={toggleItem.bind(null, id, i.id, !i.done)} className="min-w-0 flex-1">
+                    <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-14 w-full items-center gap-4 py-3 text-left text-base leading-6 disabled:opacity-60">
+                      <CheckMark on={i.done} /><span className={`min-w-0 ${i.done ? 'text-faint line-through' : 'text-ink'}`}>{i.title}</span></PendingButton></form>
+                  {mgr && !archived && (
+                    <details className="text-xs open:w-full"><summary className="flex min-h-14 cursor-pointer list-none items-center rounded px-2 text-sm text-muted hover:text-ink [&::-webkit-details-marker]:hidden">Ubah</summary>
+                      <div className="flex flex-wrap items-center gap-2 pb-3">
+                        <form action={renameItem.bind(null, id, i.id)} className="flex gap-2"><label className="sr-only" htmlFor={`ci-${i.id}`}>Judul item</label>
+                          <input id={`ci-${i.id}`} name="title" defaultValue={i.title} required maxLength={300} className="input !min-h-[32px]" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>
+                        <form action={deleteItem.bind(null, id, i.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
+                </li>))}
+            </ul>}
+            {mgr && !archived && <form action={addItem.bind(null, id)} className="flex items-center gap-4 border-b border-dashed border-line-strong py-4">
+              <span aria-hidden className="h-5 w-5 shrink-0 rounded border border-dashed border-line-strong" />
+              <label className="sr-only" htmlFor="new-item">Langkah baru</label>
+              <input id="new-item" name="title" required maxLength={300} placeholder="Tambah item daftar periksa" className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-faint" />
+              <kbd className="hidden rounded border border-line px-1.5 text-xs text-faint sm:block">Enter</kbd>
+              <PendingButton className="sr-only">Tambah</PendingButton></form>}
+          </section>
 
-              <section className="card" aria-labelledby="h-cek">
-                <h2 id="h-cek" className={`${H2} flex items-center justify-between gap-3`}>Checklist <span className="text-xs font-normal text-muted">{doneCount}/{items?.length ?? 0}</span></h2>
-                {!!items?.length && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Progres checklist" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((doneCount / items.length) * 100)}>
-                  <div className="h-full rounded-full bg-primary-deep" style={{ width: `${Math.round((doneCount / items.length) * 100)}%` }} /></div>}
-                {!items?.length && <p className="mt-2 text-sm leading-6 text-muted">Belum ada langkah.{mgr && !archived ? ' Pecah tugas jadi langkah kecil agar mudah dipantau.' : ''}</p>}
-                {!!items?.length && <ul className="mt-3 divide-y divide-line">
-                  {items.map((i: any) => (
-                    <li key={i.id} className="flex flex-wrap items-start gap-x-3 py-1">
-                      <form action={toggleItem.bind(null, id, i.id, !i.done)} className="min-w-0 flex-1">
-                        <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-10 w-full items-start gap-3 py-2 text-left text-sm leading-6 disabled:opacity-60">
-                          <CheckMark on={i.done} /><span className={`min-w-0 ${i.done ? 'text-muted line-through' : 'text-ink'}`}>{i.title}</span></PendingButton></form>
-                      {mgr && !archived && (
-                        <details className="text-xs open:w-full"><summary className="flex min-h-10 cursor-pointer list-none items-center rounded-lg px-2 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">Edit</summary>
-                          <div className="flex flex-wrap items-center gap-2 pb-2">
-                            <form action={renameItem.bind(null, id, i.id)} className="flex gap-2"><label className="sr-only" htmlFor={`ci-${i.id}`}>Judul item</label>
-                              <input id={`ci-${i.id}`} name="title" defaultValue={i.title} required maxLength={300} className="input !min-h-[32px]" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>
-                            <form action={deleteItem.bind(null, id, i.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
-                    </li>))}
-                </ul>}
-                {mgr && !archived && <form action={addItem.bind(null, id)} className={`flex gap-2 ${items?.length ? 'mt-4 border-t border-line pt-4' : 'mt-4'}`}><label className="sr-only" htmlFor="new-item">Langkah baru</label>
-                  <input id="new-item" name="title" required maxLength={300} placeholder="Tambah langkah..." className="input !bg-sunken" />
-                  <PendingButton className="btn btn-primary shrink-0 px-5">Tambah</PendingButton></form>}
-              </section>
-            </div>)}
-
-          {tab === 'submission' && (
-            <div className="space-y-5">
-              {!cards.length && <p className="card text-sm text-muted">Belum ada submission.</p>}
-              {cards.map(({ s, vs, urls, rv }: any) => (
-                <article key={s.id} className="card space-y-4">
-                  <div><p className="text-sm font-semibold">Submission #{s.submission_number}</p>
-                    <p className="mt-0.5 text-xs text-muted">{s.profiles?.display_name} · {fmt(s.submitted_at)}</p></div>
-                  {s.message && <p className="whitespace-pre-wrap text-sm leading-6 text-ink/90">{s.message}</p>}
+          <section id="pengajuan" aria-labelledby="h-berkas" className="scroll-mt-6">
+            <Judul id="h-berkas" title="Berkas dan pengajuan" aksi={canSubmit ? <a href="#kirim-hasil">Unggah berkas</a> : undefined} />
+            {!cards.length && <p className="mt-5 text-base text-muted">Belum ada pengajuan.</p>}
+            {cards.map(({ s, vs, urls, rv }: any) => (
+              <article key={s.id} className="border-b border-line py-5">
+                <p className="text-sm text-muted"><b className="font-semibold text-ink">Pengajuan #{s.submission_number}</b> · {s.profiles?.display_name} · {fmt(s.submitted_at)}</p>
+                {s.message && <p className="mt-2 whitespace-pre-wrap text-base leading-7 text-ink/90">{s.message}</p>}
+                <div className="mt-1 divide-y divide-line">
                   {vs.map((v: any, i: number) => v.text_content
-                    ? <p key={v.id} className="whitespace-pre-wrap rounded-2xl bg-sunken p-3 text-sm">{v.text_content}</p>
-                    : <div key={v.id} className="space-y-2"><FileRow v={v} url={urls[i]} by={s.profiles?.display_name} />
-                        {v.mime_type?.startsWith('image/') && urls[i] && <Preview url={urls[i]} mime={v.mime_type} name={v.file_name} />}</div>)}
-                  {rv && <p className={`rounded-2xl p-3.5 text-sm leading-6 ${rv.decision === 'approved' ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
-                    {rv.decision === 'approved' ? 'Disetujui' : 'Revisi diminta'} oleh {rv.profiles?.display_name} · {fmt(rv.reviewed_at)}{rv.feedback && <><br />{rv.feedback}</>}</p>}
-                </article>))}
-            </div>)}
+                    ? <p key={v.id} className="whitespace-pre-wrap py-3 text-base">{v.text_content}</p>
+                    : <div key={v.id}><FileRow v={v} url={urls[i]} by={s.profiles?.display_name} />
+                        {v.mime_type?.startsWith('image/') && urls[i] && <div className="pb-3"><Preview url={urls[i]} mime={v.mime_type} name={v.file_name} /></div>}</div>)}
+                </div>
+                {rv && <p className={`mt-3 rounded p-3.5 text-sm leading-6 ${rv.decision === 'approved' ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
+                  {rv.decision === 'approved' ? 'Disetujui' : 'Revisi diminta'} oleh {rv.profiles?.display_name} · {fmt(rv.reviewed_at)}{rv.feedback && <><br />{rv.feedback}</>}</p>}
+              </article>))}
+          </section>
 
-          {tab === 'komentar' && (
-            <section className="card" aria-labelledby="h-kom"><h2 id="h-kom" className={`${H2} mb-3`}>Komentar <span className="font-normal text-muted">({comments?.length ?? 0})</span></h2>
-              <div className="mb-5 space-y-5">{(comments ?? []).map((c: any) => {
-                const mine = c.author_id === user.id;
-                return <div key={c.id} className="flex gap-3 text-sm"><Avatar name={c.profiles?.display_name} size="sm" />
-                  <div className="min-w-0 flex-1"><p className="flex flex-wrap items-baseline gap-x-2"><span className="font-semibold">{c.profiles?.display_name}</span>
-                  <span className="text-xs text-muted">{fmt(c.created_at)}{c.edited_at && ' · diedit'}</span></p><p className="mt-1 whitespace-pre-wrap leading-6">{c.body}</p>
+          <section id="komentar" aria-labelledby="h-kom" className="scroll-mt-6">
+            <Judul id="h-kom" title="Komentar" count={String(comments?.length ?? 0)} />
+            <div>{(comments ?? []).map((c: any) => {
+              const mine = c.author_id === user.id;
+              return <div key={c.id} className="flex gap-4 border-b border-line py-5"><Avatar name={c.profiles?.display_name} size="lg" />
+                <div className="min-w-0 flex-1"><p className="flex flex-wrap items-baseline gap-x-3"><span className="text-base font-semibold text-ink">{c.profiles?.display_name}</span>
+                  <span className="text-sm text-muted">{fmt(c.created_at)}{c.edited_at && ' · diedit'}</span></p>
+                  <p className="mt-1 whitespace-pre-wrap text-base leading-7 text-ink">{c.body}</p>
                   {(mine || mgr) && (
-                    <details className="mt-1.5 text-xs"><summary className="cursor-pointer py-1 text-muted hover:text-ink">{mine ? 'Edit / hapus' : 'Hapus'}</summary>
+                    <details className="mt-1.5 text-xs"><summary className="cursor-pointer py-1 text-muted hover:text-ink">{mine ? 'Ubah / hapus' : 'Hapus'}</summary>
                       <div className="mt-1 flex flex-wrap items-start gap-2">
                         {mine && <form action={editComment.bind(null, id, c.id)} className="flex gap-2"><label className="sr-only" htmlFor={`cm-${c.id}`}>Isi komentar</label>
                           <textarea id={`cm-${c.id}`} name="body" defaultValue={c.body} required maxLength={5000} rows={2} className="input py-2" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>}
                         <form action={deleteComment.bind(null, id, c.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
-                  </div></div>; })}
-                {!comments?.length && <p className="text-sm text-muted">Belum ada komentar.</p>}</div>
-              <form action={addComment.bind(null, id)} className="flex gap-3 border-t border-line pt-4"><label className="sr-only" htmlFor="body">Komentar</label>
-                <input id="body" name="body" required className="input" placeholder="Tulis komentar" /><PendingButton className="btn">Kirim</PendingButton></form></section>)}
+                </div></div>; })}
+              {!comments?.length && <p className="border-b border-line py-5 text-base text-muted">Belum ada komentar.</p>}</div>
+            <form action={addComment.bind(null, id)} className="mt-6 rounded border border-line-strong bg-surface focus-within:border-primary focus-within:outline focus-within:outline-2 focus-within:outline-primary/30">
+              <label className="sr-only" htmlFor="body">Komentar</label>
+              <textarea id="body" name="body" required rows={3} placeholder="Tulis komentar" className="block w-full resize-y rounded bg-transparent px-4 pt-4 text-base outline-none placeholder:text-faint" />
+              <div className="flex justify-end p-3"><PendingButton className="btn btn-sm">Kirim</PendingButton></div></form>
+          </section>
         </div>
 
-        {/* ════ Kolom kanan: kartu aksi sesuai tahap + Aktivitas ════ */}
-        <aside className="space-y-5" aria-label="Aksi dan aktivitas">
+        {/* ════ Kolom kanan: Rincian · aksi sesuai tahap · Riwayat ════ */}
+        <aside className="space-y-12" aria-label="Rincian, aksi, dan riwayat">
+          <section aria-labelledby="h-rincian">
+            <h2 id="h-rincian" className="section-title border-b border-ink pb-3">Rincian</h2>
+            <dl>
+              <Baris label="Status"><StatusBadge s={t.status} /></Baris>
+              <Baris label="PIC" wide edit={picEditable ? (
+                <form action={setAssignees.bind(null, id)} className="space-y-2"><fieldset><legend className="label">Pilih PIC</legend>
+                  <div className="max-h-56 space-y-1 overflow-y-auto">
+                    {[...assigneeOptions].map(([uid, name]) => <label key={uid} className="flex items-center gap-2.5 rounded px-1 py-1.5 text-sm"><input type="checkbox" name="assignees" value={uid} defaultChecked={currentAssignees.has(uid)} className="peer sr-only" /><PeerCheck /><Avatar name={name} size="sm" />{name}</label>)}</div>
+                  {!assigneeOptions.size && <p className="text-sm text-muted">Belum ada anggota aktif.</p>}</fieldset>
+                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan PIC</PendingButton></form>) : undefined}>
+                {pics.length ? <><TumpukPic names={pics.map((p) => p.name)} /><span className="min-w-0 truncate font-medium text-ink">{picNames}</span></> : <span className="text-faint">Belum ada PIC</span>}</Baris>
+              <Baris label="Tenggat" edit={editable ? (
+                <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('due')}
+                  <label className="label" htmlFor="c-due">Tenggat (WIB)</label>
+                  <input id="c-due" name="due" type="datetime-local" defaultValue={isoToInput(t.due_at)} className="input" />
+                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
+                {t.due_at ? <span className={`num font-medium ${telat ? 'text-bad' : 'text-ink'}`}>{tenggatPanjang(t.due_at)}</span> : <span className="text-faint">Atur tanggal</span>}</Baris>
+              <Baris label="Prioritas" edit={editable ? (
+                <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('priority')}
+                  <label className="label" htmlFor="c-priority">Prioritas</label>
+                  <select id="c-priority" name="priority" defaultValue={t.priority} className="input">{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
+                <span className={`font-medium ${t.priority === 'urgent' ? 'text-bad' : t.priority === 'high' ? 'text-warn' : 'text-ink'}`}>{PRIORITY[t.priority]}</span></Baris>
+              <Baris label="Project" edit={editable ? (
+                <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('project')}
+                  <label className="label" htmlFor="c-project">Pindahkan ke project</label>
+                  <select id="c-project" name="project" defaultValue={t.project_id ?? ''} className="input"><option value="">Tanpa project</option>
+                    {(projectRows ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
+                <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.project_id ? colorFor(t.project_id) : 'transparent', border: t.project_id ? undefined : '1px dashed rgb(var(--line-strong))' }} />
+                <span className="min-w-0 truncate font-medium text-ink">{namaProject}</span></Baris>
+              <Baris label="Spreadsheet">
+                {sheetLink
+                  ? (sheetDoc?.provider_file_id ? <a href={googleUrl('sheet', sheetDoc.provider_file_id)} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate font-medium text-ink underline underline-offset-4">{sheetDoc.title}</a> : <span className="min-w-0 truncate font-medium text-ink">{sheetDoc?.title}</span>)
+                  : <span className="text-faint">Belum ditautkan</span>}</Baris>
+              <Baris label="Dibuat"><span className="num text-ink">{tanggalPanjang(t.created_at)}</span></Baris>
+            </dl>
+            {sheetLink && (
+              <div className="mt-3 text-sm text-muted">
+                Tab {(sheetLink as any).tab_title}{(sheetLink as any).row_number ? <> · baris {(sheetLink as any).row_number}</> : ' · baris belum dibuat'}
+                {(sheetLink as any).last_error && <span className="mt-1 block text-xs text-warn">Sinkron terakhir gagal: {(sheetLink as any).last_error}</span>}
+                {mgr && !archived && <form action={resyncSheet.bind(null, id)} className="mt-2"><PendingButton className="btn btn-sm" pendingText="Menyinkronkan…">Sinkronkan ulang</PendingButton></form>}
+              </div>)}
+          </section>
+
+          {bisaTautSheet && <TautkanSheet action={linkSheet.bind(null, id)} docs={((sheetDocs ?? []) as any[]).map((d) => ({ id: d.id, title: d.title, docType: d.doc_type }))} driveConnected={driveReady} openAwal={!!searchParams.sheet} />}
+
+          {(bisaMulai || canSubmit || bisaReviseOwn || canReview || adaMenu) && (
+            <div className="space-y-3">
+              {bisaMulai && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn btn-primary btn-lg w-full">Mulai kerjakan</PendingButton></form>}
+              {canSubmit && <a href="#kirim-hasil" className="btn btn-primary btn-lg w-full">{t.status === 'revision' ? 'Kirim ulang' : isLeader ? 'Kirim hasil' : 'Ajukan untuk review'}</a>}
+              {canSubmit && sisaCek > 0 && <p className="text-sm text-muted">Masih ada {sisaCek} item daftar periksa yang belum selesai.</p>}
+              {bisaReviseOwn && <form action={reviseOwn.bind(null, id)}><PendingButton className="btn btn-lg w-full" pendingText="Membuka…">Revisi</PendingButton></form>}
+              {canReview && <div className="grid grid-cols-2 gap-3">
+                <a href="#feedback" className="btn btn-lg">Minta revisi</a>
+                <form action={review.bind(null, id, pending!.id)}><input type="hidden" name="decision" value="approved" /><PendingButton className="btn btn-primary btn-lg w-full">Setujui</PendingButton></form></div>}
+              {adaMenu && (
+                <details className="group relative">
+                  <summary className={`btn w-full ${SUMMARY}`} aria-label="Menu tugas">Aksi lain<Icon name="chevron" className="h-4 w-4" /></summary>
+                  <div className="absolute inset-x-0 top-full z-20 mt-2 space-y-0.5 rounded-lg border border-line bg-surface p-2 shadow-pop">
+                    {menuStatus.map(({ to }) => (
+                      <form key={to} action={setStatus.bind(null, id, to)}><PendingButton className={`${MENU_ITEM} ${to === 'cancelled' ? '!text-bad' : ''}`}>
+                        {to === 'cancelled' ? 'Batalkan tugas' : to === 'todo' ? 'Kembalikan ke To do' : t.status === 'revision' ? 'Kembali ke Dikerjakan' : 'Mulai kerjakan'}</PendingButton></form>))}
+                    {bisaBukaLagi && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className={MENU_ITEM}>Buka kembali tugas</PendingButton></form>}
+                    {mgr && !archived && <form action={setArchived.bind(null, id, true)}><PendingButton className={MENU_ITEM}>Arsipkan tugas</PendingButton></form>}
+                    {bisaHapus && (
+                      <details className="rounded open:bg-bad-soft/60">
+                        <summary className={`${SUMMARY} flex min-h-9 items-center rounded px-3 text-sm font-medium text-bad hover:bg-bad-soft`}>Hapus tugas…</summary>
+                        <div className="space-y-3 px-3 pb-3 pt-1">
+                          <p className="text-xs leading-5 text-muted">Salah buat tugas? Hapus permanen beserta checklist, komentar, dan submission-nya. Tidak bisa dibatalkan. Untuk menyimpan riwayat, pakai <b>Arsipkan</b>.</p>
+                          <form action={deleteTask.bind(null, id)}><PendingButton className="btn btn-danger w-full" pendingText="Menghapus…">Ya, hapus tugas ini</PendingButton></form>
+                        </div>
+                      </details>)}
+                  </div>
+                </details>)}
+            </div>)}
+
           {isAssignee && (
             <>
               <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
@@ -340,7 +370,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             </>)}
 
           {revisi && (
-            <div role="note" className="rounded-2xl border border-bad-line bg-bad-soft p-5 text-sm leading-6 text-bad">
+            <div role="note" className="rounded border border-bad-line bg-bad-soft p-5 text-sm leading-6 text-bad">
               <p className="font-semibold">Catatan revisi dari {revisi.profiles?.display_name ?? 'reviewer'}</p>
               <p className="mt-1 whitespace-pre-wrap">{revisi.feedback}</p>
             </div>)}
@@ -379,9 +409,9 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
               </div>
               <div className="space-y-2">
                 {pendingCard.vs.map((v: any, i: number) => v.text_content
-                  ? <p key={v.id} className="whitespace-pre-wrap rounded-2xl bg-sunken p-3 text-sm">{v.text_content}</p>
+                  ? <p key={v.id} className="whitespace-pre-wrap rounded bg-sunken p-3 text-sm">{v.text_content}</p>
                   : <FileRow key={v.id} v={v} url={pendingCard.urls[i]} by={pendingCard.s.profiles?.display_name} />)}
-                {pendingCard.s.message && <p className="whitespace-pre-wrap rounded-2xl bg-sunken p-3 text-sm italic leading-6 text-ink/80">“{pendingCard.s.message}”</p>}
+                {pendingCard.s.message && <p className="whitespace-pre-wrap rounded bg-sunken p-3 text-sm italic leading-6 text-ink/80">“{pendingCard.s.message}”</p>}
                 {!pendingCard.vs.length && !pendingCard.s.message && <p className="text-sm text-muted">Submission tanpa berkas.</p>}
               </div>
               {canReview && (
@@ -398,21 +428,22 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             <section className="card space-y-3" aria-labelledby="h-final">
               <h2 id="h-final" className={H2}>Hasil akhir · Submission #{latest.s.submission_number}</h2>
               {latest.vs.map((v: any, i: number) => v.text_content
-                ? <p key={v.id} className="whitespace-pre-wrap rounded-2xl bg-sunken p-3 text-sm">{v.text_content}</p>
+                ? <p key={v.id} className="whitespace-pre-wrap rounded bg-sunken p-3 text-sm">{v.text_content}</p>
                 : <FileRow key={v.id} v={v} url={latest.urls[i]} by={latest.s.profiles?.display_name} />)}
               {latest.s.message && <p className="whitespace-pre-wrap text-sm italic leading-6 text-ink/80">“{latest.s.message}”</p>}
             </section>)}
 
-          <section className="card" aria-labelledby="h-akt">
-            <h2 id="h-akt" className={`${H2} mb-3`}>Aktivitas</h2>
-            {!logs?.length ? <p className="text-sm text-muted">Belum ada aktivitas.</p> : (
-              <ul className="relative space-y-4 before:absolute before:bottom-1 before:left-[3px] before:top-2 before:w-px before:bg-line">
-                {(logs as any[]).map((l) => (
-                  <li key={l.id} className="relative flex gap-3">
-                    <span aria-hidden className="relative z-10 mt-[7px] h-[7px] w-[7px] shrink-0 rounded-full bg-primary-deep" />
-                    <div className="min-w-0"><p className="text-sm font-medium leading-5 text-ink">{shortActivity(l)}</p>
-                      <p className="mt-0.5 text-xs text-muted">{arr<any>(l.profiles)[0]?.display_name ?? 'Sistem'} · {ago(l.created_at)}</p></div>
-                  </li>))}
+
+          <section aria-labelledby="h-akt">
+            <h2 id="h-akt" className="section-title border-b border-ink pb-3">Riwayat</h2>
+            {!logs?.length ? <p className="mt-5 text-base text-muted">Belum ada aktivitas.</p> : (
+              <ul>
+                {(logs as any[]).map((l) => { const nama = arr<any>(l.profiles)[0]?.display_name ?? 'Sistem'; return (
+                  <li key={l.id} className="flex gap-4 border-b border-line py-4">
+                    <Avatar name={nama} size="md" />
+                    <div className="min-w-0"><p className="text-base leading-6 text-ink"><b className="font-semibold">{nama}</b> {shortActivity(l)}</p>
+                      <p className="mt-0.5 text-sm text-muted">{ago(l.created_at)}</p></div>
+                  </li>); })}
               </ul>)}
           </section>
         </aside>

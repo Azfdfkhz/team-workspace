@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 // /api/desktop authenticates itself with a Bearer token (no cookies), so the cookie redirect must not apply to it.
-const PUBLIC = ['/login', '/auth', '/invite', '/api/desktop'];
+const PUBLIC = ['/login', '/auth', '/invite', '/api/desktop', '/styleguide']; // /styleguide: 404 di produksi (lihat halamannya)
 export async function middleware(req: NextRequest) {
   // Bila Supabase mengembalikan ?code=... ke halaman lain (mis. Redirect URL belum didaftarkan), teruskan ke /auth/callback
   // supaya login Google tetap selesai, bukan dibuang ke halaman login.
@@ -23,4 +23,4 @@ export async function middleware(req: NextRequest) {
   if (!user && !open) return NextResponse.redirect(new URL('/login', req.url));
   return res;
 }
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|fonts/).*)'] };

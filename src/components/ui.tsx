@@ -11,7 +11,7 @@ export const arr = <T,>(x: T | T[] | null | undefined): T[] =>
 export const STATUS: Record<string, { label: string; cls: string; dot: string }> = {
   not_started: { label: 'Belum mulai',  cls: 'bg-neutral-soft text-muted',    dot: 'bg-muted' },
   todo:        { label: 'To do',         cls: 'bg-neutral-soft text-ink',      dot: 'bg-muted' },
-  in_progress: { label: 'Dikerjakan',    cls: 'bg-primary-light text-primary', dot: 'bg-primary' },
+  in_progress: { label: 'Dikerjakan',    cls: 'bg-info-soft text-info',        dot: 'bg-info' },
   in_review:   { label: 'Direview',      cls: 'bg-warn-soft text-warn',        dot: 'bg-warn' },
   revision:    { label: 'Revisi',        cls: 'bg-bad-soft text-bad',          dot: 'bg-bad' },
   completed:   { label: 'Selesai',       cls: 'bg-ok-soft text-ok',            dot: 'bg-ok' },
@@ -24,7 +24,7 @@ export const PRIORITY: Record<string, string> = {
 
 export const PRIORITY_CLS: Record<string, string> = {
   low:    'text-muted',
-  medium: 'text-primary',
+  medium: 'text-primary-dark',
   high:   'text-warn',
   urgent: 'text-bad font-semibold',
 };
@@ -54,6 +54,31 @@ export const StatusBadge = ({ s }: { s: string }) => {
   );
 };
 
+/* ── List header (judul bagian + garis tegas) ──────────── */
+/** Pola judul bagian: judul serif, jumlah kecil, tautan "Lihat semua", lalu garis tegas yang membuka daftar baris. */
+export const ListHeader = ({ title, count, href, linkLabel = 'Lihat semua' }: { title: string; count?: string; href?: string; linkLabel?: string }) => (
+  <div className="flex items-baseline justify-between gap-4 border-b border-ink pb-3">
+    <div className="flex min-w-0 items-baseline gap-4">
+      <h2 className="section-title-sm !text-[28px] !leading-[34px] !font-normal">{title}</h2>
+      {count && <span className="num text-sm text-faint">{count}</span>}
+    </div>
+    {href && <Link href={href} className="shrink-0 text-sm font-medium text-primary-dark underline underline-offset-4 hover:text-forest">{linkLabel}</Link>}
+  </div>
+);
+
+/* ── Page hero (Phase 03): eyebrow kecil · judul serif besar · kalimat pengantar italic · aksi di kanan ── */
+export const PageHero = ({ eyebrow, title, lead, action, id }: { eyebrow?: ReactNode; title: ReactNode; lead?: ReactNode; action?: ReactNode; id?: string }) => (
+  <header className="mb-10 md:mb-12">
+    {eyebrow && <p className="mb-4 text-sm font-medium text-primary-dark">{eyebrow}</p>}
+    <h1 id={id} className="page-title">{title}</h1>
+    {(lead || action) && (
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        {lead ? <p className="max-w-3xl font-serif text-xl italic leading-8 text-muted md:text-lead">{lead}</p> : <span />}
+        {action && <div className="flex flex-wrap items-center gap-3">{action}</div>}
+      </div>)}
+  </header>
+);
+
 /* ── Page header ───────────────────────────────────────── */
 export const PageHeader = ({
   title,
@@ -64,7 +89,7 @@ export const PageHeader = ({
   sub?: string;
   action?: ReactNode;
 }) => (
-  <div className="mb-6 flex flex-wrap items-start justify-between gap-4 md:mb-8">
+  <div className="mb-8 flex flex-wrap items-start justify-between gap-4 md:mb-12">
     <div className="min-w-0">
       <h1 className="page-title">{title}</h1>
       {sub && <p className="page-sub">{sub}</p>}
@@ -137,7 +162,7 @@ export function TaskRow({ t }: { t: any }) {
       <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs">
         {t.due_at && (
           <span
-            className={`rounded-md px-2 py-0.5 ${
+            className={`rounded px-2 py-0.5 ${
               overdue ? 'bg-bad-soft font-medium text-bad' : 'bg-sunken text-muted'
             }`}
           >

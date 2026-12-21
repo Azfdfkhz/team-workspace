@@ -111,7 +111,7 @@ export default async function DocumentPage({ params, searchParams }: { params: {
               })}
             </nav>)}
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <section className="doc-paper rounded-3xl border border-line shadow-card" aria-label={`Isi dokumen${docTab && docTabs.length > 1 ? `: ${docTab.title}` : ''}`}>
+            <section className="doc-paper rounded-3xl border border-line" aria-label={`Isi dokumen${docTab && docTabs.length > 1 ? `: ${docTab.title}` : ''}`}>
               <div data-doc-scroll tabIndex={0} className="doc-scroll rounded-3xl px-6 py-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:px-12 sm:py-10">
                 {model.blocks.length ? <DocBody blocks={model.blocks} /> : <p className="py-10 text-center text-base text-doc-muted">{docTabs.length > 1 ? 'Tab ini masih kosong.' : 'Dokumen ini masih kosong.'}</p>}
                 {model.truncated && <p className="mx-auto mt-6 max-w-[46rem] rounded-xl bg-warn-soft p-3 text-sm text-warn">Tab ini sangat panjang, sebagian isi tidak ditampilkan. Buka di Google Docs untuk membaca semuanya.</p>}

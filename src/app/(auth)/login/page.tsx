@@ -164,7 +164,7 @@ export default function Login() {
           <div role="tablist" aria-label="Masuk atau daftar" className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1.5">
             {([['masuk', 'Masuk'], ['daftar', 'Daftar']] as const).map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => ganti(k)}
-                className={`min-h-11 rounded-xl text-base font-semibold transition-colors ${tab === k ? 'bg-primary-deep text-on-primary shadow-sm' : 'text-ink/70 hover:bg-sunken hover:text-ink'}`}>{l}</button>))}
+                className={`min-h-11 rounded-xl text-base font-semibold transition-colors ${tab === k ? 'bg-primary-deep text-on-primary border border-line' : 'text-ink/70 hover:bg-sunken hover:text-ink'}`}>{l}</button>))}
           </div>
 
           {err && <div role="alert" className="banner banner-bad text-sm leading-6">{err}</div>}

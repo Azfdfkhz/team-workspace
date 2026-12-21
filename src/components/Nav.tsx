@@ -46,19 +46,19 @@ export default function Nav({ workspace, roleLabel, memberCount, myCount, review
   const aktifMobile = (h: string) => (h === '/more' ? !utama.some(on) : on(h));
   const link = (i: Item) => (
     <Link key={i.href} href={i.href} aria-current={on(i.href) ? 'page' : undefined}
-      className={`flex h-[42px] items-center gap-3 rounded-xl px-3.5 text-sm transition-colors ${on(i.href) ? 'bg-primary-soft font-semibold text-primary-dark' : 'font-medium text-muted hover:bg-sunken hover:text-ink'}`}>
+      className={`relative flex h-[42px] items-center gap-3 rounded px-3.5 text-sm transition-colors ${on(i.href) ? 'bg-primary-soft font-semibold text-ink before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-l before:bg-primary-deep' : 'font-medium text-muted hover:bg-sunken hover:text-ink'}`}>
       <Icon name={i.icon} className="h-5 w-5 shrink-0" />{i.label}
-      {!!i.badge && <span className="ml-auto flex h-5 min-w-6 items-center justify-center rounded-full bg-sunken px-1.5 text-xs font-semibold text-ink" aria-label={`${i.badge} item`}>{i.badge}</span>}
+      {!!i.badge && <span className={`ml-auto flex h-5 min-w-6 items-center justify-center rounded-full border border-line px-1.5 text-xs font-semibold text-ink ${on(i.href) ? 'bg-surface' : 'bg-sunken'}`} aria-label={`${i.badge} item`}>{i.badge}</span>}
     </Link>
   );
   const head = 'px-3.5 text-xs font-semibold uppercase leading-none tracking-[.08em] text-muted';
 
   return (
     <>
-      <aside className="fixed bottom-5 left-5 top-5 z-20 hidden w-[264px] flex-col overflow-y-auto rounded-3xl bg-surface p-5 shadow-card lg:flex [&>*]:shrink-0">
+      <aside className="fixed bottom-5 left-5 top-5 z-20 hidden w-[264px] flex-col overflow-y-auto rounded-lg border border-line bg-surface p-5 border border-line lg:flex [&>*]:shrink-0">
         <Link href="/" className="mb-5 flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-xl font-bold text-on-primary">T</span>
-          <span className="text-xl font-bold tracking-tight text-ink">Teamspace</span>
+          <span className="font-serif text-2xl font-medium tracking-tight text-ink">Teamspace</span>
         </Link>
         <div className="mb-[26px]">
           <WorkspaceSwitcher items={workspaces} canCreate={canCreateWorkspace} summary={<>
@@ -88,7 +88,7 @@ export default function Nav({ workspace, roleLabel, memberCount, myCount, review
           <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold leading-tight text-ink">{userName}</p><p className="text-xs leading-tight text-muted">{roleLabel}</p></div>
           <details className="group relative">
             <summary aria-label="Menu akun" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-xl text-muted hover:bg-sunken hover:text-ink [&::-webkit-details-marker]:hidden"><Icon name="more" className="h-5 w-5" /></summary>
-            <div className="absolute bottom-11 right-0 w-36 rounded-2xl border border-line bg-surface p-1.5 shadow-card">{signOut}</div>
+            <div className="absolute bottom-11 right-0 w-36 rounded-lg border border-line bg-surface p-1.5 shadow-pop">{signOut}</div>
           </details>
         </div>
       </aside>
@@ -117,7 +117,7 @@ function ProjectLinks({ projects, path, selected }: { projects: NavProject[]; pa
         const aktif = path === '/tasks' && selected === pr.id;
         return (
           <Link key={pr.id} href={pr.href} aria-current={aktif ? 'page' : undefined}
-            className={`flex h-[39px] items-center gap-3 rounded-xl px-3.5 text-sm transition-colors ${aktif ? 'bg-primary-soft font-semibold text-primary-dark' : 'text-muted hover:bg-sunken hover:text-ink'}`}>
+            className={`relative flex h-[39px] items-center gap-3 rounded px-3.5 text-sm transition-colors ${aktif ? 'bg-primary-soft font-semibold text-ink before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-l before:bg-primary-deep' : 'text-muted hover:bg-sunken hover:text-ink'}`}>
             <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: pr.color }} /><span className="truncate">{pr.name}</span>
             <span className="ml-auto text-sm">{pr.count}</span>
           </Link>);

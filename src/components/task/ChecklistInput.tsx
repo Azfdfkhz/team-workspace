@@ -33,7 +33,7 @@ export default function ChecklistInput({ placeholders = ['Riset referensi', 'Bua
       <ul className="space-y-2.5">
         {rows.map((r, i) => (
           <li key={r.k} className="flex items-center gap-2.5">
-            <span aria-hidden className="h-5 w-5 shrink-0 rounded-md border-2 border-line-strong" />
+            <span aria-hidden className="h-5 w-5 shrink-0 rounded border-2 border-dashed border-control" />
             <label className="sr-only" htmlFor={`cek-${r.k}`}>Langkah {i + 1}</label>
             <input
               id={`cek-${r.k}`} name="checklist" value={r.v} maxLength={300} autoComplete="off"
@@ -43,18 +43,16 @@ export default function ChecklistInput({ placeholders = ['Riset referensi', 'Bua
                 if (e.key === 'Enter') { e.preventDefault(); if (r.v.trim()) tambahSetelah(r.k); }
                 else if (e.key === 'Backspace' && !r.v && rows.length > 1) { e.preventDefault(); hapus(r.k); }
               }}
-              placeholder={placeholders[i] ?? 'Langkah berikutnya'} className="input !min-h-10 min-w-0 flex-1" />
+              placeholder={placeholders[i] ?? 'Langkah berikutnya'} className="input !min-h-10 min-w-0 flex-1 !border-0 !border-b !border-line !rounded-none !bg-transparent !px-0 focus:!border-primary" />
             <button type="button" onClick={() => hapus(r.k)} aria-label={`Hapus langkah ${i + 1}`}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-bad">
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-sunken hover:text-bad">
               <Icon name="close" className="h-4 w-4" />
             </button>
           </li>))}
       </ul>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <button type="button" onClick={() => tambahSetelah(null)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary-soft px-4 text-xs font-semibold text-primary-dark transition-colors hover:bg-primary-soft/70">
-          <Icon name="plus" className="h-4 w-4" />Tambah langkah</button>
-        <span className="text-xs text-muted" aria-live="polite">{isi} langkah</span>
-      </div>
+      <button type="button" onClick={() => tambahSetelah(null)} className="mt-3 inline-flex h-9 items-center gap-1.5 text-sm font-medium text-primary-dark hover:underline">
+        <Icon name="plus" className="h-4 w-4" />Tambah item</button>
+      <p className="mt-2 text-xs text-muted" aria-live="polite">Tekan Enter untuk item baru, Backspace di baris kosong untuk menghapus.{isi ? ` · ${isi} item` : ''}</p>
     </div>
   );
 }

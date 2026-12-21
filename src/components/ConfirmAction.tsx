@@ -26,7 +26,7 @@ export default function ConfirmAction({ action, title, message, confirmLabel, pe
     <>
       <button type="button" aria-label={triggerLabel} title={triggerLabel} className={triggerClassName} onClick={() => ref.current?.showModal()}>{trigger}</button>
       <dialog ref={ref} aria-labelledby={tid} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}
-        className="m-auto w-[min(92vw,420px)] rounded-3xl border border-line bg-surface p-6 text-ink shadow-card backdrop:bg-ink/40">
+        className="m-auto w-[min(92vw,420px)] rounded-dialog border border-line bg-surface p-6 text-ink shadow-pop backdrop:bg-ink/40">
         <h2 id={tid} className="text-lg font-semibold">{title}</h2>
         <div className="mt-2 text-sm leading-6 text-muted">{message}</div>
         <form action={action} className="mt-6 flex flex-wrap justify-end gap-2">

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import CheckMark from '@/components/CheckMark';
 import { StatusBadge, isOverdue } from '@/components/ui';
 import PendingButton from '@/components/PendingButton';
 import { dueLabel } from '@/lib/datetime';
@@ -16,9 +17,9 @@ export const RING: Record<string, string> = {
 const TOMBOL = {
   utama: 'bg-primary-deep text-on-primary hover:bg-forest',
   lembut: 'bg-primary-soft text-primary-dark hover:bg-primary-soft/70',
-  garis: 'border border-line bg-surface text-ink hover:bg-sunken',
+  garis: 'border border-line-strong bg-surface text-ink hover:bg-sunken',
 };
-const tombol = 'inline-flex h-9 min-w-[5.5rem] items-center justify-center whitespace-nowrap rounded-xl px-4 text-xs font-medium transition-colors sm:h-8';
+const tombol = 'inline-flex h-9 min-w-[5.5rem] items-center justify-center whitespace-nowrap rounded px-4 text-xs font-semibold transition-colors sm:h-8';
 
 /** Tombol aksi sesuai status: Lihat revisi · Submit · Mulai · Lihat. */
 export function AksiTugas({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: string }) {
@@ -43,13 +44,14 @@ export function MetaTugas({ t }: { t: Tugas }) {
   );
 }
 
-/** Satu baris tugas: cincin status · judul · proyek & deadline · lencana status · tombol aksi. */
+/** Satu baris tugas: kotak centang (terisi bila selesai) · judul · proyek & deadline · lencana status · tombol aksi.
+ *  Pola "satu baris, satu garis pemisah, satu keputusan" — pengganti tumpukan kartu. */
 export default function TugasRow({ t, kembali = '/my-tasks' }: { t: Tugas; kembali?: string }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line/70 py-4 sm:flex-nowrap">
-      <span aria-hidden className={`h-5 w-5 shrink-0 rounded-full border-2 ${RING[t.status] ?? 'border-faint'}`} />
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line py-4 first:border-t-0 sm:flex-nowrap">
+      <CheckMark on={t.status === 'completed'} />
       <div className="min-w-0 flex-1 basis-40">
-        <Link href={`/tasks/${t.id}`} className="block truncate text-sm font-semibold leading-5 text-ink hover:underline">{t.title}</Link>
+        <Link href={`/tasks/${t.id}`} className={`block truncate text-base font-medium leading-6 hover:underline ${t.status === 'completed' ? 'text-faint line-through' : 'text-ink'}`}>{t.title}</Link>
         <div className="mt-1"><MetaTugas t={t} /></div>
       </div>
       {t.waktu !== undefined && <span className="hidden w-[4.5rem] shrink-0 text-right text-xs tabular-nums text-muted sm:block" title="Waktu tercatat"><span className="sr-only">Waktu tercatat </span>{jam(t.waktu)}</span>}

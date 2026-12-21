@@ -1,8 +1,11 @@
 import { redirect } from 'next/navigation';
-import { requireMember, isMgr } from '@/lib/auth/session';
+import { requireMember, isMgr, perm } from '@/lib/auth/session';
 import { STATUS, PRIORITY, arr } from '@/components/ui';
 import SemuaTugasView, { type Chip, type Kolom, type KartuTugas, type ProjectChip } from '@/components/SemuaTugasView';
 import { KOLOM_DIBATALKAN, MEMBER_LIHAT_SEMUA_TUGAS } from '@/lib/fitur';
+import { awalPekan, tambahHari, awalWibIso } from '@/lib/kalender';
+import { todayKey } from '@/lib/datetime';
+import { kapital, terbilang } from '@/lib/tugas-saya';
 
 type SP = Record<string, string | undefined>;
 const SELESAI = '(completed,cancelled)';
@@ -22,31 +25,36 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
   if (q.assignee) query = query.eq('task_assignees.user_id', q.assignee);
   if (q.q) query = query.ilike('title', `%${q.q.replace(/[%,]/g, ' ')}%`);
   if (q.due === 'overdue') query = query.lt('due_at', nowIso).not('status', 'in', SELESAI);
+  if (q.due === 'week') {   // minggu ini (Senin–Minggu, WIB), belum selesai
+    const senin = awalPekan(todayKey());
+    query = query.gte('due_at', awalWibIso(senin)).lt('due_at', awalWibIso(tambahHari(senin, 7))).not('status', 'in', SELESAI);
+  }
 
-  const [{ data, error, count: totalAll }, { data: projects }, { data: members }, telat, review] = await Promise.all([
+  const [{ data, error, count: totalAll }, { data: projects }, { data: members }] = await Promise.all([
     query.order('due_at', { ascending: true, nullsFirst: false }).limit(200),
     sb.from('projects').select('id,name').order('name'),
     sb.from('workspace_members').select('user_id,profiles(display_name)').eq('status', 'active').eq('workspace_id', member.workspace_id),
-    // Jumlah di chip dihitung dari semua tugas aktif (tidak ikut terpengaruh filter lain).
-    sb.from('tasks').select('id', { count: 'exact', head: true }).is('archived_at', null).lt('due_at', nowIso).not('status', 'in', SELESAI),
-    sb.from('tasks').select('id', { count: 'exact', head: true }).is('archived_at', null).eq('status', 'in_review'),
   ]);
   if (error) throw new Error(`Gagal membaca tugas: ${error.message}`);
 
-  const tugas: KartuTugas[] = ((data ?? []) as any[]).map((t) => ({
+  const semuaTugas: KartuTugas[] = ((data ?? []) as any[]).map((t) => ({
     id: t.id, title: t.title, status: t.status, due_at: t.due_at, project_id: t.project_id,
     project_name: (Array.isArray(t.projects) ? t.projects[0]?.name : t.projects?.name) ?? null,
     pic: arr<any>(t.task_assignees).map((a) => (Array.isArray(a.profiles) ? a.profiles[0]?.display_name : a.profiles?.display_name)).filter(Boolean),
   }));
 
+  // "Tanpa PIC" disaring setelah data dibaca (relasi PIC tidak bisa difilter "kosong" lewat PostgREST tanpa RPC).
+  const tugas = q.pic === 'none' ? semuaTugas.filter((t) => !t.pic.length) : semuaTugas;
+
   // Chip cepat: klik = pasang/lepas satu filter, sisanya dipertahankan. "Semua project" = hapus ketiga chip.
   const href = (ubah: SP) => { const p = new URLSearchParams(Object.entries({ ...q, ...ubah }).filter(([, v]) => v) as [string, string][]); const s = p.toString(); return s ? `/tasks?${s}` : '/tasks'; };
-  const onTelat = q.due === 'overdue', onReview = q.status === 'in_review', onPrio = q.prio === 'tinggi';
+  const onTelat = q.due === 'overdue', onMinggu = q.due === 'week', onReview = q.status === 'in_review', onTanpaPic = q.pic === 'none', onPrio = q.prio === 'tinggi';
   const chips: Chip[] = [
-    { label: 'Semua project', href: href({ due: undefined, prio: undefined, status: undefined, project: undefined }), active: !onTelat && !onReview && !onPrio && !q.project },
-    { label: `Terlambat · ${telat.count ?? 0}`, href: href({ due: onTelat ? undefined : 'overdue' }), active: onTelat },
-    { label: `Butuh review · ${review.count ?? 0}`, href: href({ status: onReview ? undefined : 'in_review' }), active: onReview },
-    { label: 'Prioritas tinggi', href: href({ prio: onPrio ? undefined : 'tinggi' }), active: onPrio },
+    { label: 'Semua', href: href({ due: undefined, prio: undefined, status: undefined, project: undefined, pic: undefined }), active: !onTelat && !onMinggu && !onReview && !onTanpaPic && !onPrio && !q.project },
+    { label: 'Menunggu review', href: href({ status: onReview ? undefined : 'in_review' }), active: onReview },
+    { label: 'Terlambat', href: href({ due: onTelat ? undefined : 'overdue' }), active: onTelat },
+    { label: 'Minggu ini', href: href({ due: onMinggu ? undefined : 'week' }), active: onMinggu },
+    { label: 'Tanpa PIC', href: href({ pic: onTanpaPic ? undefined : 'none' }), active: onTanpaPic },
   ];
 
   // Baris filter project: jumlah dihitung dari tugas yang sedang tampil (sesuai filter lain), supaya jelas tugas milik project yang mana.
@@ -62,6 +70,12 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
     ...(tampilDibatalkan ? [{ status: 'cancelled', statuses: ['cancelled'] }] : []),
   ];
   const view = q.view === 'list' ? 'list' : 'board';
+  const jmlProject = new Set(tugas.map((t) => t.project_id).filter(Boolean)).size;
+  const nReview = tugas.filter((t) => t.status === 'in_review').length;
+  const nTelat = tugas.filter((t) => t.due_at && !['completed', 'cancelled'].includes(t.status) && t.due_at < nowIso).length;
+  const kalimat = [nReview && `${kapital(terbilang(nReview))} menunggu review`, nTelat && `${nTelat === nReview ? terbilang(nTelat) : (nReview ? terbilang(nTelat) : kapital(terbilang(nTelat)))} terlambat`].filter(Boolean).join(', ');
+  const lead = tugas.length ? `${tugas.length} tugas${jmlProject ? ` di ${terbilang(jmlProject)} project` : ''}.${kalimat ? ` ${kalimat}.` : ''}` : 'Belum ada tugas yang cocok dengan filter ini.';
+  const eyebrow = `${(member as any).workspaces?.name ?? 'Workspace'} · ${(members ?? []).length} anggota`;
 
   const panel = (
     <form className="grid grid-cols-2 gap-3 md:grid-cols-3" role="search">
@@ -80,5 +94,5 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
     </form>
   );
 
-  return <SemuaTugasView total={tugas.length} totalAll={totalAll ?? undefined} chips={chips} projects={projectChips} panel={panel} view={view} tugas={tugas} kolom={kolom} error={q.error} notice={q.deleted ? 'Tugas berhasil dihapus.' : undefined} />;
+  return <SemuaTugasView eyebrow={eyebrow} lead={lead} bisaBuat={perm(member, 'create')} viewHref={{ board: href({ view: undefined }), list: href({ view: 'list' }) }} total={tugas.length} totalAll={totalAll ?? undefined} chips={chips} projects={projectChips} panel={panel} view={view} tugas={tugas} kolom={kolom} error={q.error} notice={q.deleted ? 'Tugas berhasil dihapus.' : undefined} />;
 }

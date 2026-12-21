@@ -42,7 +42,7 @@ export default function TimerGuard({ kind, confirmedAt, judul }: { kind: 'focus'
   if (!perluTanya(konf, now)) return null;
   const lama = Math.floor((now - Date.parse(konf)) / 1000);
   return (
-    <div role="alertdialog" aria-label="Konfirmasi timer" className="fixed bottom-24 right-4 z-40 w-[min(92vw,360px)] rounded-2xl border border-line bg-surface p-4 shadow-card md:bottom-6 md:right-6">
+    <div role="alertdialog" aria-label="Konfirmasi timer" className="fixed bottom-24 right-4 z-40 w-[min(92vw,360px)] rounded-2xl border border-line bg-surface p-4 shadow-pop md:bottom-6 md:right-6">
       <p className="text-sm font-semibold text-ink">Masih mengerjakan{judul ? ` “${judul}”` : ''}?</p>
       <p className="mt-1 text-xs leading-5 text-muted">Timer {kind === 'break' ? 'istirahat' : 'fokus'} masih berjalan, tetapi tidak ada aktivitas selama {jam(lama)}. Terakhir terlihat aktif pukul {JAM.format(new Date(konf))}.</p>
       <div className="mt-3 flex flex-wrap gap-2">

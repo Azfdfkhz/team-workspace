@@ -13,7 +13,7 @@ export default function WorkspaceSwitcher({ items, canCreate, summary, up = fals
         {summary}
         <Icon name="chevron" className="h-4 w-4 shrink-0 text-faint transition-transform group-open:rotate-180" />
       </summary>
-      <div className={`absolute left-0 right-0 z-30 rounded-2xl border border-line bg-surface p-1.5 shadow-card ${up ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
+      <div className={`absolute left-0 right-0 z-30 rounded-2xl border border-line bg-surface p-1.5 shadow-pop ${up ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
         <ul className="flex flex-col gap-0.5">
           {items.map((w) => (
             <li key={w.id}>

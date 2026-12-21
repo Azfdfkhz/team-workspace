@@ -30,14 +30,14 @@ export default async function RiwayatWaktu({ searchParams }: { searchParams: { r
         </div>
         <nav aria-label="Rentang" className="flex gap-1 rounded-2xl bg-sunken p-1">
           {TAB.map(([k, l]) => <Link key={k} href={`/time?r=${k}`} aria-current={k === r ? 'page' : undefined}
-            className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${k === r ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>{l}</Link>)}
+            className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${k === r ? 'bg-surface text-ink border border-line' : 'text-muted hover:text-ink'}`}>{l}</Link>)}
         </nav>
       </div>
       <ErrorBanner msg={searchParams.error} />
       {!hariUrut.length ? <Empty>Belum ada waktu tercatat pada rentang ini.</Empty> : hariUrut.map((k) => {
         const s = perHari.get(k)!; const h = ringkasHari(s, k);
         return (
-          <section key={k} className="rounded-3xl bg-surface p-5 shadow-card md:p-6" aria-label={label(k)}>
+          <section key={k} className="rounded-3xl bg-surface p-5 border border-line md:p-6" aria-label={label(k)}>
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="!text-base !font-bold">{k === hari ? 'Hari ini' : label(k)}</h2>
               <p className="text-xs text-muted">Fokus <b className="font-semibold text-ink">{jam(h.fokus)}</b> · Istirahat {jam(h.istirahat)} · {h.sesi} sesi</p>

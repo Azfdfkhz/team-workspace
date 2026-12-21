@@ -4,7 +4,7 @@ import { Bar, BarisTugas, Block, Box, Pil, Shell } from '@/components/Skeleton';
 export default function Loading() {
   return (
     <Shell>
-      <Box className="rounded-3xl bg-surface p-5 shadow-card sm:p-8">
+      <Box className="rounded-3xl bg-surface p-5 border border-line sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div><Bar className="h-8 w-36" /><Bar className="mt-1 h-[22px] w-28" /></div>
           <div className="flex flex-wrap gap-2"><Pil h="h-9" w="w-24" /><Pil h="h-9" w="w-20" /><Pil h="h-9" w="w-24" /><Pil h="h-9" w="w-20" /></div>

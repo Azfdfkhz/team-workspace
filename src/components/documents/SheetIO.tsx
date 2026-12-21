@@ -182,7 +182,7 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
           </p>)}
       </aside>
 
-      <div className="card sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-3 rounded-3xl px-6 py-4 shadow-lg md:bottom-4 lg:col-span-2">
+      <div className="card sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-3 rounded-3xl px-6 py-4 shadow-pop md:bottom-4 lg:col-span-2">
         <p role="status" className={`text-sm ${msg ? (msg.ok ? 'text-ok' : 'text-bad') : 'text-muted'}`}>{msg ? msg.text : dirty ? `${dirty} sel diubah, belum disimpan` : 'Belum ada perubahan'}</p>
         <div className="flex gap-3">
           <button type="button" className="btn min-h-11 rounded-full px-6 font-semibold" disabled={!dirty || saving} onClick={() => { setEdits({}); setMsg(null); }}>Batalkan</button>

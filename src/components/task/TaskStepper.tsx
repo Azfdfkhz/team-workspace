@@ -13,7 +13,7 @@ export default function TaskStepper({ status }: { status: string }) {
         return (
           <li key={nama} aria-current={aktif ? 'step' : undefined} className="relative flex flex-col items-center gap-2 text-center">
             <span aria-hidden className={`relative z-10 h-3.5 w-3.5 rounded-full ${aktif ? 'bg-primary-deep ring-4 ring-primary-soft' : selesai ? 'bg-primary-deep' : 'bg-line-strong'}`} />
-            <span className={`text-xs leading-4 ${aktif ? 'font-semibold text-ink' : selesai ? 'text-muted' : 'text-faint'}`}>{nama}</span>
+            <span className={`text-sm leading-5 ${aktif ? 'font-semibold text-ink' : selesai ? 'text-muted' : 'text-faint'}`}>{nama}</span>
           </li>
         );
       })}

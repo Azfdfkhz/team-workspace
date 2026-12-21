@@ -29,7 +29,7 @@ export default function WorkspaceForm({ aksi, nama, deskripsi, zona }: Props) {
           <textarea id="description" name="description" rows={3} value={kini.description} onChange={(e) => setKini((k) => ({ ...k, description: e.target.value }))} className="input" /></div>
       </section>
       {berubah && (
-        <div role="region" aria-label="Perubahan belum disimpan" className="sticky bottom-20 z-20 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card lg:bottom-4">
+        <div role="region" aria-label="Perubahan belum disimpan" className="sticky bottom-20 z-20 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-surface p-4 border border-line lg:bottom-4">
           <p className="text-sm text-muted">Ada perubahan yang belum disimpan</p>
           <div className="flex gap-2"><button type="reset" className="btn">Batalkan</button><button className="btn btn-primary">Simpan perubahan</button></div>
         </div>

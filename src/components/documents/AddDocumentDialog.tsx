@@ -69,7 +69,7 @@ export default function AddDocumentDialog({ projects, account }: { projects: { i
       </button>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-          <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-t`} className="max-h-[94vh] w-full max-w-[560px] overflow-y-auto rounded-t-[32px] bg-surface p-6 shadow-2xl sm:rounded-3xl sm:p-8">
+          <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-t`} className="max-h-[94vh] w-full max-w-[560px] overflow-y-auto rounded-t-[32px] bg-surface p-6 shadow-pop sm:rounded-dialog sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id={`${uid}-t`} className="text-2xl font-bold tracking-tight text-ink">Tambah dokumen</h2>

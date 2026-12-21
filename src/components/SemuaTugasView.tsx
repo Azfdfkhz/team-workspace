@@ -1,84 +1,106 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import Icon from '@/components/Icon';
-import Avatar from '@/components/Avatar';
-import TugasRow from '@/components/TugasRow';
-import { ErrorBanner, StatusBadge, SuccessBanner, STATUS } from '@/components/ui';
-import { dueDay, type Tugas } from '@/lib/tugas';
+import Avatar, { AvatarMore } from '@/components/Avatar';
+import BarisTugas from '@/components/BarisTugas';
+import { ErrorBanner, PageHero, STATUS, SuccessBanner } from '@/components/ui';
 import { colorFor } from '@/lib/activity';
+import { tanggalBaris } from '@/lib/tugas-saya';
+import type { Tugas } from '@/lib/tugas';
 
 export type KartuTugas = Tugas & { pic: string[] };
 export type Chip = { label: string; href: string; active: boolean };
 export type Kolom = { status: string; statuses: string[] };
 export type ProjectChip = { id: string; label: string; count: number; href: string; active: boolean };
 
-const chipCls = (on: boolean) => `inline-flex h-8 items-center whitespace-nowrap rounded-full px-4 text-xs transition-colors ${on ? 'bg-primary-soft font-semibold text-primary-dark' : 'bg-sunken font-medium text-ink/70 hover:text-ink'}`;
+/** Garis atas kolom = penanda status (hanya makna, bukan hiasan). */
+const GARIS: Record<string, string> = { todo: 'border-line-strong', in_progress: 'border-info', in_review: 'border-warn', revision: 'border-bad', completed: 'border-primary', cancelled: 'border-faint' };
+const BATAS_KARTU = 4;
+
+const chipCls = (on: boolean) => `inline-flex h-11 items-center whitespace-nowrap rounded-full px-5 text-sm transition-colors ${on ? 'bg-primary-deep font-semibold text-on-primary' : 'bg-sunken font-medium text-muted hover:text-ink'}`;
 
 function Kartu({ t }: { t: KartuTugas }) {
+  const selesai = t.status === 'completed';
+  const telat = !selesai && t.status !== 'cancelled' && !!t.due_at && new Date(t.due_at).getTime() < Date.now();
   return (
-    <li>
-      <Link href={`/tasks/${t.id}`} className="block rounded-2xl bg-surface p-3.5 shadow-card transition-shadow hover:shadow-[0_2px_4px_rgb(22_48_43/0.06),0_10px_24px_rgb(22_48_43/0.08)]">
-        <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${t.project_name ? 'bg-sunken text-ink/80' : 'border border-dashed border-line-strong text-faint'}`}>
-          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.project_name ? colorFor(t.project_id) : 'transparent' }} />
+    <li className="border-b border-line last:border-b-0">
+      <Link href={`/tasks/${t.id}`} className="block py-4 transition-colors hover:bg-sunken/60">
+        <span className="flex items-center gap-2 text-sm text-muted">
+          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.project_name ? colorFor(t.project_id) : 'transparent', border: t.project_name ? undefined : '1px dashed rgb(var(--line-strong))' }} />
           <span className="truncate">{t.project_name ?? 'Tanpa project'}</span></span>
-        <p className="mt-2 line-clamp-2 text-sm font-semibold leading-snug text-ink">{t.title}</p>
-        {t.due_at && <p className="mt-1.5 text-xs text-faint">{dueDay(t.due_at)}</p>}
-        {t.pic.length > 0 && <div className="mt-3 flex -space-x-2">
-          {t.pic.slice(0, 3).map((n, i) => <Avatar key={i} name={n} size="sm" className="ring-2 ring-surface" />)}
-          {t.pic.length > 3 && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-sunken text-xs font-semibold text-muted ring-2 ring-surface">+{t.pic.length - 3}</span>}
-        </div>}
+        <p className={`mt-2 line-clamp-3 text-base font-medium leading-6 ${selesai ? 'text-faint' : 'text-ink'}`}>{t.title}</p>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className={`num text-sm ${telat ? 'text-bad' : 'text-muted'}`}>{t.due_at ? tanggalBaris(t.due_at, { gayaKartu: true }) : 'Tanpa tenggat'}</span>
+          {t.pic.length > 0 && <span className="flex -space-x-1.5" aria-label={`PIC: ${t.pic.join(', ')}`}>
+            {t.pic.slice(0, 3).map((n, i) => <Avatar key={i} name={n} size="sm" className="ring-2 ring-canvas" />)}
+            {t.pic.length > 3 && <AvatarMore n={t.pic.length - 3} className="ring-2 ring-canvas" />}</span>}
+        </div>
       </Link>
     </li>
   );
 }
 
-/** Tampilan "Semua Tugas": kartu judul + chip + papan 5 kolom (atau daftar). Panel filter lengkap dikirim sebagai `panel`. */
-export default function SemuaTugasView({ total, totalAll, chips, projects, panel, view, tugas, kolom, error, notice }: {
-  total: number; totalAll?: number; chips: Chip[]; projects: ProjectChip[]; panel: ReactNode; view: 'board' | 'list'; tugas: KartuTugas[]; kolom: Kolom[]; error?: string; notice?: string;
+/** Tampilan "Semua Tugas": judul editorial, chip filter, tab project, papan 5 kolom (atau daftar). Panel filter lengkap dikirim sebagai `panel`. */
+export default function SemuaTugasView({ eyebrow, lead, bisaBuat, total, totalAll, chips, projects, panel, view, viewHref, tugas, kolom, error, notice }: {
+  eyebrow: string; lead: string; bisaBuat: boolean; total: number; totalAll?: number; chips: Chip[]; projects: ProjectChip[]; panel: ReactNode;
+  view: 'board' | 'list'; viewHref: { board: string; list: string }; tugas: KartuTugas[]; kolom: Kolom[]; error?: string; notice?: string;
 }) {
+  const seg = (on: boolean) => `inline-flex h-12 items-center px-5 text-base transition-colors ${on ? 'bg-primary-soft font-semibold text-ink' : 'bg-surface font-medium text-muted hover:text-ink'}`;
   return (
     <>
       <ErrorBanner msg={error} />
       <SuccessBanner msg={notice} />
-      <section className="rounded-3xl bg-surface p-5 shadow-card sm:px-8 sm:py-6" aria-labelledby="judul">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 id="judul" className="page-title">Semua Tugas</h1>
-            <p className="page-sub !mt-1.5 !text-xs">{totalAll != null && totalAll > total ? `Menampilkan ${total} dari ${totalAll} tugas — persempit dengan filter untuk melihat sisanya` : `${total} tugas`}</p>
+      <PageHero id="judul" eyebrow={eyebrow} title="Semua tugas" lead={lead}
+        action={<>
+          <div role="group" aria-label="Tampilan" className="inline-flex overflow-hidden rounded border border-line-strong">
+            <Link href={viewHref.board} aria-current={view === 'board' ? 'true' : undefined} className={seg(view === 'board')}>Papan</Link>
+            <Link href={viewHref.list} aria-current={view === 'list' ? 'true' : undefined} className={seg(view === 'list')}>Daftar</Link>
           </div>
-          <nav aria-label="Filter cepat" className="relative flex flex-wrap items-center gap-2">
-            {chips.map((c) => <Link key={c.label} href={c.href} aria-current={c.active ? 'true' : undefined} className={chipCls(c.active)}>{c.label}</Link>)}
-            <details className="group">
-              <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-medium text-ink hover:bg-sunken [&::-webkit-details-marker]:hidden">
-                <Icon name="filter" className="h-4 w-4" />Filter</summary>
-              <div className="absolute right-0 top-10 z-10 w-[min(92vw,680px)] rounded-3xl border border-line bg-surface p-5 shadow-[0_12px_40px_rgb(22_48_43/0.14)]">{panel}</div>
-            </details>
-          </nav>
-        </div>
-        {projects.length > 0 && (
-          <nav aria-label="Filter project" className="mt-4 flex items-center gap-2 overflow-x-auto border-t border-line/70 pt-4">
-            <span className="shrink-0 text-xs font-medium text-muted">Project</span>
-            {projects.map((p) => (
-              <Link key={p.id || 'semua'} href={p.href} aria-current={p.active ? 'true' : undefined} className={`${chipCls(p.active)} shrink-0 gap-1.5`}>
-                {p.id && <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: colorFor(p.id) }} />}{p.label}
-                <span className="text-xs opacity-70">{p.count}</span></Link>))}
-          </nav>)}
-      </section>
+          {bisaBuat && <Link href="/tasks/new" className="btn btn-primary btn-lg">Buat tugas</Link>}
+        </>} />
+
+      <div className="relative flex flex-wrap items-center justify-between gap-3 pb-6">
+        <nav aria-label="Filter cepat" className="flex flex-wrap items-center gap-2.5">
+          {chips.map((c) => <Link key={c.label} href={c.href} aria-current={c.active ? 'true' : undefined} className={chipCls(c.active)}>{c.label}</Link>)}
+        </nav>
+        <details className="group">
+          <summary className="btn cursor-pointer list-none [&::-webkit-details-marker]:hidden">Filter lanjutan</summary>
+          <div className="absolute right-0 top-14 z-20 w-[min(92vw,680px)] rounded-dialog border border-line bg-surface p-5 shadow-pop">{panel}</div>
+        </details>
+      </div>
+
+      {projects.length > 0 && (
+        <nav aria-label="Filter project" className="mb-10 flex items-center gap-7 overflow-x-auto border-y border-line">
+          <span className="shrink-0 text-base text-faint">Project</span>
+          {projects.map((p) => (
+            <Link key={p.id || 'semua'} href={p.href} aria-current={p.active ? 'true' : undefined}
+              className={`-my-px inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 py-4 text-base transition-colors ${p.active ? 'border-ink font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink'}`}>
+              {p.id && <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: colorFor(p.id) }} />}{p.label}
+              <span className="num text-sm font-normal text-faint">{p.count}</span></Link>))}
+        </nav>)}
+      {totalAll != null && totalAll > total && <p className="mb-6 text-sm text-muted">Menampilkan {total} dari {totalAll} tugas — persempit dengan filter untuk melihat sisanya.</p>}
 
       {!tugas.length ? (
-        <div className="mt-4 rounded-3xl bg-surface px-5 py-16 text-center shadow-card"><p className="text-sm text-muted">Tidak ada tugas yang cocok dengan filter ini.</p><Link href="/tasks" className="btn btn-sm mt-4">Hapus semua filter</Link></div>
+        <div className="border-y border-line py-16 text-center"><p className="text-base text-muted">Tidak ada tugas yang cocok dengan filter ini.</p><Link href="/tasks" className="btn btn-sm mt-4">Hapus semua filter</Link></div>
       ) : view === 'list' ? (
-        <section className="mt-4 rounded-3xl bg-surface px-5 py-2 shadow-card sm:px-8" aria-label="Daftar tugas">
-          <ul>{tugas.map((t) => <TugasRow key={t.id} t={t} kembali="/tasks" />)}</ul>
-        </section>
+        <section aria-label="Daftar tugas"><ul className="border-t border-ink">{tugas.map((t) => <BarisTugas key={t.id} t={t} />)}</ul></section>
       ) : (
-        <div className="mt-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto pb-2 sm:snap-none" tabIndex={0} role="region" aria-label="Papan tugas, geser ke samping untuk melihat kolom lain">
+        <div className="flex snap-x snap-mandatory items-start gap-x-8 overflow-x-auto pb-4 sm:snap-none" tabIndex={0} role="region" aria-label="Papan tugas, geser ke samping untuk melihat kolom lain">
           {kolom.map((k) => {
             const isi = tugas.filter((t) => k.statuses.includes(t.status));
+            const label = STATUS[k.status]?.label ?? k.status;
             return (
-              <section key={k.status} aria-label={`Kolom ${STATUS[k.status]?.label ?? k.status}, ${isi.length} tugas`} className="w-[78vw] max-w-[300px] shrink-0 snap-start rounded-3xl bg-sunken p-3 sm:w-auto sm:min-w-[170px] sm:max-w-none sm:flex-1 sm:basis-0">
-                <div className="mb-3 flex items-center justify-between px-1.5 pt-1"><StatusBadge s={k.status} /><span className="text-xs font-medium text-muted">{isi.length}</span></div>
-                <ul className="space-y-3">{isi.map((t) => <Kartu key={t.id} t={t} />)}</ul>
+              <section key={k.status} aria-label={`Kolom ${label}, ${isi.length} tugas`} className="w-[78vw] max-w-[300px] shrink-0 snap-start sm:w-auto sm:min-w-[170px] sm:max-w-none sm:flex-1 sm:basis-0">
+                <div className={`flex items-baseline justify-between border-t-[3px] pb-3 pt-4 ${GARIS[k.status] ?? 'border-line-strong'}`}>
+                  <h2 className="section-title-sm">{label}</h2><span className="num text-sm text-muted">{isi.length}</span></div>
+                <ul className="border-t border-line">
+                  {isi.slice(0, BATAS_KARTU).map((t) => <Kartu key={t.id} t={t} />)}
+                </ul>
+                {isi.length > BATAS_KARTU && (
+                  <details className="group">
+                    <ul className="border-t border-line">{isi.slice(BATAS_KARTU).map((t) => <Kartu key={t.id} t={t} />)}</ul>
+                    <summary className="cursor-pointer list-none border-t border-line py-4 text-sm font-medium text-primary-dark underline underline-offset-4 hover:text-forest [&::-webkit-details-marker]:hidden">
+                      <span className="group-open:hidden">Lihat {isi.length - BATAS_KARTU} lainnya</span><span className="hidden group-open:inline">Ringkas</span></summary>
+                  </details>)}
               </section>);
           })}
         </div>

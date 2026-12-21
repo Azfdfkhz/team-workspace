@@ -1,50 +1,76 @@
 import Link from 'next/link';
-import Icon from '@/components/Icon';
-import { ErrorBanner } from '@/components/ui';
-import TugasRow from '@/components/TugasRow';
-import { TABS, type Bagian, type Ringkasan, type Tab } from '@/lib/tugas';
-
-const KARTU: { key: keyof Ringkasan; label: string; cls: string }[] = [
-  { key: 'aktif', label: 'Tugas aktif', cls: 'text-ink' }, { key: 'telat', label: 'Terlambat', cls: 'text-bad' },
-  { key: 'revisi', label: 'Perlu revisi', cls: 'text-warn' }, { key: 'review', label: 'Menunggu review', cls: 'text-info' },
-];
+import BarisTugas from '@/components/BarisTugas';
+import { ErrorBanner, PageHero } from '@/components/ui';
+import { STATUS_TABS, type Beban, type Kelompok, type PerProject, type StatusTab } from '@/lib/tugas-saya';
 
 /** Tampilan "Tugas Saya" (murni tampilan: data disiapkan oleh page). */
-export default function MyTasksView({ tab, bagian, ringkasan, error }: { tab: Tab; bagian: Bagian[]; ringkasan: Ringkasan; error?: string }) {
-  const kosong = bagian.every((b) => !b.items.length);
+export default function MyTasksView({ tab, jumlahTab, kelompok, beban, project, tanggal, ringkasan, bisaBuat, error }: {
+  tab: StatusTab; jumlahTab: Record<StatusTab, number>; kelompok: Kelompok[]; beban: Beban; project: PerProject[];
+  tanggal: string; ringkasan: string; bisaBuat: boolean; error?: string;
+}) {
+  const maks = Math.max(1, ...beban.jumlah);
   return (
     <>
       <ErrorBanner msg={error} />
-      <section className="rounded-3xl bg-surface p-5 shadow-card sm:p-8" aria-labelledby="judul">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-          <div>
-            <h1 id="judul" className="page-title">Tugas Saya</h1>
-            <p className="mt-1 text-sm text-muted">{ringkasan.aktif} tugas aktif</p>
-          </div>
-          <nav aria-label="Filter waktu" className="flex gap-2 max-sm:-mx-1 max-sm:w-full max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1 sm:flex-wrap">
-            {TABS.map((t) => (
-              <Link key={t.key} href={`/my-tasks?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined}
-                className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm transition-colors ${t.key === tab ? 'bg-primary-soft font-semibold text-primary-dark' : 'bg-sunken font-medium text-ink/70 hover:text-ink'}`}>{t.label}</Link>))}
-          </nav>
+      <PageHero id="judul" eyebrow={tanggal} title="Tugas saya" lead={ringkasan}
+        action={bisaBuat ? <Link href="/tasks/new" className="btn btn-primary btn-lg">Buat tugas</Link> : undefined} />
+
+      <nav aria-label="Filter status" className="mb-10 flex items-baseline justify-between gap-6 border-b border-line">
+        <ul className="flex gap-7 overflow-x-auto">
+          {STATUS_TABS.map((t) => (
+            <li key={t.key} className="shrink-0">
+              <Link href={t.key === 'semua' ? '/my-tasks' : `/my-tasks?status=${t.key}`} aria-current={t.key === tab ? 'page' : undefined}
+                className={`-mb-px inline-block whitespace-nowrap border-b-2 pb-3 text-base transition-colors ${t.key === tab ? 'border-ink font-semibold text-ink' : 'border-transparent font-medium text-muted hover:text-ink'}`}>
+                {t.label} <span className="num text-sm font-normal text-faint">{jumlahTab[t.key]}</span></Link>
+            </li>))}
+        </ul>
+        <span className="hidden shrink-0 pb-3 text-sm text-faint md:block">Urutkan: tenggat terdekat</span>
+      </nav>
+
+      <div className="grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_340px] xl:gap-x-20">
+        <div className="min-w-0 space-y-12">
+          {!kelompok.length ? (
+            <div className="border-y border-line py-14 text-center">
+              <p className="text-base text-muted">{tab === 'selesai' ? 'Belum ada tugas yang selesai.' : tab === 'semua' ? 'Tidak ada tugas aktif.' : 'Tidak ada tugas di tab ini.'}</p>
+              {tab !== 'semua' && tab !== 'selesai' && jumlahTab.semua > 0 && <Link href="/my-tasks" className="mt-3 inline-block text-sm font-medium text-primary-dark underline underline-offset-4">Lihat semua {jumlahTab.semua} tugas aktif</Link>}
+            </div>
+          ) : kelompok.map((k) => (
+            <section key={k.judul} aria-labelledby={`k-${k.judul}`}>
+              <div className="flex items-baseline gap-4 border-b border-ink pb-3">
+                <h2 id={`k-${k.judul}`} className="section-title">{k.judul}</h2>
+                <span className="num text-sm text-faint">{k.items.length} tugas</span>
+              </div>
+              <ul>{k.items.map((t) => <BarisTugas key={t.id} t={t} />)}</ul>
+            </section>))}
         </div>
-        <dl className="mt-6 grid grid-cols-2 gap-3 sm:mt-7 lg:grid-cols-4">
-          {KARTU.map((k) => (
-            <div key={k.key} className="flex flex-col-reverse rounded-2xl bg-sunken px-4 py-3.5">
-              <dt className="mt-1 text-xs leading-4 text-muted">{k.label}</dt>
-              <dd className={`text-2xl font-bold leading-8 tracking-tight ${ringkasan[k.key] ? k.cls : 'text-faint'}`}>{ringkasan[k.key]}</dd>
-            </div>))}
-        </dl>
-        {kosong ? (
-          <div className="mt-8 rounded-2xl bg-sunken py-14 text-center">
-            <p className="text-sm text-muted">{tab === 'selesai' ? 'Belum ada tugas yang selesai.' : 'Tidak ada tugas di tab ini.'}</p>
-            {tab !== 'selesai' && tab !== 'semua' && ringkasan.aktif > 0 && <Link href="/my-tasks?tab=semua" className="mt-3 inline-block text-sm font-medium text-primary-dark hover:underline">Lihat semua {ringkasan.aktif} tugas aktif<Icon name="arrow" className="ml-1 inline h-4 w-4 align-[-3px]" /></Link>}
-          </div>
-        ) : bagian.map((b, i) => (
-          <section key={b.judul} className={i === 0 ? 'mt-8' : 'mt-9'} aria-label={b.judul}>
-            {bagian.length > 1 || b.judul.startsWith('Perlu') ? <h2 className="mb-2 text-xs font-semibold uppercase leading-4 tracking-[.06em] text-muted">{b.judul}</h2> : null}
-            <ul>{b.items.map((t) => <TugasRow key={t.id} t={t} />)}</ul>
-          </section>))}
-      </section>
+
+        <aside className="space-y-12" aria-label="Ringkasan pekan">
+          <section aria-labelledby="h-beban">
+            <h2 id="h-beban" className="section-title border-b border-ink pb-3">Beban pekan ini</h2>
+            <div className="mt-6 flex h-36 items-end gap-3" role="img" aria-label={`Jumlah tenggat per hari: ${beban.label.map((l, i) => `${l} ${beban.jumlah[i]}`).join(', ')}`}>
+              {beban.jumlah.map((n, i) => (
+                <div key={i} className="flex h-full flex-1 flex-col items-center justify-end">
+                  <div className={`w-full rounded-t ${i === beban.hariIni ? 'bg-primary-deep' : 'bg-primary-soft'}`} style={{ height: `${Math.max(n ? 12 : 4, (n / maks) * 100)}%` }} />
+                </div>))}
+            </div>
+            <div className="mt-2 flex gap-3" aria-hidden>{beban.label.map((l, i) => <span key={l} className={`flex-1 text-center text-xs ${i === beban.hariIni ? 'font-semibold text-ink' : 'text-faint'}`}>{l}</span>)}</div>
+            <p className="mt-5 text-base leading-6 text-muted">{beban.ringkasan}</p>
+          </section>
+
+          {project.length > 0 && (
+            <section aria-labelledby="h-project">
+              <h2 id="h-project" className="section-title border-b border-ink pb-3">Per project</h2>
+              <ul>
+                {project.map((p) => (
+                  <li key={p.id} className="border-b border-line py-4">
+                    <div className="flex items-baseline justify-between gap-3 text-base"><span className="min-w-0 truncate font-medium text-ink">{p.nama}</span><span className="num text-muted">{p.total}</span></div>
+                    <div className="mt-2 h-0.5 bg-line" role="progressbar" aria-label={`${p.selesai} dari ${p.total} tugas ${p.nama} selesai`} aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.selesai}>
+                      <div className="h-full bg-primary-deep" style={{ width: `${(p.selesai / p.total) * 100}%` }} /></div>
+                  </li>))}
+              </ul>
+            </section>)}
+        </aside>
+      </div>
     </>
   );
 }

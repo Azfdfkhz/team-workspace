@@ -6,7 +6,7 @@ import { previewTaskSheet, type SheetPreview } from '@/app/(workspace)/tasks/she
 type Doc = { id: string; title: string; docType: string };
 
 /** Kartu "Simpan ke Spreadsheet" di form Buat tugas. Mengirim sheet_on / sheet_doc / sheet_tab (+ sheet_table bila tab berisi beberapa tabel) bersama form. */
-export default function SheetSyncCard({ docs, driveConnected, defaultOn = false, bare = false }: { docs: Doc[]; driveConnected: boolean; defaultOn?: boolean; bare?: boolean }) {
+export default function SheetSyncCard({ docs, driveConnected, defaultOn = false, bare = false, editorial = false }: { docs: Doc[]; driveConnected: boolean; defaultOn?: boolean; bare?: boolean; editorial?: boolean }) {
   const [on, setOn] = useState(defaultOn);
   const [doc, setDoc] = useState(docs[0]?.id ?? '');
   const [tab, setTab] = useState('');
@@ -49,15 +49,15 @@ export default function SheetSyncCard({ docs, driveConnected, defaultOn = false,
       {driveConnected && !docs.length && <p className="rounded-xl bg-sunken p-3 text-xs text-muted">Belum ada Google Sheets di daftar Dokumen. <Link href="/documents" className="underline">Tambahkan dulu</Link>, lalu kembali ke sini.</p>}
 
       {on && usable && (
-        <div className="space-y-3">
-          <div><label className="label" htmlFor="sheet_doc">Spreadsheet</label>
+        <div className={editorial ? 'space-y-3 border-l-[3px] border-primary bg-primary-soft/40 p-4' : 'space-y-3'}>
+          <div><label className="label" htmlFor="sheet_doc">{editorial ? 'Dokumen' : 'Spreadsheet'}</label>
             <select id="sheet_doc" name="sheet_doc" value={doc} onChange={(e) => { setDoc(e.target.value); setTab(''); setTable(''); setExtra({}); }} className="input">
               {docs.map((d) => <option key={d.id} value={d.id}>{d.title} · {d.docType}</option>)}</select></div>
           <div><label className="label" htmlFor="sheet_tab">Tab</label>
             <select id="sheet_tab" name="sheet_tab" value={tab} onChange={(e) => { setTab(e.target.value); setTable(''); setExtra({}); }} disabled={!prev || !prev.ok} className="input">
               {prev && prev.ok ? prev.tabs.map((t) => <option key={t} value={t}>{t}</option>) : <option value="">{busy ? 'Memuat…' : '—'}</option>}</select></div>
           {prev && prev.ok && prev.tables.length > 1 && (
-            <div><label className="label" htmlFor="sheet_table">Tabel di tab ini</label>
+            <div><label className="label" htmlFor="sheet_table">{editorial ? 'Tabel' : 'Tabel di tab ini'}</label>
               <select id="sheet_table" name="sheet_table" value={table} onChange={(e) => { setTable(e.target.value); setExtra({}); }} className="input">
                 {prev.tables.map((t) => <option key={t} value={t}>{t}</option>)}</select>
               <p className="mt-1 text-xs text-muted">Tab ini berisi {prev.tables.length} tabel. Tugas masuk ke tabel yang dipilih.</p></div>

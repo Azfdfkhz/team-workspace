@@ -139,7 +139,7 @@ export default function KalenderView({ v, d, hariIni, pilih, tugas, panel, error
       <ErrorBanner msg={error} />
       {notice && <div role="status" className="mb-4 rounded-xl border border-line bg-ok-soft p-3 text-sm text-ok">{notice}</div>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_384px]">
-        <section className="min-w-0 rounded-3xl bg-surface p-5 shadow-card sm:p-6" aria-labelledby="judul">
+        <section className="min-w-0 rounded-3xl bg-surface p-5 border border-line sm:p-6" aria-labelledby="judul">
           <div className="mb-5 flex flex-nowrap items-center justify-between gap-3">
             <div className="flex items-center gap-1">
               <h1 id="judul" className="mr-1 whitespace-nowrap text-2xl font-bold text-ink">{judul}</h1>
@@ -156,7 +156,7 @@ export default function KalenderView({ v, d, hariIni, pilih, tugas, panel, error
           {v === 'bulan' ? <Bulan d={d} hariIni={hariIni} pilih={pilih} perHari={perHari} /> : v === 'pekan' ? <Pekan d={d} hariIni={hariIni} pilih={pilih} perHari={perHari} /> : <Agenda d={d} hariIni={hariIni} pilih={pilih} perHari={perHari} />}
         </section>
 
-        <aside className="rounded-3xl bg-surface p-5 shadow-card sm:p-6 lg:sticky lg:top-4 lg:self-start" aria-labelledby="agenda-judul">
+        <aside className="rounded-3xl bg-surface p-5 border border-line sm:p-6 lg:sticky lg:top-4 lg:self-start" aria-labelledby="agenda-judul">
           <h2 id="agenda-judul" className="text-lg font-semibold text-ink">{hariIniDipilih ? 'Agenda hari ini' : labelHari(pilih)}</h2>
           <p className="mt-0.5 text-xs text-muted">{hariIniDipilih ? `${labelHari(pilih)} · termasuk yang terlambat dan jatuh tempo ≤ 3 hari` : `${panel.length} tugas dengan deadline di tanggal ini`}</p>
           {panel.length ? (

@@ -40,7 +40,7 @@ export default async function Focus({ searchParams }: { searchParams: { error?: 
         <FokusHariIni hari={perHari(sesi5, tambahHari(hari, -4), hari)} />
       </div>
       {lain.length > 0 && (
-        <section className="rounded-3xl bg-surface p-6 shadow-card" aria-labelledby="h-pilih">
+        <section className="rounded-3xl bg-surface p-6 border border-line" aria-labelledby="h-pilih">
           <h2 id="h-pilih" className="mb-1 !text-lg !font-bold">{timer.tugas ? 'Tugas lain' : 'Pilih tugas'}</h2>
           <p className="mb-3 text-xs text-muted">{timer.aktif ? 'Memulai tugas lain akan menghentikan timer yang sedang berjalan.' : 'Tugas yang ditugaskan kepadamu dan bisa dikerjakan sekarang.'}</p>
           <ul className="divide-y divide-line">
