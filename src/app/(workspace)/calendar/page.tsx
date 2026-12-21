@@ -45,8 +45,8 @@ async function tambah(fd: FormData) {
   return balik('dibuat=1');
 }
 
-export default async function Calendar({ searchParams }: { searchParams: { v?: string; d?: string; p?: string; error?: string; dibuat?: string } }) {
-  const { sb, member } = await requireMember();
+export default async function Calendar({ searchParams }: { searchParams: { saya?: string; x?: string; v?: string; d?: string; p?: string; error?: string; dibuat?: string } }) {
+  const { sb, user, member } = await requireMember();
   const mgr = isMgr(member.role); const bisaTambah = perm(member, 'create');
   const hariIni = todayKey();
   const v = tampilanValid(searchParams.v);
@@ -57,10 +57,8 @@ export default async function Calendar({ searchParams }: { searchParams: { v?: s
   const mulai = v === 'pekan' ? awalPekan(d) : v === 'bulan' ? kisiBulan(d)[0][0] : awalBulan(d);
   const akhir = v === 'pekan' ? tambahHari(mulai, 7) : tambahHari(kisiBulan(d).at(-1)![6], 1);
   const aktifSaja = (q: any) => q.is('archived_at', null).not('status', 'in', '(completed,cancelled)');
-  const [{ data, error }, { data: dekat }, { data: hariPilihan }, { data: anggota }, { data: proyek }, { data: sheets }, { data: drive }] = await Promise.all([
-    aktifSaja(sb.from('tasks').select(KOLOM)).gte('due_at', awalWibIso(mulai)).lt('due_at', awalWibIso(akhir)).order('due_at').limit(400),
-    // Panel "Agenda hari ini": tugas aktif yang sudah/akan jatuh tempo dalam 3 hari (tidak ikut berpindah bulan).
-    aktifSaja(sb.from('tasks').select(KOLOM)).not('due_at', 'is', null).lt('due_at', awalWibIso(tambahHari(hariIni, 4))).order('due_at').limit(60),
+  const [{ data, error }, { data: hariPilihan }, { data: anggota }, { data: proyek }, { data: sheets }, { data: drive }, { data: proyekSemua }, { data: sesi }] = await Promise.all([
+    sb.from('tasks').select(KOLOM).is('archived_at', null).neq('status', 'cancelled').gte('due_at', awalWibIso(mulai)).lt('due_at', awalWibIso(akhir)).order('due_at').limit(400),
     // Panel tanggal yang diklik: SEMUA tugas (apa pun statusnya) yang deadline-nya di tanggal itu.
     sb.from('tasks').select(KOLOM).is('archived_at', null).gte('due_at', awalWibIso(pilih)).lt('due_at', awalWibIso(tambahHari(pilih, 1))).order('due_at').limit(100),
     mgr ? sb.from('workspace_members').select('user_id,profiles(display_name)').eq('status', 'active').eq('workspace_id', member.workspace_id) : Promise.resolve({ data: [] as any[] }),
@@ -68,11 +66,22 @@ export default async function Calendar({ searchParams }: { searchParams: { v?: s
     // Untuk kartu "Simpan ke Spreadsheet" di panel tambah tugas.
     mgr ? sb.from('documents').select('id,title,doc_type').eq('kind', 'sheet').order('updated_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] as any[] }),
     mgr ? sb.rpc('drive_status') : Promise.resolve({ data: [] as any[] }),
+    sb.from('projects').select('id,name').order('name'),
+    v === 'pekan' ? sb.from('time_sessions').select('id,task_id,started_at,ended_at,tasks(title,project_id,projects(name))').eq('user_id', user.id).eq('kind', 'focus')
+      .gte('started_at', awalWibIso(mulai)).lt('started_at', awalWibIso(akhir)).order('started_at').limit(500) : Promise.resolve({ data: [] as any[] }),
   ]);
   if (error) throw new Error(`Gagal membaca kalender: ${error.message}`);
-  const panelHariIni = bagiTugas(((dekat ?? []) as any[]).map(ke), 'hari-ini').flatMap((b) => b.items).slice(0, 6);
-  const panel = pilih === hariIni ? panelHariIni : ((hariPilihan ?? []) as any[]).map(ke);
-  return <KalenderView v={v} d={d} hariIni={hariIni} pilih={pilih} tugas={((data ?? []) as any[]).map(ke)} panel={panel} error={searchParams.error}
+  const sembunyi = (searchParams.x ?? '').split(',').filter(Boolean);
+  const saya = searchParams.saya === '1';
+  const lolos = (t: any) => !sembunyi.includes(t.project_id) && (!saya || arr<any>(t.task_assignees).some((a) => a.user_id === user.id));
+  const panel = ((hariPilihan ?? []) as any[]).filter(lolos).map(ke);
+  const fokus = ((sesi ?? []) as any[]).map((x) => {
+    const t = arr<any>(x.tasks)[0];
+    return { id: x.id as string, taskId: x.task_id as string, judul: (t?.title ?? 'Tugas') as string, projectId: (t?.project_id ?? null) as string | null,
+      project: (arr<any>(t?.projects)[0]?.name ?? null) as string | null, mulai: x.started_at as string, selesai: x.ended_at as string | null };
+  }).filter((f) => !f.projectId || !sembunyi.includes(f.projectId));
+  return <KalenderView v={v} d={d} hariIni={hariIni} pilih={pilih} tugas={((data ?? []) as any[]).filter(lolos).map(ke)} fokus={fokus} sembunyi={sembunyi} saya={saya}
+    daftarProyek={((proyekSemua ?? []) as any[]).map((p) => ({ id: p.id as string, nama: p.name as string }))} panel={panel} error={searchParams.error}
     notice={searchParams.dibuat ? 'Tugas berhasil dibuat.' : undefined}
     form={bisaTambah ? { action: tambah, anggota: ((anggota ?? []) as any[]).map((m) => ({ id: m.user_id as string, nama: (arr<any>(m.profiles)[0]?.display_name ?? '—') as string })),
       proyek: ((proyek ?? []) as any[]).map((p) => ({ id: p.id as string, nama: p.name as string })),

@@ -27,3 +27,23 @@ export function kisiBulan(key: string): string[][] {
 }
 /** Awal hari WIB sebagai ISO (untuk filter database). */
 export const awalWibIso = (key: string) => new Date(`${key}T00:00:00+07:00`).toISOString();
+/** Libur nasional bertanggal tetap saja; libur yang berpindah tiap tahun belum dicatat. */
+const LIBUR: Record<string, string> = { '01-01': 'Tahun Baru', '05-01': 'Hari Buruh', '06-01': 'Hari Lahir Pancasila', '08-17': 'Hari Kemerdekaan', '12-25': 'Hari Natal' };
+export const libur = (key: string): string | undefined => LIBUR[key.slice(5)];
+/** Nomor pekan ISO-8601. */
+export function pekanKe(key: string): number {
+  const kamis = tambahHari(awalPekan(key), 3);
+  return Math.floor((Date.parse(`${kamis}T00:00:00Z`) - Date.parse(`${kamis.slice(0, 4)}-01-01T00:00:00Z`)) / (7 * MS)) + 1;
+}
+/** Membagi blok yang bertabrakan ke lajur berdampingan (mulai/selesai dalam menit). */
+export function susunLajur<T extends { mulai: number; selesai: number }>(blok: T[]): (T & { lajur: number; dari: number })[] {
+  const hasil: (T & { lajur: number; dari: number })[] = [];
+  let grup: (T & { lajur: number })[] = []; let ujung: number[] = [];
+  const tutup = () => { for (const b of grup) hasil.push({ ...b, dari: ujung.length }); grup = []; ujung = []; };
+  for (const b of [...blok].sort((a, z) => a.mulai - z.mulai)) {
+    if (grup.length && b.mulai >= Math.max(...ujung)) tutup();
+    let i = ujung.findIndex((u) => u <= b.mulai); if (i < 0) i = ujung.length;
+    ujung[i] = b.selesai; grup.push({ ...b, lajur: i });
+  }
+  tutup(); return hasil;
+}

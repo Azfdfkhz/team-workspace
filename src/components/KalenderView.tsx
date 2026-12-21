@@ -1,73 +1,121 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import Avatar from '@/components/Avatar';
-import { AksiTugas, MetaTugas, RING } from '@/components/TugasRow';
 import TugasRow from '@/components/TugasRow';
 import PendingButton from '@/components/PendingButton';
 import SheetSyncCard from '@/components/task/SheetSyncCard';
 import { ErrorBanner, PRIORITY, StatusBadge } from '@/components/ui';
-import { DAYS_ID, wibKey } from '@/lib/datetime';
-import { TAMPILAN, awalPekan, geserBulan, kisiBulan, namaBulan, tambahHari, type Tampilan } from '@/lib/kalender';
+import { colorFor } from '@/lib/activity';
+import { DAYS_ID, todayKey, wibKey } from '@/lib/datetime';
+import { TAMPILAN, awalPekan, geserBulan, kisiBulan, libur, namaBulan, pekanKe, susunLajur, tambahHari, type Tampilan } from '@/lib/kalender';
 import type { Tugas } from '@/lib/tugas';
 
 const HARI_SINGKAT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-/** Alamat kalender: `d` = bulan/pekan yang dilihat, `p` = tanggal yang dipilih (isi panel kanan). */
-const href = (v: Tampilan, d: string, p?: string) => `/calendar?v=${v}&d=${d}${p ? `&p=${p}` : ''}`;
-/** Warna chip tugas di kisi: review = kuning, revisi = merah, lainnya = biru. */
-const chip = (s: string) => (s === 'in_review' ? 'bg-warn-soft text-warn' : s === 'revision' ? 'bg-bad-soft text-bad' : 'bg-info-soft text-info');
+/** Alamat kalender: `d` = bulan/pekan yang dilihat, `p` = tanggal yang dipilih. `q` membawa filter. */
+const alamat = (q: string) => (v: Tampilan, d: string, p?: string) => `/calendar?v=${v}&d=${d}${p ? `&p=${p}` : ''}${q}`;
+type Href = ReturnType<typeof alamat>;
 const labelHari = (k: string) => `${DAYS_ID[new Date(`${k}T00:00:00Z`).getUTCDay()]}, ${Number(k.slice(8))} ${namaBulan(k).split(' ')[0]}`;
+const jamWib = (iso: string) => new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(11, 16).replace(':', '.');
+const menit = (iso: string) => { const [j, m] = jamWib(iso).split('.').map(Number); return j * 60 + m; };
+const terlambat = (t: Tugas) => t.status !== 'completed' && !!t.due_at && Date.parse(t.due_at) < Date.now();
+const Titik = ({ id }: { id?: string | null }) => <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: colorFor(id) }} />;
 
 export type FormKalender = {
   action: (fd: FormData) => Promise<void>;
   anggota: { id: string; nama: string }[]; proyek: { id: string; nama: string }[];
   sheets: { id: string; title: string; docType: string }[]; driveConnected: boolean;
 };
+export type BlokFokus = { id: string; taskId: string; judul: string; projectId: string | null; project: string | null; mulai: string; selesai: string | null };
 
-function Chip({ t }: { t: Tugas }) {
-  return <Link href={`/tasks/${t.id}`} title={t.title} className={`relative z-10 block truncate rounded-lg px-2 py-1 text-xs font-medium leading-tight ${chip(t.status)}`}>{t.title}</Link>;
-}
-
-/** Satu sel tanggal: seluruh sel bisa diklik (memilih tanggal); chip tugas tetap tautan sendiri. */
-function Sel({ k, v, d, hariIni, pilih, isi, luar, tinggi }: { k: string; v: Tampilan; d: string; hariIni: string; pilih: string; isi: Tugas[]; luar?: boolean; tinggi: string }) {
-  const dipilih = k === pilih; const ini = k === hariIni;
+function Bulan({ d, hariIni, pilih, perHari, href }: { d: string; hariIni: string; pilih: string; perHari: Map<string, Tugas[]>; href: Href }) {
   return (
-    <div role="gridcell" aria-selected={dipilih} className={`relative flex min-w-0 flex-col gap-1 rounded-2xl p-2 transition-shadow ${tinggi} ${dipilih ? 'bg-surface ring-2 ring-primary-deep' : ini ? 'bg-surface ring-1 ring-primary-deep/50' : 'bg-sunken hover:ring-1 hover:ring-line-strong'}`}>
-      <Link href={href(v, d, k)} aria-label={`Lihat tugas ${labelHari(k)}`} aria-current={ini ? 'date' : undefined} className="absolute inset-0 rounded-2xl" />
-      <span className={`pointer-events-none relative px-0.5 text-sm font-semibold ${luar ? 'text-faint' : 'text-ink'}`}>{Number(k.slice(8))}{ini && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-primary-deep align-middle" aria-label="hari ini" />}</span>
-      <div className="mt-auto space-y-1">
-        {isi.slice(0, v === 'pekan' ? 12 : 2).map((t) => <Chip key={t.id} t={t} />)}
-        {v !== 'pekan' && isi.length > 2 && <p className="pointer-events-none relative px-1 text-xs font-medium text-muted">+{isi.length - 2} lagi</p>}
+    <div className="overflow-x-auto">
+      <div role="grid" aria-label={namaBulan(d)} className="min-w-[640px] border-l border-t border-t-ink border-line">
+        <div className="grid grid-cols-7">{['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'].map((h) => <span key={h} className="border-b border-r border-line px-3 py-2.5 text-xs font-medium text-muted">{h}</span>)}</div>
+        <div className="grid grid-cols-7">
+          {kisiBulan(d).flat().map((k, i) => {
+            const isi = perHari.get(k) ?? []; const raya = libur(k); const ini = k === hariIni;
+            return (
+              <div key={k} role="gridcell" aria-selected={k === pilih} className={`relative min-h-[132px] min-w-0 border-b border-r border-line p-2 ${k === pilih ? 'bg-primary-soft/40 ring-2 ring-inset ring-primary-deep' : i % 7 > 4 || raya ? 'bg-sunken/50' : ''}`}>
+                <Link href={href('bulan', d, k)} aria-label={`Pilih ${labelHari(k)}`} aria-current={ini ? 'date' : undefined} className="absolute inset-0" />
+                <span className={`pointer-events-none relative inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-medium ${ini ? 'bg-primary-deep text-on-primary' : k.startsWith(d.slice(0, 7)) ? 'text-ink' : 'text-faint'}`}>{Number(k.slice(8))}</span>
+                {raya && <p className="pointer-events-none mt-1 px-1 font-serif text-sm italic text-primary-dark">{raya}</p>}
+                <ul className="mt-1 space-y-1">
+                  {isi.slice(0, 3).map((t) => (
+                    <li key={t.id}><Link href={`/tasks/${t.id}`} title={t.title} className={`relative flex items-start gap-1.5 text-xs leading-snug hover:underline ${t.status === 'completed' ? 'text-faint line-through' : terlambat(t) ? 'text-bad' : 'text-ink'}`}>
+                      <span className="mt-1 flex"><Titik id={t.project_id} /></span><span className="line-clamp-2 min-w-0">{t.title}</span></Link></li>))}
+                </ul>
+                {isi.length > 3 && <p className="pointer-events-none mt-1 px-1 text-xs text-muted">+{isi.length - 3} lagi</p>}
+              </div>);
+          })}
+        </div>
       </div>
     </div>
   );
 }
 
-function Bulan({ d, hariIni, pilih, perHari }: { d: string; hariIni: string; pilih: string; perHari: Map<string, Tugas[]> }) {
-  const bulan = d.slice(0, 7);
+type Blok = { id: string; href: string; judul: string; ket: string; warna: string; mulai: number; selesai: number; coret?: boolean };
+const PX = 72; // tinggi satu jam
+const KOLOM_PEKAN = 'grid grid-cols-[64px_repeat(7,minmax(0,1fr))]';
+
+function Pekan({ d, hariIni, perHari, fokus, href }: { d: string; hariIni: string; perHari: Map<string, Tugas[]>; fokus: BlokFokus[]; href: Href }) {
+  const senin = awalPekan(d); const hari = Array.from({ length: 7 }, (_, i) => tambahHari(senin, i));
+  const seharian = (t: Tugas) => { const m = menit(t.due_at!); return m >= 23 * 60 || m < 60; };
+  const perKolom = hari.map((k) => {
+    const tugas: Blok[] = (perHari.get(k) ?? []).filter((t) => !seharian(t)).map((t) => {
+      const akhir = menit(t.due_at!);
+      return { id: t.id, href: `/tasks/${t.id}`, judul: t.title, mulai: Math.max(0, akhir - 60), selesai: Math.max(60, akhir), coret: t.status === 'completed',
+        ket: terlambat(t) ? 'Terlambat' : `Tenggat ${jamWib(t.due_at!)}`, warna: terlambat(t) ? '#B04332' : colorFor(t.project_id) };
+    });
+    const sesi: Blok[] = fokus.filter((f) => wibKey(f.mulai) === k).map((f) => {
+      const mulai = menit(f.mulai); const lama = Math.round(((f.selesai ? Date.parse(f.selesai) : Date.now()) - Date.parse(f.mulai)) / 60000);
+      return { id: f.id, href: `/tasks/${f.taskId}`, judul: `Fokus: ${f.judul}`, ket: f.project ?? jamWib(f.mulai), warna: colorFor(f.projectId), mulai, selesai: Math.min(1440, mulai + Math.max(30, lama)) };
+    });
+    return susunLajur([...tugas, ...sesi]);
+  });
+  const semua = perKolom.flat();
+  const awal = Math.min(8, ...semua.map((b) => Math.floor(b.mulai / 60)));
+  const akhir = Math.max(19, ...semua.map((b) => Math.ceil(b.selesai / 60)));
+  const jamList = Array.from({ length: akhir - awal }, (_, i) => awal + i);
+  const kini = menit(new Date().toISOString()); const y = (m: number) => ((m - awal * 60) / 60) * PX;
   return (
-    <div role="grid" aria-label={namaBulan(d)}>
-      <div className="mb-2 grid grid-cols-7 gap-2 text-center text-sm font-medium text-muted">{HARI_SINGKAT.map((h) => <span key={h}>{h}</span>)}</div>
-      <div className="grid grid-cols-7 gap-2">
-        {kisiBulan(d).flat().map((k) => <Sel key={k} k={k} v="bulan" d={d} hariIni={hariIni} pilih={pilih} isi={perHari.get(k) ?? []} luar={!k.startsWith(bulan)} tinggi="min-h-[124px]" />)}
+    <div className="overflow-x-auto">
+      <div className="min-w-[820px]">
+        <div className={KOLOM_PEKAN}>
+          <span />
+          {hari.map((k, i) => (
+            <Link key={k} href={href('bulan', k, k)} aria-label={labelHari(k)} className="border-l border-line px-3 py-2 hover:bg-sunken">
+              <span className={`block text-xs ${k === hariIni ? 'font-semibold text-ink' : 'text-muted'}`}>{HARI_SINGKAT[i]}</span>
+              <span className={`mt-1 inline-flex h-10 min-w-10 items-center justify-center rounded-full font-serif text-2xl ${k === hariIni ? 'bg-primary-deep text-on-primary' : 'text-ink'}`}>{Number(k.slice(8))}</span>
+            </Link>))}
+        </div>
+        <div className={`${KOLOM_PEKAN} border-y border-line`}>
+          <span className="py-3 pr-2 text-right text-xs text-muted">Seharian</span>
+          {hari.map((k) => (
+            <div key={k} className="min-h-[56px] min-w-0 space-y-1 border-l border-line p-1.5">
+              {libur(k) && <p className="truncate rounded-lg bg-primary-soft px-2 py-1 font-serif text-xs italic text-primary-dark">{libur(k)}</p>}
+              {(perHari.get(k) ?? []).filter(seharian).map((t) => <Link key={t.id} href={`/tasks/${t.id}`} title={t.title} className="block truncate rounded-lg bg-primary-soft px-2 py-1 text-xs font-medium text-ink">Tenggat: {t.title}</Link>)}
+            </div>))}
+        </div>
+        <div className={KOLOM_PEKAN}>
+          <div>{jamList.map((j) => <div key={j} style={{ height: PX }} className="pr-2 text-right text-xs text-muted">{String(j).padStart(2, '0')}.00</div>)}</div>
+          {perKolom.map((blok, i) => (
+            <div key={hari[i]} className={`relative border-l border-line ${hari[i] === hariIni ? 'bg-primary-soft/40' : i > 4 ? 'bg-sunken/50' : ''}`}>
+              {jamList.map((j) => <div key={j} style={{ height: PX }} className="border-b border-line" />)}
+              {blok.map((b) => (
+                <Link key={b.id} href={b.href} title={`${b.judul} · ${b.ket}`} className="absolute overflow-hidden rounded-lg border-l-[3px] bg-surface px-2 py-1 text-xs hover:z-20 hover:ring-1 hover:ring-line-strong"
+                  style={{ top: y(b.mulai) + 2, height: Math.max(32, y(b.selesai) - y(b.mulai) - 4), left: `calc(${(b.lajur / b.dari) * 100}% + 3px)`, width: `calc(${100 / b.dari}% - 6px)`, borderColor: b.warna, backgroundImage: `linear-gradient(${b.warna}22, ${b.warna}22)` }}>
+                  <span className={`line-clamp-2 font-semibold leading-snug ${b.coret ? 'text-faint line-through' : 'text-ink'}`}>{b.judul}</span>
+                  <span className="block truncate text-muted">{b.ket}</span>
+                </Link>))}
+              {hari[i] === hariIni && kini >= awal * 60 && kini <= akhir * 60 && <div aria-label="Sekarang" className="absolute inset-x-0 z-10 border-t-2 border-bad" style={{ top: y(kini) }}><span className="absolute -left-1 -top-[5px] h-2 w-2 rounded-full bg-bad" /></div>}
+            </div>))}
+        </div>
       </div>
     </div>
   );
 }
 
-function Pekan({ d, hariIni, pilih, perHari }: { d: string; hariIni: string; pilih: string; perHari: Map<string, Tugas[]> }) {
-  const mulai = awalPekan(d);
-  return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7" role="grid" aria-label="Satu pekan">
-      {Array.from({ length: 7 }, (_, i) => tambahHari(mulai, i)).map((k, i) => (
-        <div key={k} className="min-w-0">
-          <p className="mb-1 px-1 text-sm font-semibold text-ink">{HARI_SINGKAT[i]} <span className="text-muted">{Number(k.slice(8))}</span></p>
-          <Sel k={k} v="pekan" d={d} hariIni={hariIni} pilih={pilih} isi={perHari.get(k) ?? []} tinggi="min-h-[200px]" />
-        </div>))}
-    </div>
-  );
-}
-
-function Agenda({ d, hariIni, pilih, perHari }: { d: string; hariIni: string; pilih: string; perHari: Map<string, Tugas[]> }) {
+function Agenda({ d, hariIni, pilih, perHari, href }: { d: string; hariIni: string; pilih: string; perHari: Map<string, Tugas[]>; href: Href }) {
   const hari = [...perHari.keys()].filter((k) => k.startsWith(d.slice(0, 7))).sort();
   if (!hari.length) return <p className="rounded-2xl bg-sunken py-14 text-center text-sm text-muted">Tidak ada deadline di bulan ini.</p>;
   return (
@@ -81,21 +129,10 @@ function Agenda({ d, hariIni, pilih, perHari }: { d: string; hariIni: string; pi
   );
 }
 
-/** Siapa yang mengerjakan: avatar bertumpuk + nama. */
-function Pic({ nama }: { nama: string[] }) {
-  if (!nama.length) return <p className="text-xs text-faint">Belum ada PIC</p>;
-  return (
-    <div className="flex items-center gap-2">
-      <div className="flex -space-x-2">{nama.slice(0, 3).map((n, i) => <Avatar key={i} name={n} size="sm" className="ring-2 ring-surface" />)}</div>
-      <p className="min-w-0 truncate text-xs text-muted">{nama.join(', ')}</p>
-    </div>
-  );
-}
-
 /** Form tambah tugas di panel kanan: tanggal sudah terisi dari tanggal yang dipilih. */
 function TambahTugas({ f, v, d, pilih }: { f: FormKalender; v: Tampilan; d: string; pilih: string }) {
   return (
-    <details className="group mt-5 rounded-2xl border border-line open:bg-sunken/60">
+    <details className="group mt-5 rounded-3xl border border-dashed border-line-strong open:bg-sunken/60">
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-primary-dark hover:bg-sunken [&::-webkit-details-marker]:hidden">
         <Icon name="plus" className="h-4 w-4" />Tambah tugas di {labelHari(pilih)}</summary>
       <form action={f.action} className="space-y-3 px-4 pb-4 pt-1">
@@ -123,59 +160,72 @@ function TambahTugas({ f, v, d, pilih }: { f: FormKalender; v: Tampilan; d: stri
   );
 }
 
-/** Tampilan Kalender: kartu kalender (Bulan / Pekan / Agenda) + panel tanggal yang dipilih (daftar tugas + tambah tugas). */
-export default function KalenderView({ v, d, hariIni, pilih, tugas, panel, error, notice, form }: {
-  v: Tampilan; d: string; hariIni: string; pilih: string; tugas: Tugas[]; panel: Tugas[]; error?: string; notice?: string; form?: FormKalender;
+/** Tampilan Kalender: judul + navigasi, filter, lalu Bulan (dengan panel tanggal) / Pekan / Agenda. */
+export default function KalenderView({ v, d, hariIni, pilih, tugas, fokus, sembunyi, saya, daftarProyek, panel, error, notice, form }: {
+  v: Tampilan; d: string; hariIni: string; pilih: string; tugas: Tugas[]; fokus: BlokFokus[]; sembunyi: string[]; saya: boolean;
+  daftarProyek: { id: string; nama: string }[]; panel: Tugas[]; error?: string; notice?: string; form?: FormKalender;
 }) {
   const perHari = new Map<string, Tugas[]>();
   for (const t of tugas) { if (!t.due_at) continue; const k = wibKey(t.due_at); perHari.set(k, [...(perHari.get(k) ?? []), t]); }
-  const judul = v === 'pekan' ? `${Number(awalPekan(d).slice(8))} – ${Number(tambahHari(awalPekan(d), 6).slice(8))} ${namaBulan(tambahHari(awalPekan(d), 6))}` : namaBulan(d);
+  const filter = (x: string[], s: boolean) => `${x.length ? `&x=${x.join(',')}` : ''}${s ? '&saya=1' : ''}`;
+  const href = alamat(filter(sembunyi, saya));
+  const senin = awalPekan(d); const minggu = tambahHari(senin, 6); const bln = (k: string) => namaBulan(k).split(' ')[0];
+  const judul = v !== 'pekan' ? namaBulan(d) : senin.slice(0, 7) === minggu.slice(0, 7)
+    ? `${Number(senin.slice(8))}–${Number(minggu.slice(8))} ${bln(minggu)}` : `${Number(senin.slice(8))} ${bln(senin)} – ${Number(minggu.slice(8))} ${bln(minggu)}`;
   const [sebelum, sesudah] = v === 'pekan' ? [tambahHari(d, -7), tambahHari(d, 7)] : [geserBulan(d, -1), geserBulan(d, 1)];
-  const diHariIni = v === 'pekan' ? awalPekan(d) === awalPekan(hariIni) : d.slice(0, 7) === hariIni.slice(0, 7);
-  const panah = 'flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-sunken hover:text-ink';
-  const hariIniDipilih = pilih === hariIni;
+  const bulat = 'flex h-11 items-center justify-center rounded-full border border-line-strong bg-surface text-sm font-semibold text-ink hover:bg-sunken';
   return (
-    <>
+    <div className="space-y-5">
       <ErrorBanner msg={error} />
-      {notice && <div role="status" className="mb-4 rounded-xl border border-line bg-ok-soft p-3 text-sm text-ok">{notice}</div>}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_384px]">
-        <section className="min-w-0 rounded-3xl bg-surface p-5 border border-line sm:p-6" aria-labelledby="judul">
-          <div className="mb-5 flex flex-nowrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1">
-              <h1 id="judul" className="mr-1 whitespace-nowrap text-2xl font-bold text-ink">{judul}</h1>
-              <Link href={href(v, sebelum, pilih)} aria-label="Sebelumnya" className={panah}><Icon name="left" className="h-4 w-4" /></Link>
-              <Link href={href(v, sesudah, pilih)} aria-label="Berikutnya" className={panah}><Icon name="right" className="h-4 w-4" /></Link>
-              {!diHariIni && <Link href={href(v, hariIni, hariIni)} className="ml-1 text-sm font-medium text-primary-dark hover:underline">Hari ini</Link>}
-            </div>
-            <nav aria-label="Tampilan kalender" className="flex shrink-0 gap-1.5">
-              {TAMPILAN.map((t) => (
-                <Link key={t.key} href={href(t.key, d, pilih)} aria-current={t.key === v ? 'page' : undefined}
-                  className={`inline-flex h-8 items-center rounded-full px-3.5 text-xs transition-colors ${t.key === v ? 'bg-primary-soft font-semibold text-primary-dark' : 'bg-sunken font-medium text-ink/70 hover:text-ink'}`}>{t.label}</Link>))}
-            </nav>
-          </div>
-          {v === 'bulan' ? <Bulan d={d} hariIni={hariIni} pilih={pilih} perHari={perHari} /> : v === 'pekan' ? <Pekan d={d} hariIni={hariIni} pilih={pilih} perHari={perHari} /> : <Agenda d={d} hariIni={hariIni} pilih={pilih} perHari={perHari} />}
-        </section>
-
-        <aside className="rounded-3xl bg-surface p-5 border border-line sm:p-6 lg:sticky lg:top-4 lg:self-start" aria-labelledby="agenda-judul">
-          <h2 id="agenda-judul" className="text-lg font-semibold text-ink">{hariIniDipilih ? 'Agenda hari ini' : labelHari(pilih)}</h2>
-          <p className="mt-0.5 text-xs text-muted">{hariIniDipilih ? `${labelHari(pilih)} · termasuk yang terlambat dan jatuh tempo ≤ 3 hari` : `${panel.length} tugas dengan deadline di tanggal ini`}</p>
-          {panel.length ? (
-            <ul className="mt-3">
+      {notice && <div role="status" className="rounded-xl border border-line bg-ok-soft p-3 text-sm text-ok">{notice}</div>}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-muted">{v === 'pekan' ? `Pekan ke-${pekanKe(d)}` : 'Kalender'}</p>
+          <h1 className="page-title mt-1">{judul}</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={href(v, sebelum, pilih)} aria-label="Sebelumnya" className={`${bulat} w-11`}><Icon name="left" className="h-4 w-4" /></Link>
+          <Link href={href(v, sesudah, pilih)} aria-label="Berikutnya" className={`${bulat} w-11`}><Icon name="right" className="h-4 w-4" /></Link>
+          <Link href={href(v, todayKey(), todayKey())} className={`${bulat} px-5`}>Hari ini</Link>
+          <nav aria-label="Tampilan kalender" className="flex rounded-full bg-sunken p-1">
+            {TAMPILAN.map((t) => <Link key={t.key} href={href(t.key, d, pilih)} aria-current={t.key === v ? 'page' : undefined}
+              className={`inline-flex h-9 items-center rounded-full px-5 text-sm ${t.key === v ? 'bg-surface font-semibold text-ink shadow-sm' : 'font-medium text-muted hover:text-ink'}`}>{t.label}</Link>)}
+          </nav>
+        </div>
+      </header>
+      <div className="flex flex-wrap items-center gap-2">
+        {daftarProyek.map((p) => {
+          const mati = sembunyi.includes(p.id);
+          return <Link key={p.id} href={`/calendar?v=${v}&d=${d}&p=${pilih}${filter(mati ? sembunyi.filter((i) => i !== p.id) : [...sembunyi, p.id], saya)}`} aria-pressed={!mati} role="button"
+            className={`inline-flex h-9 items-center gap-2 rounded-full border border-line px-4 text-sm ${mati ? 'text-faint line-through' : 'bg-surface text-ink'}`}><Titik id={p.id} />{p.nama}</Link>;
+        })}
+        <Link href={`/calendar?v=${v}&d=${d}&p=${pilih}${filter(sembunyi, !saya)}`} role="switch" aria-checked={saya} className="ml-auto flex items-center gap-3 text-sm text-muted">
+          Hanya tugas saya
+          <span aria-hidden className={`flex h-6 w-11 rounded-full p-0.5 ${saya ? 'justify-end bg-primary-deep' : 'bg-line-strong'}`}><span className="h-5 w-5 rounded-full bg-white" /></span>
+        </Link>
+      </div>
+      {v === 'pekan' ? <Pekan d={d} hariIni={hariIni} perHari={perHari} fokus={fokus} href={href} />
+        : v === 'agenda' ? <Agenda d={d} hariIni={hariIni} pilih={pilih} perHari={perHari} href={href} />
+        : (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <Bulan d={d} hariIni={hariIni} pilih={pilih} perHari={perHari} href={href} />
+          <aside className="rounded-3xl border border-line bg-surface p-6 xl:self-start" aria-labelledby="dipilih">
+            <p className="text-xs text-muted">Dipilih</p>
+            <h2 id="dipilih" className="mt-1 font-serif text-h3 leading-tight text-ink">{labelHari(pilih)}</h2>
+            <p className="mt-2 border-b border-line pb-3 text-sm text-muted">{panel.length} tenggat tugas</p>
+            <ul className="divide-y divide-line">
               {panel.map((t) => (
-                <li key={t.id} className="border-t border-line/70 py-4 first:border-t-0">
-                  <div className="flex items-start gap-3">
-                    <span aria-hidden className={`mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 ${RING[t.status] ?? 'border-faint'}`} />
-                    <Link href={`/tasks/${t.id}`} className="min-w-0 flex-1 text-sm font-semibold leading-snug text-ink hover:underline">{t.title}</Link>
-                    <StatusBadge s={t.status} />
+                <li key={t.id} className="flex gap-4 py-4">
+                  <span className="num w-12 shrink-0 text-xs text-muted">{t.due_at ? jamWib(t.due_at) : ''}</span>
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/tasks/${t.id}`} className="text-sm font-semibold text-ink hover:underline">{t.title}</Link>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted"><Titik id={t.project_id} />{t.project_name ?? 'Tanpa project'}<StatusBadge s={t.status} /></div>
                   </div>
-                  <div className="mt-1.5 space-y-1.5 pl-8"><MetaTugas t={t} /><Pic nama={t.pic ?? []} /></div>
-                  {hariIniDipilih && <div className="mt-3 flex justify-end"><AksiTugas t={t} /></div>}
                 </li>))}
             </ul>
-          ) : <p className="mt-4 rounded-2xl bg-sunken py-10 text-center text-sm text-muted">{hariIniDipilih ? 'Tidak ada agenda untuk hari ini.' : 'Belum ada tugas di tanggal ini.'}</p>}
-          {form && <TambahTugas f={form} v={v} d={d} pilih={pilih} />}
-        </aside>
-      </div>
-    </>
+            {form && <TambahTugas f={form} v={v} d={d} pilih={pilih} />}
+          </aside>
+        </div>)}
+    </div>
   );
 }
