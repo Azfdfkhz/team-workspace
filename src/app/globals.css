@@ -76,6 +76,7 @@
   --purple-soft: 234 230 240;  /* #EAE6F0 */
   --indigo: 70 96 140;  /* #46608C */
   --indigo-soft: 227 232 241;  /* #E3E8F1 */
+  --heat-0: 239 241 234; --heat-1: 204 215 193; --heat-2: 143 163 125; --heat-3: 86 108 73; --heat-4: 50 66 44;   /* peta panas Insights */
 }
 
 /* 2) Tema gelap otomatis jika perangkat memakai mode gelap,
@@ -135,6 +136,7 @@
     --purple-soft: 46 40 56;  /* #2E2838 */
     --indigo: 155 176 212;  /* #9BB0D4 */
     --indigo-soft: 35 44 62;  /* #232C3E */
+    --heat-0: 36 46 32; --heat-1: 50 66 44; --heat-2: 78 100 66; --heat-3: 121 144 104; --heat-4: 190 205 176;
   }
 }
 
@@ -192,6 +194,7 @@
   --purple-soft: 46 40 56;  /* #2E2838 */
   --indigo: 155 176 212;  /* #9BB0D4 */
   --indigo-soft: 35 44 62;  /* #232C3E */
+  --heat-0: 36 46 32; --heat-1: 50 66 44; --heat-2: 78 100 66; --heat-3: 121 144 104; --heat-4: 190 205 176;
 }
 
 * { -webkit-tap-highlight-color: transparent; }

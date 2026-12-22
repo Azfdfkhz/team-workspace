@@ -6,7 +6,9 @@ import { awalBulan, awalPekan, awalWibIso, tambahHari } from './kalender';
 export type Jenis = 'focus' | 'break';
 export type Sesi = {
   id: string; task_id: string; kind: Jenis; started_at: string; ended_at: string | null; end_reason?: string | null;
-  task_title?: string | null; project_name?: string | null;
+  task_title?: string | null; project_name?: string | null; project_id?: string | null;
+  /** 'manual' = dicatat tangan (0016); selain itu hasil timer. */
+  source?: 'timer' | 'manual'; note?: string | null; planned_seconds?: number | null;
 };
 
 /** Lama sesi dalam detik (sesi yang masih berjalan dihitung sampai `now`). */
@@ -151,10 +153,10 @@ const sel = (v: string | number) => {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 export function csvSesi(sesi: Sesi[], now = Date.now()): string {
-  const rows = [['Tanggal (WIB)', 'Mulai (WIB)', 'Selesai (WIB)', 'Jenis', 'Tugas', 'Project', 'Tahap', 'Durasi (menit)']];
+  const rows = [['Tanggal (WIB)', 'Mulai (WIB)', 'Selesai (WIB)', 'Jenis', 'Tugas', 'Project', 'Tahap', 'Durasi (menit)', 'Sumber', 'Catatan']];
   for (const s of [...sesi].sort((a, b) => a.started_at.localeCompare(b.started_at))) {
     rows.push([wibKey(s.started_at), jamMenit(s.started_at), s.ended_at ? jamMenit(s.ended_at) : 'berjalan', s.kind === 'focus' ? 'Fokus' : 'Istirahat',
-      s.task_title ?? '', s.project_name ?? '', tahapDari(s.task_title) ?? '', String(Math.round(detik(s, now) / 60))]);
+      s.task_title ?? '', s.project_name ?? '', tahapDari(s.task_title) ?? '', String(Math.round(detik(s, now) / 60)), s.source === 'manual' ? 'Manual' : 'Timer', s.note ?? '']);
   }
   return `﻿${rows.map((r) => r.map(sel).join(',')).join('\r\n')}\r\n`;
 }
@@ -173,3 +175,25 @@ export function potongOtomatis(s: SesiBerjalan, now: number): { ended_at: string
 }
 /** Tampilkan "Masih mengerjakan?" bila sudah lama tanpa konfirmasi aktivitas. */
 export const perluTanya = (confirmedAt: string, now: number): boolean => now - Date.parse(confirmedAt) > BATAS.tanyaMs;
+
+// ---------- Blok hitung-mundur halaman Fokus (0016) ----------
+export type JenisBlok = 'focus' | 'break' | 'long';
+/** Lama blok bawaan (detik): fokus 25 · istirahat 5 · istirahat panjang 15. Setelah SIKLUS sesi fokus, saran berikutnya istirahat panjang. */
+export const DURASI_BLOK: Record<JenisBlok, number> = { focus: 25 * 60, break: 5 * 60, long: 15 * 60 };
+export const SIKLUS = 3;
+/** Target fokus harian pada kartu "Target hari ini" (4 jam). Hanya penanda kemajuan, tidak ada sanksi bila tak tercapai. */
+export const TARGET_HARIAN_DETIK = 4 * 3600;
+export const blokValid = (v?: string): JenisBlok => (v === 'break' || v === 'long' ? v : 'focus');
+/** Jenis blok dari sesi yang berjalan (istirahat berdurasi panjang = istirahat panjang). */
+export const jenisBlok = (kind: Jenis, planned?: number | null): JenisBlok =>
+  kind === 'focus' ? 'focus' : (planned ?? 0) >= DURASI_BLOK.long ? 'long' : 'break';
+
+/** Sisa blok fokus bila sesi terakhir dijeda di tugas yang sama (maks. 2 jam lalu): dipakai saat "Lanjutkan". Null = mulai blok penuh. */
+export function sisaBlok(terakhir: Pick<Sesi, 'task_id' | 'kind' | 'started_at' | 'ended_at' | 'end_reason' | 'planned_seconds'> | null | undefined, taskId: string, now = Date.now()): number | null {
+  if (!terakhir || !terakhir.ended_at || terakhir.task_id !== taskId || terakhir.kind !== 'focus' || terakhir.end_reason !== 'pause') return null;
+  if (now - Date.parse(terakhir.ended_at) > 2 * 3600_000) return null;
+  const sisa = (terakhir.planned_seconds ?? DURASI_BLOK.focus) - detik(terakhir, now);
+  return sisa >= 60 ? sisa : null;
+}
+/** Jumlah blok fokus yang selesai hari ini (sesi yang ditutup karena istirahat/selesai; jeda belum dihitung karena blok bisa berlanjut). */
+export const blokSelesai = (sesiHariIni: Sesi[]): number => sesiHariIni.filter((s) => s.kind === 'focus' && s.source !== 'manual' && s.ended_at && ['break', 'stop'].includes(s.end_reason ?? '')).length;

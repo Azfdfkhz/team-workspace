@@ -1,112 +1,111 @@
 import Link from 'next/link';
-import { requireMember } from '@/lib/auth/session';
+import { requireMember, isMgr } from '@/lib/auth/session';
 import { ErrorBanner } from '@/components/ui';
-import Icon from '@/components/Icon';
-import { sesiRentang } from '@/lib/waktu-data';
-import { barisRiwayat, batasIso, hitungRentang, jam, perHari, rataPerTahap, RENTANG, rentangValid, statistik, tanggalPendek } from '@/lib/waktu';
+import { GrafikArea, PembagianWaktu, PetaPanas } from '@/components/insights/Grafik';
+import { sesiRentang, tugasSaya, tugasTim } from '@/lib/waktu-data';
+import { batasIso, perHari, statistik, detik, type Sesi } from '@/lib/waktu';
+import {
+  PERIODE_INSIGHTS, bandingPersen, bandingSelisih, jamDesimal, labelRentangPendek, metrikTugas, periodeInsights, perProject, petaFokus, rentangHari, ringkasSeri, seriFokus,
+  subJudul, susunNarasi, terlambatPerProject, kata, type Delta,
+} from '@/lib/insights';
 
-const DAY3 = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-const TINGGI = 150;
+const H2 = 'font-serif text-[28px] font-normal leading-[34px] tracking-[-0.01em] text-ink';
+const SUB = 'mt-1.5 text-base text-muted';
+const KARTU = 'rounded-[20px] border border-line bg-surface p-5 sm:p-7';
+const seg = (aktif: boolean) => `inline-flex h-11 items-center rounded-full px-5 text-base font-medium transition-colors ${aktif ? 'bg-surface text-ink' : 'text-muted hover:text-ink'}`;
 
-/** Insights — pola kerja dan riwayat waktu. Hanya angka deskriptif: tanpa target, peringkat, atau perbandingan dengan orang lain. */
-export default async function Insights({ searchParams }: { searchParams: { r?: string; error?: string } }) {
-  const { sb } = await requireMember();
-  const r = rentangValid(searchParams.r);
-  const { dari, sampai, label } = hitungRentang(r);
-  const { dariIso, sampaiIso } = batasIso(dari, sampai);
-  const sesi = await sesiRentang(sb, dariIso, sampaiIso);
-  const hari = perHari(sesi, dari, sampai);
-  const st = statistik(hari);
-  const tahap = rataPerTahap(sesi); const maksTahap = Math.max(1, ...tahap.map((t) => t.rata));
-  const baris = barisRiwayat(sesi); const maks = Math.max(1, ...hari.map((h) => h.fokus + h.istirahat));
-  const padat = hari.length > 10;
+function Kpi({ besar, satuan, label, delta }: { besar: string; satuan?: string; label: string; delta: { d: Delta; teks: string } | null }) {
+  const nada = !delta ? '' : delta.d.arah === 'naik' ? 'text-ok' : delta.d.arah === 'turun' ? 'text-warn' : 'text-muted';
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="page-title">Insights</h1>
-          <p className="mt-1 text-sm leading-6 text-muted">Pola kerja dan riwayat waktu</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <nav aria-label="Rentang" className="flex gap-1 rounded-2xl bg-sunken p-1">
-            {RENTANG.map((x) => <Link key={x.key} href={`/insights?r=${x.key}`} aria-current={x.key === r ? 'page' : undefined}
-              className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${x.key === r ? 'bg-surface text-ink border border-line' : 'text-muted hover:text-ink'}`}>{x.label}</Link>)}
-          </nav>
-          <a href={`/insights/export?r=${r}`} download className="inline-flex h-10 items-center gap-2 rounded-2xl border border-line bg-surface px-4 text-sm font-semibold text-ink hover:bg-sunken"><Icon name="download" className="h-4 w-4" />Ekspor</a>
-        </div>
+    <div className="min-w-0 px-0 py-5 sm:px-6 sm:first:pl-0 lg:[&:not(:first-child)]:border-l lg:border-line">
+      <p className="num font-serif text-[56px] font-normal leading-[1.05] tracking-[-0.02em] text-ink sm:text-[64px]">{besar}{satuan && <span className="ml-1.5 align-baseline text-xl text-muted">{satuan}</span>}</p>
+      <p className="mt-2 text-lg text-ink">{label}</p>
+      {delta && <p className={`mt-2 text-sm font-medium ${nada}`}>{delta.d.arah === 'naik' ? '▲ ' : delta.d.arah === 'turun' ? '▼ ' : ''}{delta.teks}</p>}
+    </div>);
+}
+const teksDelta = (d: Delta, satuan: string, pembanding: string): { d: Delta; teks: string } => ({ d,
+  teks: d.arah === 'belum' ? 'Belum ada pembanding' : d.arah === 'sama' ? `Sama seperti ${pembanding}` : `${d.nilai}${satuan} dari ${pembanding}` });
+
+/** Insights (desain Phase 05): judul otomatis dari pola, KPI vs periode sebelumnya, jam fokus per pekan, peta panas, pembagian waktu. Hanya deskriptif — tanpa peringkat atau target. */
+export default async function Insights({ searchParams }: { searchParams: { r?: string; v?: string; error?: string } }) {
+  const { sb, user, member } = await requireMember();
+  const r = periodeInsights(searchParams.r); const mgr = isMgr(member.role as string); const tim = mgr && searchParams.v === 'tim';
+  const rg = rentangHari(PERIODE_INSIGHTS.find((x) => x.key === r)!.hari); const label = `${rg.hari} hari terakhir`; const pembanding = `${rg.hari} hari sebelumnya`;
+  const href = (rr: string, v = tim ? 'tim' : '') => `/insights?r=${rr}${v ? `&v=${v}` : ''}`;
+  const kepala = (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div><p className="text-base text-muted">{label} · {labelRentangPendek(rg.dari, rg.sampai)}</p><h1 className="page-title">Insights</h1></div>
+      <div className="flex flex-wrap items-center gap-3">
+        {mgr && <nav aria-label="Cakupan" className="flex gap-1 rounded-full bg-sunken p-1.5"><Link href={href(r, '')} aria-current={!tim ? 'page' : undefined} className={seg(!tim)}>Saya</Link><Link href={href(r, 'tim')} aria-current={tim ? 'page' : undefined} className={seg(tim)}>Tim</Link></nav>}
+        <nav aria-label="Rentang" className="flex gap-1 rounded-full bg-sunken p-1.5">{PERIODE_INSIGHTS.map((x) => <Link key={x.key} href={href(x.key)} aria-current={x.key === r ? 'page' : undefined} className={seg(x.key === r)}>{x.label}</Link>)}</nav>
+        {!tim && <a href={`/insights/export?r=${r}`} download className="inline-flex h-11 items-center rounded-full border border-line-strong bg-surface px-5 text-base font-semibold text-ink hover:bg-sunken">Ekspor CSV</a>}
       </div>
+    </div>);
+
+  if (tim) return <TimView kepala={kepala} sb={sb} rg={rg} pembanding={pembanding} error={searchParams.error} />;
+
+  const { dariIso, sampaiIso } = batasIso(rg.dari, rg.sampai); const prev = batasIso(rg.prevDari, rg.prevSampai);
+  const [sesi, sesiLalu, tugas] = await Promise.all([sesiRentang(sb, dariIso, sampaiIso), sesiRentang(sb, prev.dariIso, prev.sampaiIso), tugasSaya(sb, user.id)]);
+  const now = Date.now(); const hari = perHari(sesi, rg.dari, rg.sampai, now); const st = statistik(hari); const stLalu = statistik(perHari(sesiLalu, rg.prevDari, rg.prevSampai, now));
+  const mt = metrikTugas(tugas, rg.dari, rg.sampai, now); const mtLalu = metrikTugas(tugas, rg.prevDari, rg.prevSampai, now);
+  const timer = (x: Sesi[]) => x.filter((s) => s.kind === 'focus' && s.source !== 'manual' && s.ended_at); const rata = (x: Sesi[]) => (timer(x).length ? Math.round(timer(x).reduce((a, s) => a + detik(s, now), 0) / timer(x).length) : 0);
+  const rataKini = rata(sesi), rataLalu = rata(sesiLalu); const selisihMenit = Math.round(rataKini / 60) - Math.round(rataLalu / 60);
+  const narasi = susunNarasi(sesi, hari, terlambatPerProject(tugas, now), now); const seri = seriFokus(hari); const ringkasanSeri = ringkasSeri(seri.titik, seri.mingguan);
+  const peta = petaFokus(sesi, now); const bagian = perProject(sesi, now); const ada = st.totalFokus > 0;
+
+  return (
+    <div className="space-y-12 lg:pr-5">
+      {kepala}
       <ErrorBanner msg={searchParams.error} />
+      <header>
+        <p className="max-w-[22ch] font-serif text-[36px] font-normal leading-[1.1] tracking-[-0.02em] text-ink sm:max-w-[26ch] sm:text-[52px] lg:max-w-[28ch] lg:text-[60px]">{narasi.judul.awal}<em className="text-primary">{narasi.judul.miring}</em>{narasi.judul.akhir}</p>
+        <p className="mt-5 text-lg text-muted">{subJudul(narasi.jumlahPola, rg.hari)}</p>
+      </header>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <section className="rounded-3xl bg-surface p-6 border border-line md:p-7" aria-labelledby="h-pola">
-          <h2 id="h-pola" className="!text-lg !font-bold">Work Patterns</h2>
-          <p className="mt-1 text-xs text-muted">Fokus (hijau) dan istirahat (pasir) · {label}</p>
-          {!st.totalFokus && !st.totalIstirahat ? <p className="mt-8 rounded-2xl bg-sunken py-12 text-center text-sm text-muted">Belum ada waktu tercatat pada rentang ini.</p> : (
-            <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1fr)_200px]">
-              <div className="overflow-x-auto pb-1">
-                <div className={`flex items-end ${padat ? 'gap-1.5' : 'gap-4'}`} style={{ minWidth: padat ? hari.length * 22 : undefined }} role="img"
-                  aria-label={`Fokus per hari: ${hari.map((h) => `${tanggalPendek(h.key)} ${jam(h.fokus)}`).join(', ')}`}>
-                  {hari.map((h, i) => {
-                    const total = h.fokus + h.istirahat; const tinggi = total ? Math.max(14, Math.round((total / maks) * TINGGI)) : 8;
-                    const tIst = total ? Math.round((h.istirahat / total) * tinggi) : 0; const ini = i === hari.length - 1;
-                    return (
-                      <div key={h.key} className="flex min-w-0 flex-1 flex-col items-center justify-end" title={`${tanggalPendek(h.key)} · fokus ${jam(h.fokus)} · istirahat ${jam(h.istirahat)}`}>
-                        {!padat && <span className="mb-1.5 h-4 whitespace-nowrap text-xs text-muted">{h.fokus ? jam(h.fokus) : ''}</span>}
-                        <div className="flex w-full max-w-[52px] flex-col overflow-hidden rounded-xl" style={{ height: tinggi }}>
-                          {tIst > 0 && <span className="bg-warn-soft" style={{ height: tIst }} />}
-                          <span className={`flex-1 ${ini ? 'bg-primary-deep' : h.fokus ? 'bg-primary/30' : 'bg-line'}`} />
-                        </div>
-                        <span className={`mt-2 text-xs ${ini ? 'font-semibold text-ink' : 'text-muted'}`}>{padat ? h.key.slice(8) : ini ? 'Hari ini' : DAY3[new Date(`${h.key}T00:00:00Z`).getUTCDay()]}</span>
-                      </div>); })}
-                </div>
-              </div>
-              <dl className="space-y-4 self-center text-sm">
-                <div><dt className="text-xs text-muted">Rata-rata fokus per hari</dt><dd className="mt-1 text-2xl font-bold tracking-tight text-ink">{jam(st.rataFokusPerHari)}</dd></div>
-                <div className="border-t border-line pt-4"><dt className="text-xs text-muted">Frekuensi sesi</dt><dd className="mt-1 text-xl font-bold tracking-tight text-ink">{st.jumlahSesi} sesi · {st.hariAktif} hari</dd></div>
-                <div className="border-t border-line pt-4"><dt className="text-xs text-muted">Total istirahat</dt><dd className="mt-1 text-xl font-bold tracking-tight text-ink">{jam(st.totalIstirahat)}</dd></div>
-              </dl>
-            </div>)}
-        </section>
-
-        <section className="rounded-3xl bg-surface p-6 border border-line md:p-7" aria-labelledby="h-ref">
-          <h2 id="h-ref" className="!text-lg !font-bold">Historical References</h2>
-          <p className="mt-1 text-xs text-muted">Rata-rata fokus per tugas di tiap tahap · {label}</p>
-          {!tahap.length ? <p className="mt-6 text-sm text-muted">Belum ada data tahap. Tahap diambil dari judul tugas sebelum tanda “—”, mis. “Modeling — Coconut Tree”.</p> : (
-            <ul className="mt-5 space-y-4">
-              {tahap.map((t) => (
-                <li key={t.tahap}>
-                  <div className="flex items-baseline justify-between gap-3 text-sm"><span className="font-medium text-ink">{t.tahap}</span><span className="text-xs text-muted">{t.data} data <b className="ml-1.5 text-sm font-semibold text-ink">{jam(t.rata)}</b></span></div>
-                  <div className="mt-1.5 h-1.5 rounded-full bg-line" aria-hidden><div className="h-full rounded-full bg-primary/40" style={{ width: `${Math.max(4, Math.round((t.rata / maksTahap) * 100))}%` }} /></div>
-                </li>))}
-            </ul>)}
-          <p className="mt-6 text-xs text-muted">Referensi, bukan target.</p>
-        </section>
-      </div>
-
-      <section className="rounded-3xl bg-surface p-6 border border-line md:p-7" aria-labelledby="h-riwayat">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id="h-riwayat" className="!text-lg !font-bold">Riwayat sesi</h2>
-          <Link href="/time" className="text-sm font-semibold text-primary-dark hover:underline">Lihat semua riwayat</Link>
-        </div>
-        {!baris.length ? <p className="rounded-2xl bg-sunken py-10 text-center text-sm text-muted">Belum ada sesi.</p> : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <thead><tr className="bg-sunken text-xs text-muted">
-                <th className="rounded-l-xl px-4 py-2.5 font-medium">Tanggal</th><th className="px-4 py-2.5 font-medium">Tugas</th><th className="px-4 py-2.5 font-medium">Tahap</th>
-                <th className="px-4 py-2.5 text-right font-medium">Fokus</th><th className="px-4 py-2.5 text-right font-medium">Istirahat</th><th className="rounded-r-xl px-4 py-2.5 text-right font-medium">Total</th></tr></thead>
-              <tbody>
-                {baris.slice(0, 10).map((b) => (
-                  <tr key={b.key} className="border-b border-line/70 last:border-0">
-                    <td className="px-4 py-3 text-muted">{tanggalPendek(b.tanggal)}</td>
-                    <td className="px-4 py-3 font-medium text-ink"><Link href={`/tasks/${b.task_id}`} className="hover:underline">{b.judul}</Link></td>
-                    <td className="px-4 py-3 text-muted">{b.tahap ?? '—'}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-ink">{jam(b.fokus)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-muted">{jam(b.istirahat)}</td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-ink">{jam(b.fokus + b.istirahat)}</td>
-                  </tr>))}
-              </tbody>
-            </table>
-          </div>)}
+      <section aria-label="Angka utama" className="grid grid-cols-1 border-t-[1.5px] border-ink sm:grid-cols-2 lg:grid-cols-4">
+        <Kpi besar={jamDesimal(st.totalFokus)} satuan="j" label="jam fokus" delta={teksDelta(bandingPersen(st.totalFokus, stLalu.totalFokus), '%', pembanding)} />
+        <Kpi besar={String(mt.selesai)} label="tugas selesai" delta={teksDelta(bandingSelisih(mt.selesai, mtLalu.selesai), '', 'periode sebelumnya')} />
+        <Kpi besar={mt.tepatWaktu === null ? '—' : String(mt.tepatWaktu)} satuan={mt.tepatWaktu === null ? undefined : '%'} label="selesai tepat waktu"
+          delta={mt.tepatWaktu === null ? null : mtLalu.tepatWaktu === null ? { d: { arah: 'belum', nilai: 0 }, teks: 'Belum ada pembanding' } : teksDelta(bandingSelisih(mt.tepatWaktu, mtLalu.tepatWaktu), ' poin', 'periode sebelumnya')} />
+        <Kpi besar={String(Math.round(rataKini / 60))} satuan="m" label="rata-rata sesi fokus" delta={rataKini && rataLalu ? teksDelta({ arah: selisihMenit === 0 ? 'sama' : selisihMenit > 0 ? 'naik' : 'turun', nilai: Math.abs(selisihMenit) }, ' m', 'periode sebelumnya') : null} />
       </section>
+
+      {!ada ? <p className="rounded-2xl border border-dashed border-line bg-sunken px-5 py-12 text-center text-base text-muted">Belum ada waktu fokus tercatat pada {label}. Mulai sesi di halaman <Link href="/focus" className="font-medium text-primary-dark hover:underline">Fokus</Link> untuk melihat polamu di sini.</p> : (
+        <>
+          <div className="grid items-start gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <section aria-labelledby="h-pekan"><h2 id="h-pekan" className={H2}>{seri.mingguan ? 'Jam fokus per pekan' : 'Jam fokus per hari'}</h2><p className={SUB}>{ringkasanSeri || `Total jam fokus selama ${label}.`}</p>
+              <div className={`${KARTU} mt-6`}><GrafikArea titik={seri.titik} /></div></section>
+            <section aria-labelledby="h-amat"><h2 id="h-amat" className={H2}>Pengamatan</h2><p className={SUB}>Disusun otomatis dari aktivitasmu</p>
+              {narasi.pengamatan.length ? (
+                <ol className="mt-6 border-t border-line">
+                  {narasi.pengamatan.map((o, i) => (
+                    <li key={i} className="flex gap-5 border-b border-line py-6"><span aria-hidden className="w-6 shrink-0 font-serif text-[36px] leading-none text-primary">{i + 1}</span>
+                      <div className="min-w-0"><p className="text-lg leading-7 text-ink">{o.teks.map((x, j) => (x.tebal ? <b key={j} className="font-semibold">{x.t}</b> : <span key={j}>{x.t}</span>))}</p><p className="mt-2 text-sm text-muted">{o.saran}</p></div></li>))}
+                </ol>) : <p className="mt-6 border-t border-line pt-6 text-base text-muted">Belum ada pengamatan. Pola muncul setelah ada cukup sesi fokus dan tugas bertenggat.</p>}
+            </section>
+          </div>
+          <div className="grid items-start gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <section aria-labelledby="h-peta"><h2 id="h-peta" className={H2}>Kapan kamu paling fokus</h2><p className={SUB}>Total menit fokus per jam dan hari, {label}</p><div className={`${KARTU} mt-6`}><PetaPanas peta={peta} /></div></section>
+            <section aria-labelledby="h-bagi"><h2 id="h-bagi" className={H2}>Pembagian waktu</h2><p className={SUB}>Per project, {label}</p><div className={`${KARTU} mt-6`}><PembagianWaktu bagian={bagian} /></div></section>
+          </div>
+        </>)}
+    </div>);
+}
+
+/** Tampilan "Tim" (Leader/Management): hanya metrik tugas. Waktu fokus bersifat pribadi (RLS 0011) dan tidak pernah ditampilkan untuk orang lain. */
+async function TimView({ kepala, sb, rg, pembanding, error }: { kepala: React.ReactNode; sb: any; rg: ReturnType<typeof rentangHari>; pembanding: string; error?: string }) {
+  const tugas = await tugasTim(sb); const now = Date.now(); const m = metrikTugas(tugas, rg.dari, rg.sampai, now); const lalu = metrikTugas(tugas, rg.prevDari, rg.prevSampai, now); const proj = terlambatPerProject(tugas, now);
+  return (
+    <div className="space-y-12 lg:pr-5">
+      {kepala}<ErrorBanner msg={error} />
+      <header><p className="max-w-[26ch] font-serif text-[36px] font-normal leading-[1.1] tracking-[-0.02em] text-ink sm:text-[52px] lg:text-[60px]">{m.terlambat > 0 ? <>{`${m.terlambat} tugas tim `}<em className="text-primary">melewati tenggat</em>.</> : <>Tenggat tim <em className="text-primary">terjaga</em>.</>}</p>
+        <p className="mt-5 text-lg text-muted">Ringkasan tugas seluruh workspace. Waktu fokus bersifat pribadi, jadi tidak ditampilkan untuk tim.</p></header>
+      <section aria-label="Angka tim" className="grid grid-cols-1 border-t-[1.5px] border-ink sm:grid-cols-2 lg:grid-cols-4">
+        <Kpi besar={String(m.selesai)} label="tugas selesai" delta={teksDelta(bandingSelisih(m.selesai, lalu.selesai), '', 'periode sebelumnya')} />
+        <Kpi besar={m.tepatWaktu === null ? '—' : String(m.tepatWaktu)} satuan={m.tepatWaktu === null ? undefined : '%'} label="selesai tepat waktu" delta={null} />
+        <Kpi besar={String(m.aktif)} label="tugas aktif" delta={null} /><Kpi besar={String(m.terlambat)} label="melewati tenggat" delta={null} />
+      </section>
+      <section aria-labelledby="h-tp"><h2 id="h-tp" className={H2}>Tenggat per project</h2><p className={SUB}>Tugas terbuka yang lewat tenggat dibanding seluruh tugas project, dibandingkan dengan {pembanding} hanya untuk tugas selesai.</p>
+        {proj.length ? <ul className={`${KARTU} mt-6 divide-y divide-line !py-2`}>{proj.map((p) => <li key={p.id} className="flex items-baseline justify-between gap-4 py-4 text-base"><span className="min-w-0 truncate font-medium text-ink">{p.nama}</span><span className="shrink-0 text-muted">{kata(p.terlambat)} dari {kata(p.total)} tugas terlambat</span></li>)}</ul> : <p className="mt-6 text-base text-muted">Belum ada tugas pada project.</p>}</section>
     </div>);
 }

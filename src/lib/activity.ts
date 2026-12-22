@@ -32,7 +32,8 @@ export function ago(iso: string, now = Date.now()): string {
   return `${Math.floor(s / 86400)} hari lalu`;
 }
 export const initials = (n?: string | null) => (n ?? '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
-const COLORS = ['#4f6fe0', '#2f8f5f', '#e8863a', '#8b5cf6', '#e0527a', '#14a3b8'];
+// Sage, biru, ochre, ungu, teal, terakota — selaras dengan token tema (Phase 05); tetap hex supaya bisa diberi alpha (`${warna}33`).
+const COLORS = ['#566C49', '#3A6A8C', '#8A5F0F', '#6E5E8A', '#2F7F86', '#A5603D'];
 /** Warna tetap per id (project/orang) agar konsisten di sidebar, daftar, dan kalender. */
 export function colorFor(id?: string | null): string {
   let h = 0; for (const ch of id ?? '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;

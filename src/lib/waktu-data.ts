@@ -3,12 +3,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { arr } from '@/components/ui';
 import type { Sesi } from './waktu';
 
-const KOLOM = 'id,task_id,kind,started_at,ended_at,end_reason,tasks(title,projects(name))';
+const KOLOM = 'id,task_id,kind,started_at,ended_at,end_reason,source,note,planned_seconds,tasks(title,project_id,projects(name))';
 const PERTAMA = <T,>(x: T | T[] | null | undefined): T | undefined => arr<T>(x)[0];
 
 export function keSesi(r: any): Sesi {
   const t = PERTAMA<any>(r.tasks); const p = PERTAMA<any>(t?.projects);
-  return { id: r.id, task_id: r.task_id, kind: r.kind, started_at: r.started_at, ended_at: r.ended_at, end_reason: r.end_reason, task_title: t?.title ?? null, project_name: p?.name ?? null };
+  return { id: r.id, task_id: r.task_id, kind: r.kind, started_at: r.started_at, ended_at: r.ended_at, end_reason: r.end_reason, task_title: t?.title ?? null, project_name: p?.name ?? null, project_id: t?.project_id ?? null,
+    source: r.source === 'manual' ? 'manual' : 'timer', note: r.note ?? null, planned_seconds: r.planned_seconds ?? null };
 }
 
 /** Sesi yang dimulai pada [dariIso, sampaiIso), terbaru dulu. Dibatasi 1000 baris (batas bawaan PostgREST). */
@@ -60,4 +61,35 @@ export async function ambilTimer(sb: SupabaseClient, kandidat: Kandidat[]): Prom
   }
   const fokusTotal = tugas ? (await fokusSelesaiPerTugas(sb, [tugas.id])).get(tugas.id) ?? 0 : 0;
   return { tugas, aktif: terbuka ? { kind: terbuka.kind, started_at: terbuka.started_at } : null, fokusTotal, dijeda };
+}
+
+export type ItemCek = { id: string; judul: string; selesai: boolean };
+/** Daftar periksa satu tugas (urut posisi). RLS membatasi ke tugas yang boleh dilihat. */
+export async function cekTugas(sb: SupabaseClient, taskId: string): Promise<ItemCek[]> {
+  const { data, error } = await sb.from('task_checklist_items').select('id,title,done,position').eq('task_id', taskId).order('position').limit(100);
+  if (error) throw new Error(`Gagal membaca daftar periksa: ${error.message}`);
+  return (data ?? []).map((r: any) => ({ id: r.id, judul: r.title, selesai: !!r.done }));
+}
+/** Tugas milik pengguna (sebagai PIC) untuk Insights: status, tenggat, project. */
+export async function tugasSaya(sb: SupabaseClient, userId: string) {
+  const { data, error } = await sb.from('task_assignees').select('tasks!inner(id,status,due_at,updated_at,archived_at,project_id,projects(name))').eq('user_id', userId).limit(1000);
+  if (error) throw new Error(`Gagal membaca tugas: ${error.message}`);
+  return ((data ?? []) as any[]).map((r) => r.tasks).filter(Boolean).map((t: any) => ({
+    id: t.id as string, status: t.status as string, due_at: (t.due_at ?? null) as string | null, updated_at: t.updated_at as string, archived_at: (t.archived_at ?? null) as string | null,
+    project_id: (t.project_id ?? null) as string | null, project_name: ((Array.isArray(t.projects) ? t.projects[0]?.name : t.projects?.name) ?? null) as string | null }));
+}
+/** Semua tugas yang terlihat oleh pengguna (Leader/Management: seluruh workspace lewat RLS) — untuk tampilan "Tim". Hanya metrik tugas, tidak ada data waktu. */
+export async function tugasTim(sb: SupabaseClient) {
+  const { data, error } = await sb.from('tasks').select('id,status,due_at,updated_at,archived_at,project_id,projects(name)').is('archived_at', null).limit(1000);
+  if (error) throw new Error(`Gagal membaca tugas tim: ${error.message}`);
+  return ((data ?? []) as any[]).map((t) => ({
+    id: t.id as string, status: t.status as string, due_at: (t.due_at ?? null) as string | null, updated_at: t.updated_at as string, archived_at: null as string | null,
+    project_id: (t.project_id ?? null) as string | null, project_name: ((Array.isArray(t.projects) ? t.projects[0]?.name : t.projects?.name) ?? null) as string | null }));
+}
+/** Tugas milik pengguna yang bisa dicatat waktunya secara manual (tidak diarsipkan), terbaru diubah dulu. */
+export async function tugasUntukManual(sb: SupabaseClient, userId: string): Promise<Kandidat[]> {
+  const { data, error } = await sb.from('task_assignees').select('tasks!inner(id,title,archived_at,updated_at,projects(name))').eq('user_id', userId).is('tasks.archived_at', null).limit(300);
+  if (error) throw new Error(`Gagal membaca tugas: ${error.message}`);
+  return ((data ?? []) as any[]).map((r) => r.tasks).filter(Boolean).sort((a: any, b: any) => String(b.updated_at).localeCompare(String(a.updated_at)))
+    .map((t: any) => ({ id: t.id as string, judul: t.title as string, project: ((Array.isArray(t.projects) ? t.projects[0]?.name : t.projects?.name) ?? null) as string | null }));
 }

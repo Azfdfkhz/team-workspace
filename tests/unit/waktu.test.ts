@@ -93,11 +93,11 @@ describe('tahap', () => {
 describe('csvSesi', () => {
   it('header, urut waktu, BOM, CRLF', () => {
     const c = csvSesi([S('2', 'b', 'break', '2026-12-05T10:00', '2026-12-05T10:15', 'Modeling — X'), S('1', 'a', 'focus', '2026-12-05T09:00', '2026-12-05T10:00', 'Modeling — X')], NOW).split('\r\n');
-    expect(c[0]).toBe('﻿Tanggal (WIB),Mulai (WIB),Selesai (WIB),Jenis,Tugas,Project,Tahap,Durasi (menit)');
-    expect(c[1]).toBe('2026-12-05,09.00,10.00,Fokus,Modeling — X,,Modeling,60'); expect(c[2]).toContain(',Istirahat,'); expect(c[3]).toBe('');
+    expect(c[0]).toBe('﻿Tanggal (WIB),Mulai (WIB),Selesai (WIB),Jenis,Tugas,Project,Tahap,Durasi (menit),Sumber,Catatan');
+    expect(c[1]).toBe('2026-12-05,09.00,10.00,Fokus,Modeling — X,,Modeling,60,Timer,'); expect(c[2]).toContain(',Istirahat,'); expect(c[3]).toBe('');
   });
   it('judul berisi koma/kutip di-escape; rumus dinetralkan; sesi berjalan', () => {
     const c = csvSesi([S('1', 'a', 'focus', '2026-12-05T15:00', null, '=HYPERLINK("x") — "a", b')], NOW).split('\r\n')[1];
-    expect(c).toBe('2026-12-05,15.00,berjalan,Fokus,"\'=HYPERLINK(""x"") — ""a"", b",,"\'=HYPERLINK(""x"")",30');
+    expect(c).toBe('2026-12-05,15.00,berjalan,Fokus,"\'=HYPERLINK(""x"") — ""a"", b",,"\'=HYPERLINK(""x"")",30,Timer,');
   });
 });
