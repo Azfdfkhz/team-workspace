@@ -4,15 +4,15 @@ import { ErrorBanner } from '@/components/ui';
 import Icon from '@/components/Icon';
 import FokusKartu, { type TugasPilihan } from '@/components/waktu/FokusKartu';
 import { CatatanSesi, DaftarPeriksa, TargetHarian } from '@/components/waktu/FokusKlien';
-import { ambilTimer, cekTugas, sesiRentang, sesiTerakhir, sesiTerbuka, type Kandidat } from '@/lib/waktu-data';
-import { DURASI_BLOK, TARGET_HARIAN_DETIK, batasIso, blokSelesai, blokValid, detik, jam, jamMenit, jenisBlok, sisaBlok } from '@/lib/waktu';
+import { ambilTimer, cekTugas, sesiRentang, sesiTerbuka, type Kandidat } from '@/lib/waktu-data';
+import { TARGET_HARIAN_DETIK, batasIso, detik, jam, jamMenit, jenisBlok, sisaBlok } from '@/lib/waktu';
 import { DAYS_ID, MONTHS_ID, todayKey, wibKey } from '@/lib/datetime';
 
 const URUT = ['in_progress', 'revision', 'todo', 'not_started'];
 const H2 = 'font-serif text-[28px] font-normal leading-[34px] tracking-[-0.01em] text-ink';
 
-/** Fokus (desain Phase 05) — satu tugas dalam satu waktu. Blok hitung-mundur 25/5/15 menit; waktu tetap dicatat per sesi dan bisa dijeda kapan pun. */
-export default async function Focus({ searchParams }: { searchParams: { error?: string; mode?: string; task?: string } }) {
+/** Fokus (desain Phase 05) — satu tugas dalam satu waktu. Stopwatch menghitung naik; waktu tetap dicatat per sesi dan bisa dijeda kapan pun. */
+export default async function Focus({ searchParams }: { searchParams: { error?: string; task?: string } }) {
   const { sb, user } = await requireMember();
   const { data, error } = await sb.from('task_assignees')
     .select('tasks!inner(id,title,status,archived_at,project_id,projects(name))').eq('user_id', user.id);
@@ -23,7 +23,7 @@ export default async function Focus({ searchParams }: { searchParams: { error?: 
       project: ((Array.isArray(t.projects) ? t.projects[0]?.name : t.projects?.name) ?? null) as string | null }));
   const kandidat: Kandidat[] = tugas.map(({ id, judul, project }) => ({ id, judul, project }));
   const hari = todayKey(); const { dariIso, sampaiIso } = batasIso(hari, hari);
-  const [timer, terbuka, terakhir, sesiHariIni] = await Promise.all([ambilTimer(sb, kandidat), sesiTerbuka(sb), sesiTerakhir(sb), sesiRentang(sb, dariIso, sampaiIso)]);
+  const [timer, terbuka, sesiHariIni] = await Promise.all([ambilTimer(sb, kandidat), sesiTerbuka(sb), sesiRentang(sb, dariIso, sampaiIso)]);
 
   // Tugas yang ditampilkan: yang sedang berjalan; bila diam → pilihan lewat ?task=, lalu saran timer (tugas dijeda / prioritas tertinggi).
   const pilihan = tugas.find((t) => t.id === searchParams.task);
@@ -39,14 +39,13 @@ export default async function Focus({ searchParams }: { searchParams: { error?: 
     </div>);
   if (!dasar) return (
     <div className="space-y-8 lg:pr-5">{kepala}<ErrorBanner msg={searchParams.error} />
-      <section className="flex min-h-[220px] flex-col justify-center rounded-[28px] border border-line bg-surface p-8" aria-label="Timer fokus">
+      <section className="flex min-h-[220px] flex-col justify-center rounded-[28px] border border-line bg-surface p-8" aria-label="Stopwatch fokus">
         <p className="font-serif text-2xl text-ink">Belum ada tugas untuk difokuskan</p>
         <p className="mt-2 max-w-xl text-base leading-7 text-muted">Saat ada tugas yang ditugaskan kepadamu, kamu bisa mulai mencatat waktu kerjanya di sini. Tugas yang sedang direview atau sudah selesai tidak memakai timer.</p>
         <Link href="/my-tasks?tab=semua" className="mt-5 text-sm font-semibold text-primary-dark hover:underline">Buka Tugas Saya<Icon name="arrow" className="ml-1 inline h-4 w-4 align-[-3px]" /></Link>
       </section></div>);
 
-  const berjalan = terbuka ? { jenis: jenisBlok(terbuka.kind, terbuka.planned_seconds), since: terbuka.started_at, rencana: terbuka.planned_seconds ?? DURASI_BLOK[terbuka.kind === 'focus' ? 'focus' : 'break'] } : null;
-  const sisaJeda = terbuka ? null : sisaBlok(terakhir, dasar.id);
+  const sebelumnya = sesiHariIni.filter((s) => s.kind === 'focus' && s.ended_at && s.task_id === dasar.id).reduce((a, s) => a + detik(s), 0);
   const cek = await cekTugas(sb, dasar.id);
   const selesaiFokus = sesiHariIni.filter((s) => s.kind === 'focus' && s.ended_at).reduce((a, s) => a + detik(s), 0);
   const fokusHariIni = sesiHariIni.filter((s) => s.kind === 'focus').sort((a, b) => a.started_at.localeCompare(b.started_at));
@@ -57,7 +56,7 @@ export default async function Focus({ searchParams }: { searchParams: { error?: 
       {kepala}
       <ErrorBanner msg={searchParams.error} />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
-        <FokusKartu tugas={dasar} lain={tugas.filter((t) => t.id !== dasar.id)} berjalan={berjalan} mode={blokValid(searchParams.mode)} sisaJeda={sisaJeda} blokSelesai={blokSelesai(sesiHariIni)} back="/focus" />
+        <FokusKartu tugas={dasar} lain={tugas.filter((t) => t.id !== dasar.id)} since={terbuka?.kind === 'focus' ? terbuka.started_at : null} sebelumnya={sebelumnya} back="/focus" />
         <aside className="space-y-0 divide-y divide-line [&>section]:py-7 [&>section:first-child]:pt-1 [&>section:last-child]:pb-0" aria-label="Ringkasan fokus">
           <section aria-labelledby="h-target">
             <h2 id="h-target" className={H2}>Target hari ini</h2>

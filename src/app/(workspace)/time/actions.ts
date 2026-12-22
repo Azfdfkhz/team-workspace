@@ -49,7 +49,6 @@ export async function mulaiSesi(taskId: string, back: string, jenis: JenisBlok) 
     const { data: sebelum } = await sb.from('tasks').select('status').eq('id', taskId).maybeSingle();
     const { error } = await sb.rpc('time_start', { p_task: taskId });
     if (error) return selesai(back, error.message);
-    await sb.rpc('time_set_plan', { p_seconds: sisaBlok(terakhir, taskId) ?? DURASI_BLOK.focus });   // gagal menyimpan lama blok tidak menghalangi timer
     if (sebelum && sebelum.status !== 'in_progress') await syncTaskToSheet(sb, taskId, ['status']);
     return selesai(back);
   }

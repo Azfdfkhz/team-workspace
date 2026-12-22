@@ -7,6 +7,7 @@ import { MEMBER_LIHAT_SEMUA_TUGAS } from '@/lib/fitur';
 import Nav from '@/components/Nav';
 import SetupForm from '@/components/SetupForm';
 import Tutorial from '@/components/Tutorial';
+import UndanganMasuk from '@/components/UndanganMasuk';
 import TimerGuard from '@/components/waktu/TimerGuard';
 import ThemeProvider from '@/components/ThemeProvider';
 import ThemeBoot from '@/components/ThemeBoot';
@@ -26,6 +27,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
           <h1 className="text-2xl font-semibold tracking-tight">Buat workspace</h1>
           <p className="mt-2 text-sm leading-6 text-muted">Anda belum bergabung dengan workspace. Buat ruang kerja baru atau buka tautan undangan.</p>
         </div>
+        <UndanganMasuk />
         <SetupForm />
         <div className="space-y-3 border-t border-line pt-5 text-sm text-muted">
           <p>Punya undangan? Buka tautan undangan dari Leader workspace Anda. Salah akun? Keluar lalu masuk dengan akun lain.</p>
@@ -67,6 +69,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         projects={projects} userName={name} wsInitials={ini(wsName)} signOut={signOutBtn} />
       <main id="konten" tabIndex={-1} className="min-h-screen px-4 pb-28 pt-4 focus:outline-none sm:px-6 lg:ml-[304px] lg:px-0 lg:pb-5 lg:pr-5 lg:pt-5">
         <TopBar unread={unreadQ.count ?? 0} initials={ini(name)} canCreate={perm(member, 'create')} />
+        <UndanganMasuk />
         {children}
         {timer && <TimerGuard key={timer.id} kind={timer.kind} confirmedAt={timer.confirmed_at} judul={(Array.isArray(timer.tasks) ? timer.tasks[0]?.title : timer.tasks?.title) ?? null} />}
       </main>

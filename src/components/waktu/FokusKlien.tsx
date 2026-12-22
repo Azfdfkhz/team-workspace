@@ -8,52 +8,26 @@ import { simpanCatatan, ubahCek } from '@/app/(workspace)/time/actions';
 const JAM = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta', hourCycle: 'h23' });
 const dua = (n: number) => String(n).padStart(2, '0');
 /** Penyimpanan ringan preferensi tampilan; aman bila storage diblokir. */
-const baca = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const tulis = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* abaikan */ } };
-const BISU = 'ts-fokus-bisu'; const SUARA = 'ts-fokus-suara';
+const SUARA = 'ts-fokus-suara';
 
-/** Bunyi pendek tanda blok selesai (tanpa berkas audio). */
-function bunyi() {
-  try {
-    const AC = window.AudioContext ?? (window as any).webkitAudioContext; const c = new AC(); const o = c.createOscillator(); const g = c.createGain();
-    o.type = 'sine'; o.frequency.value = 660; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.18, c.currentTime + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 1.2);
-    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 1.3); setTimeout(() => c.close(), 1600);
-  } catch { /* browser tanpa WebAudio */ }
-}
-
-/** Jam hitung-mundur besar + keterangan sesi + garis kemajuan. `since` = awal sesi berjalan (ISO) atau null; `diam` = detik yang ditampilkan saat tidak berjalan. */
-export function JamHitungMundur({ since, rencana, diam, label, keterangan }: { since: string | null; rencana: number; diam: number; label: string; keterangan: string }) {
-  const hitung = () => (since ? rencana - Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 1000)) : diam);
-  const [sisa, setSisa] = useState(hitung); const [now, setNow] = useState<number | null>(null); const sudah = useRef(false);
-  useEffect(() => {
-    setNow(Date.now()); setSisa(hitung()); sudah.current = false;
-    if (!since) return;
-    const id = setInterval(() => { setSisa(hitung()); setNow(Date.now()); }, 1000);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [since, rencana, diam]);
-  const habis = !!since && sisa <= 0;
-  useEffect(() => {
-    if (!habis || sudah.current) return; sudah.current = true;
-    if (baca(BISU) === '1') return;
-    bunyi(); const t = document.title; document.title = `Waktu habis · ${label}`; setTimeout(() => { document.title = t; }, 8000);
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Waktu habis', { body: label }); } catch { /* abaikan */ }
-  }, [habis, label]);
-  const tampil = Math.max(0, sisa); const persen = rencana > 0 ? Math.min(100, Math.max(0, ((since ? rencana - sisa : rencana - diam) / rencana) * 100)) : 0;
-  const selesaiSekitar = since && !habis && now ? JAM.format(new Date(now + sisa * 1000)).replace(':', '.') : null;
+/** Stopwatch: dihitung dari cap waktu, jadi tetap akurat setelah tab tertidur. */
+export function JamStopwatch({ since, sebelumnya }: { since: string | null; sebelumnya: number }) {
+  const hitung = () => sebelumnya + (since ? Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 1000)) : 0);
+  const [d, setD] = useState(hitung);
+  useEffect(() => { setD(hitung()); if (!since) return; const id = setInterval(() => setD(hitung()), 1000); return () => clearInterval(id); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [since, sebelumnya]);
   return (
     <>
-      <p role="timer" suppressHydrationWarning className="num mt-6 text-center font-serif text-[88px] font-normal leading-none tracking-[-0.03em] text-white sm:text-[128px] lg:text-[148px]">{dua(Math.floor(tampil / 60))}:{dua(tampil % 60)}</p>
-      <p className="mt-10 text-center text-sm text-white/70" aria-live="polite">{habis ? 'Waktu habis — istirahat dulu, atau lanjutkan bila masih mengalir.' : `${keterangan}${selesaiSekitar ? ` · selesai sekitar ${selesaiSekitar}` : ''}`}</p>
-      <div className="mx-auto mt-5 h-1 w-full max-w-[640px] overflow-hidden rounded-full bg-white/20" aria-hidden><div suppressHydrationWarning className="h-full rounded-full bg-white transition-[width] duration-1000 ease-linear" style={{ width: `${persen}%` }} /></div>
+      <p role="timer" suppressHydrationWarning className="num mt-10 text-center font-serif text-[64px] leading-none text-white sm:text-[112px]">{dua(Math.floor(d / 3600))}:{dua(Math.floor(d / 60) % 60)}:{dua(d % 60)}</p>
+      <p className="mt-6 text-center text-sm text-white/70">{since ? 'Sedang berjalan' : sebelumnya ? 'Dijeda, total hari ini untuk tugas ini' : 'Siap dimulai'}</p>
     </>);
 }
 
 /** Tiga chip bawah kartu: suara latar (hujan ringan, dibuat dengan WebAudio), layar penuh, bisukan notifikasi. */
 export function ChipFokus({ targetId }: { targetId: string }) {
-  const [suara, setSuara] = useState(false); const [bisu, setBisu] = useState(false); const [penuh, setPenuh] = useState(false);
+  const [suara, setSuara] = useState(false); const [penuh, setPenuh] = useState(false);
   const ctx = useRef<{ c: AudioContext; g: GainNode } | null>(null);
-  useEffect(() => { setBisu(baca(BISU) === '1'); const f = () => setPenuh(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => { document.removeEventListener('fullscreenchange', f); ctx.current?.c.close().catch(() => {}); }; }, []);
+  useEffect(() => { const f = () => setPenuh(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => { document.removeEventListener('fullscreenchange', f); ctx.current?.c.close().catch(() => {}); }; }, []);
   const nyalakan = () => {
     try {
       const AC = window.AudioContext ?? (window as any).webkitAudioContext; const c: AudioContext = new AC();
@@ -70,7 +44,6 @@ export function ChipFokus({ targetId }: { targetId: string }) {
     <div className="mt-auto flex flex-wrap items-center justify-center gap-2.5 pt-10">
       <button type="button" aria-pressed={suara} className={cls} onClick={suara ? matikan : nyalakan}><Icon name="activity" className="h-4 w-4" />Suara latar: {suara ? 'hujan ringan' : 'mati'}</button>
       <button type="button" aria-pressed={penuh} className={cls} onClick={() => { const el = document.getElementById(targetId); if (document.fullscreenElement) void document.exitFullscreen(); else void el?.requestFullscreen?.().catch(() => {}); }}>{penuh ? 'Keluar layar penuh' : 'Mode layar penuh'}</button>
-      <button type="button" aria-pressed={bisu} className={cls} onClick={() => { const v = !bisu; setBisu(v); tulis(BISU, v ? '1' : '0'); if (!v) try { if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission(); } catch { /* abaikan */ } }}>{bisu ? 'Notifikasi dibisukan' : 'Bisukan notifikasi'}</button>
     </div>);
 }
 
