@@ -187,7 +187,24 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
         <p className="text-base text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> <span aria-hidden className="px-1.5">/</span> <span className="text-primary-dark">{namaProject}</span></p>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
           <h1 className="page-title max-w-4xl [overflow-wrap:anywhere]">{t.title}</h1>
-          <div className="w-60 space-y-2">
+        </div>
+        <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3 text-base">
+          <StatusBadge s={t.status} />
+          {t.due_at && <span className="text-muted">Tenggat <b className={`font-semibold ${telat ? 'text-bad' : 'text-ink'}`}>{tenggatPanjang(t.due_at)}</b>{telat && <span className="text-bad"> · Terlambat</span>}</span>}
+          {pics.length > 0 && <span className="flex items-center gap-3"><TumpukPic names={pics.map((p) => p.name)} /><b className="font-semibold text-ink">{picNames}</b></span>}
+        </div>
+        <div className="mt-6 max-w-3xl space-y-3">
+          <TaskStepper status={t.status} />
+          <p className="text-center text-sm leading-6 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
+        </div>
+      </header>
+      <div className="space-y-4">
+          {isAssignee && (
+            <>
+              <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
+              {ref?.avg_seconds ? <ReferensiWaktu tahap={ref.stage} n={ref.n} rata={ref.avg_seconds} /> : null}
+            </>)}
+        <div className="space-y-2">
           {canSubmit && (
             <PopUp id="kirim-hasil" label={t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil'}>
             <form action={submit.bind(null, id)} className="space-y-3 px-5 pb-5">
@@ -255,24 +272,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                 <a href="#kirim-hasil" className="btn btn-lg">Minta revisi</a>
                 <form action={review.bind(null, id, pending!.id)}><input type="hidden" name="decision" value="approved" /><PendingButton className="btn btn-primary btn-lg w-full">Setujui</PendingButton></form></div>}
             </div>)}
-          </div>
         </div>
-        <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3 text-base">
-          <StatusBadge s={t.status} />
-          {t.due_at && <span className="text-muted">Tenggat <b className={`font-semibold ${telat ? 'text-bad' : 'text-ink'}`}>{tenggatPanjang(t.due_at)}</b>{telat && <span className="text-bad"> · Terlambat</span>}</span>}
-          {pics.length > 0 && <span className="flex items-center gap-3"><TumpukPic names={pics.map((p) => p.name)} /><b className="font-semibold text-ink">{picNames}</b></span>}
-        </div>
-        <div className="mt-6 max-w-3xl space-y-3">
-          <TaskStepper status={t.status} />
-          <p className="text-center text-sm leading-6 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
-        </div>
-      </header>
-      <div className="space-y-4">
-          {isAssignee && (
-            <>
-              <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
-              {ref?.avg_seconds ? <ReferensiWaktu tahap={ref.stage} n={ref.n} rata={ref.avg_seconds} /> : null}
-            </>)}
       </div>
       </div>
       <hr className="border-ink" />
