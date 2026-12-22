@@ -1,3 +1,4 @@
+import TaskTabs from '@/components/TaskTabs';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -38,7 +39,7 @@ function Judul({ id, title, count, aksi }: { id: string; title: string; count?: 
 /** Satu baris pada panel Rincian: label di kiri, nilai di kanan. Bila `edit` diisi, nilai membuka kotak kecil untuk mengubahnya. */
 function Baris({ label, children, edit, wide }: { label: string; children: ReactNode; edit?: ReactNode; wide?: boolean }) {
   return (
-    <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-b border-line py-3.5 text-base">
+    <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-b border-line py-2 text-sm">
       <dt className="text-muted">{label}</dt>
       <dd className="min-w-0">
         {edit ? (
@@ -200,9 +201,10 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
         <span>Tugas ini diarsipkan ({fmt(t.archived_at)}) dan bersifat baca-saja.</span>
         {mgr && <form action={setArchived.bind(null, id, false)}><PendingButton className="btn btn-sm">Kembalikan dari arsip</PendingButton></form>}</div>}
 
-      <div className="mt-6 grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-6 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* ════ Kolom kiri: Deskripsi · Daftar periksa · Berkas dan pengajuan · Komentar ════ */}
-        <div className="min-w-0 space-y-16">
+        <TaskTabs tabs={[
+          { id: 'ringkasan', label: 'Ringkasan', isi: <div className="space-y-10">
           <section aria-labelledby="h-desk">
             {editable ? (
               <details className="group">
@@ -250,6 +252,8 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
               <PendingButton className="sr-only">Tambah</PendingButton></form>}
           </section>
 
+          </div> },
+          { id: 'pengajuan', label: 'Berkas', n: cards.length, isi: (
           <section id="pengajuan" aria-labelledby="h-berkas" className="scroll-mt-6">
             <Judul id="h-berkas" title="Berkas dan pengajuan" aksi={canSubmit ? <a href="#kirim-hasil">Unggah berkas</a> : undefined} />
             {!cards.length && <p className="mt-5 text-base text-muted">Belum ada pengajuan.</p>}
@@ -267,7 +271,8 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                   {rv.decision === 'approved' ? 'Disetujui' : 'Revisi diminta'} oleh {rv.profiles?.display_name} · {fmt(rv.reviewed_at)}{rv.feedback && <><br />{rv.feedback}</>}</p>}
               </article>))}
           </section>
-
+          ) },
+          { id: 'komentar', label: 'Komentar', n: comments?.length ?? 0, isi: (
           <section id="komentar" aria-labelledby="h-kom" className="scroll-mt-6">
             <Judul id="h-kom" title="Komentar" count={String(comments?.length ?? 0)} />
             <div>{(comments ?? []).map((c: any) => {
@@ -289,10 +294,21 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
               <textarea id="body" name="body" required rows={3} placeholder="Tulis komentar" className="block w-full resize-y rounded bg-transparent px-4 pt-4 text-base outline-none placeholder:text-faint" />
               <div className="flex justify-end p-3"><PendingButton className="btn btn-sm">Kirim</PendingButton></div></form>
           </section>
-        </div>
+          ) },
+          { id: 'riwayat', label: 'Riwayat', n: logs?.length ?? 0, isi: (
+          <section aria-labelledby="h-akt">
+            <h2 id="h-akt" className="section-title border-b border-ink pb-3">Riwayat</h2>
+            {!logs?.length ? <p className="mt-5 text-base text-muted">Belum ada aktivitas.</p> : (
+              <>
+                <ul>{(logs as any[]).slice(0, 3).map(baris)}</ul>
+                {logs.length > 3 && <details><summary className="cursor-pointer py-3 text-sm font-medium text-primary-dark underline underline-offset-4">Riwayat lainnya ({logs.length - 3})</summary><ul>{(logs as any[]).slice(3).map(baris)}</ul></details>}
+              </>)}
+          </section>
+          ) },
+        ]} />
 
         {/* ════ Kolom kanan: Rincian · aksi sesuai tahap · Riwayat ════ */}
-        <aside className="order-first space-y-8 lg:order-none" aria-label="Rincian, aksi, dan riwayat">
+        <aside className="order-first space-y-6 lg:order-none" aria-label="Aksi dan rincian">
           {(bisaMulai || canSubmit || bisaReviseOwn || canReview || adaMenu) && (
             <div className="space-y-3">
               {bisaMulai && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn btn-primary btn-lg w-full">Mulai kerjakan</PendingButton></form>}
@@ -329,7 +345,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             </div>)}
 
           {canSubmit && (
-            <form id="kirim-hasil" action={submit.bind(null, id)} className="card scroll-mt-4 space-y-5">
+            <form id="kirim-hasil" action={submit.bind(null, id)} className="card scroll-mt-4 space-y-3">
               <div>
                 <h2 className={H2}>{t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil kerja'}</h2>
                 <p className="mt-1 text-xs leading-5 text-muted">{t.status === 'revision' ? `Submission baru akan menjadi #${nextNo}.` : isLeader ? 'Sebagai Leader, hasil langsung disetujui tanpa review. Kamu tetap bisa membukanya lagi lewat tombol Revisi.' : 'Setelah dikirim, tugas masuk antrean review.'}</p>
@@ -342,14 +358,19 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                       <input id="files" name="files" type="file" multiple className="input py-2" />
                       <p className="mt-1.5 text-xs leading-5 text-faint">PDF, gambar, txt/md, docx, xlsx, pptx · maks 10 MB. Hubungkan Google Drive di Settings untuk semua jenis dan ukuran file.</p></div>}
               </div>
+              <details>
+                <summary className="cursor-pointer text-sm font-medium text-primary-dark underline underline-offset-4">Tambah link atau catatan (opsional)</summary>
+                <div className="mt-3 space-y-3">
               <div>
-                <label className="label" htmlFor="link">Link desain <span className="font-normal text-faint">(opsional)</span></label>
+                <label className="label" htmlFor="link">Jika link cantumkan dibawah ini! <span className="font-normal text-faint">(opsional)</span></label>
                 <input id="link" name="link" type="url" placeholder="https://…" className="input !bg-sunken" />
               </div>
               <div>
                 <label className="label" htmlFor="message">Catatan untuk reviewer <span className="font-normal text-faint">(opsional)</span></label>
                 <textarea id="message" name="message" rows={3} placeholder="Tulis hal yang perlu diketahui reviewer" className="input !bg-sunken" />
               </div>
+                </div>
+              </details>
               <SubmitButton label={isLeader ? (t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil') : t.status === 'revision' ? 'Kirim ulang untuk review' : 'Kirim untuk review'} className="btn btn-primary w-full" />
               {driveReady && <DriveFolderLink taskId={id} label={`${namaProject} › ${t.title}`} />}
             </form>)}
@@ -387,14 +408,6 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
             </section>)}
 
 
-          <section aria-labelledby="h-akt">
-            <h2 id="h-akt" className="section-title border-b border-ink pb-3">Riwayat</h2>
-            {!logs?.length ? <p className="mt-5 text-base text-muted">Belum ada aktivitas.</p> : (
-              <>
-                <ul>{(logs as any[]).slice(0, 3).map(baris)}</ul>
-                {logs.length > 3 && <details><summary className="cursor-pointer py-3 text-sm font-medium text-primary-dark underline underline-offset-4">Riwayat lainnya ({logs.length - 3})</summary><ul>{(logs as any[]).slice(3).map(baris)}</ul></details>}
-              </>)}
-          </section>
           <section aria-labelledby="h-rincian">
             <h2 id="h-rincian" className="section-title border-b border-ink pb-3">Rincian</h2>
             <dl>
