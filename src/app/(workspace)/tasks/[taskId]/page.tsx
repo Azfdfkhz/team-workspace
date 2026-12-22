@@ -182,111 +182,12 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
   return (
     <>
       {/* ── Kepala: jalan setapak, judul serif, status · tenggat · PIC, tahap ── */}
-      <header className="mb-6">
+      <div className="mb-6 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <header className="min-w-0">
         <p className="text-base text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> <span aria-hidden className="px-1.5">/</span> <span className="text-primary-dark">{namaProject}</span></p>
-        <h1 className="page-title mt-5 max-w-4xl [overflow-wrap:anywhere]">{t.title}</h1>
-        <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3 text-base">
-          <StatusBadge s={t.status} />
-          {t.due_at && <span className="text-muted">Tenggat <b className={`font-semibold ${telat ? 'text-bad' : 'text-ink'}`}>{tenggatPanjang(t.due_at)}</b>{telat && <span className="text-bad"> · Terlambat</span>}</span>}
-          {pics.length > 0 && <span className="flex items-center gap-3"><TumpukPic names={pics.map((p) => p.name)} /><b className="font-semibold text-ink">{picNames}</b></span>}
-        </div>
-        <div className="mt-6 max-w-3xl space-y-3">
-          <TaskStepper status={t.status} />
-          <p className="text-center text-sm leading-6 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
-        </div>
-      </header>
-      <hr className="border-ink" />
-
-      <div className="mt-4"><ErrorBanner msg={searchParams.error} /><NoticeBanner msg={searchParams.warn} /></div>
-      {archived && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-neutral-soft p-3 text-sm">
-        <span>Tugas ini diarsipkan ({fmt(t.archived_at)}) dan bersifat baca-saja.</span>
-        {mgr && <form action={setArchived.bind(null, id, false)}><PendingButton className="btn btn-sm">Kembalikan dari arsip</PendingButton></form>}</div>}
-
-      <div className="mt-6 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-        {/* ════ Kolom kiri: Deskripsi · Daftar periksa · Berkas dan pengajuan · Komentar ════ */}
-        <TaskTabs tabs={[
-          { id: 'ringkasan', label: 'Ringkasan', isi: <div className="space-y-10">
-          <section aria-labelledby="h-desk">
-            {editable ? (
-              <details className="group">
-                <summary className={`${SUMMARY} flex items-baseline justify-between gap-4 border-b border-ink pb-3`}>
-                  <h2 id="h-desk" className="section-title">Deskripsi</h2>
-                  <span className="shrink-0 text-sm font-medium text-primary-dark underline underline-offset-4"><span className="group-open:hidden">Ubah</span><span className="hidden group-open:inline">Batal</span></span>
-                </summary>
-                <p className="mt-6 whitespace-pre-wrap text-lg leading-[30px] text-ink group-open:hidden">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p>
-                <form action={updateTask.bind(null, id)} className="mt-6 hidden space-y-4 group-open:block">
-                  {simpan('title', 'description')}
-                  <div><label className="label" htmlFor="e-title">Judul *</label><input id="e-title" name="title" defaultValue={t.title} required maxLength={200} className="input" /></div>
-                  <div><label className="label" htmlFor="e-desc">Deskripsi</label><textarea id="e-desc" name="description" defaultValue={t.description ?? ''} rows={5} className="input" /></div>
-                  <PendingButton className="btn btn-primary">Simpan perubahan</PendingButton>
-                </form>
-              </details>
-            ) : (<>
-              <Judul id="h-desk" title="Deskripsi" />
-              <p className="mt-6 whitespace-pre-wrap text-lg leading-[30px] text-ink">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p></>)}
-          </section>
-
-          <section aria-labelledby="h-cek">
-            <Judul id="h-cek" title="Daftar periksa" count={items?.length ? `${doneCount} dari ${items.length} selesai` : undefined} />
-            {!!items?.length && <div className="h-0.5 bg-line" role="progressbar" aria-label="Progres daftar periksa" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((doneCount / items.length) * 100)}>
-              <div className="-mt-px h-[3px] bg-primary-deep" style={{ width: `${Math.round((doneCount / items.length) * 100)}%` }} /></div>}
-            {!items?.length && <p className="mt-5 text-base leading-6 text-muted">Belum ada langkah.{mgr && !archived ? ' Pecah tugas jadi langkah kecil agar mudah dipantau.' : ''}</p>}
-            {!!items?.length && <ul>
-              {items.map((i: any) => (
-                <li key={i.id} className="flex flex-wrap items-start gap-x-3 border-b border-line">
-                  <form action={toggleItem.bind(null, id, i.id, !i.done)} className="min-w-0 flex-1">
-                    <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-14 w-full items-center gap-4 py-3 text-left text-base leading-6 disabled:opacity-60">
-                      <CheckMark on={i.done} /><span className={`min-w-0 ${i.done ? 'text-faint line-through' : 'text-ink'}`}>{i.title}</span></PendingButton></form>
-                  {mgr && !archived && (
-                    <details className="text-xs open:w-full"><summary className="flex min-h-14 cursor-pointer list-none items-center rounded px-2 text-sm text-muted hover:text-ink [&::-webkit-details-marker]:hidden">Ubah</summary>
-                      <div className="flex flex-wrap items-center gap-2 pb-3">
-                        <form action={renameItem.bind(null, id, i.id)} className="flex gap-2"><label className="sr-only" htmlFor={`ci-${i.id}`}>Judul item</label>
-                          <input id={`ci-${i.id}`} name="title" defaultValue={i.title} required maxLength={300} className="input !min-h-[32px]" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>
-                        <form action={deleteItem.bind(null, id, i.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
-                </li>))}
-            </ul>}
-            {mgr && !archived && <form action={addItem.bind(null, id)} className="flex items-center gap-4 border-b border-dashed border-line-strong py-4">
-              <span aria-hidden className="h-5 w-5 shrink-0 rounded border border-dashed border-line-strong" />
-              <label className="sr-only" htmlFor="new-item">Langkah baru</label>
-              <input id="new-item" name="title" required maxLength={300} placeholder="Tambah item daftar periksa" className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-faint" />
-              <kbd className="hidden rounded border border-line px-1.5 text-xs text-faint sm:block">Enter</kbd>
-              <PendingButton className="sr-only">Tambah</PendingButton></form>}
-          </section>
-
-          </div> },
-        ]} />
-
-        {/* ════ Kolom kanan: Rincian · aksi sesuai tahap · Riwayat ════ */}
-        <aside className="order-first space-y-6 lg:order-none" aria-label="Aksi dan rincian">
-          {(bisaMulai || canSubmit || bisaReviseOwn || canReview || adaMenu) && (
-            <div className="space-y-3">
-              {bisaMulai && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn btn-primary btn-lg w-full">Mulai kerjakan</PendingButton></form>}
-              {canSubmit && sisaCek > 0 && <p className="text-sm text-muted">Masih ada {sisaCek} item daftar periksa yang belum selesai.</p>}
-              {bisaReviseOwn && <form action={reviseOwn.bind(null, id)}><PendingButton className="btn btn-lg w-full" pendingText="Membuka…">Revisi</PendingButton></form>}
-              {canReview && <div className="grid grid-cols-2 gap-3">
-                <a href="#kirim-hasil" className="btn btn-lg">Minta revisi</a>
-                <form action={review.bind(null, id, pending!.id)}><input type="hidden" name="decision" value="approved" /><PendingButton className="btn btn-primary btn-lg w-full">Setujui</PendingButton></form></div>}
-              {adaMenu && (
-                <details className="group relative">
-                  <summary className={`btn w-full ${SUMMARY}`} aria-label="Menu tugas">Aksi lain<Icon name="chevron" className="h-4 w-4" /></summary>
-                  <div className="absolute inset-x-0 top-full z-20 mt-2 space-y-0.5 rounded-lg border border-line bg-surface p-2 shadow-pop">
-                    {menuStatus.map(({ to }) => (
-                      <form key={to} action={setStatus.bind(null, id, to)}><PendingButton className={`${MENU_ITEM} ${to === 'cancelled' ? '!text-bad' : ''}`}>
-                        {to === 'cancelled' ? 'Batalkan tugas' : to === 'todo' ? 'Kembalikan ke To do' : t.status === 'revision' ? 'Kembali ke Dikerjakan' : 'Mulai kerjakan'}</PendingButton></form>))}
-                    {bisaBukaLagi && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className={MENU_ITEM}>Buka kembali tugas</PendingButton></form>}
-                    {mgr && !archived && <form action={setArchived.bind(null, id, true)}><PendingButton className={MENU_ITEM}>Arsipkan tugas</PendingButton></form>}
-                    {bisaHapus && (
-                      <details className="rounded open:bg-bad-soft/60">
-                        <summary className={`${SUMMARY} flex min-h-9 items-center rounded px-3 text-sm font-medium text-bad hover:bg-bad-soft`}>Hapus tugas…</summary>
-                        <div className="space-y-3 px-3 pb-3 pt-1">
-                          <p className="text-xs leading-5 text-muted">Salah buat tugas? Hapus permanen beserta checklist, komentar, dan submission-nya. Tidak bisa dibatalkan. Untuk menyimpan riwayat, pakai <b>Arsipkan</b>.</p>
-                          <form action={deleteTask.bind(null, id)}><PendingButton className="btn btn-danger w-full" pendingText="Menghapus…">Ya, hapus tugas ini</PendingButton></form>
-                        </div>
-                      </details>)}
-                  </div>
-                </details>)}
-            </div>)}
-
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="page-title max-w-4xl [overflow-wrap:anywhere]">{t.title}</h1>
+          <div className="w-60 space-y-2">
           {canSubmit && (
             <PopUp id="kirim-hasil" label={t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil'}>
             <form action={submit.bind(null, id)} className="space-y-3 px-5 pb-5">
@@ -345,6 +246,119 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                 </form>)}
             </section>
             </PopUp>)}
+          {(bisaMulai || canSubmit || bisaReviseOwn || canReview || adaMenu) && (
+            <div className="space-y-3">
+              {bisaMulai && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn btn-primary btn-lg w-full">Mulai kerjakan</PendingButton></form>}
+              {canSubmit && sisaCek > 0 && <p className="text-sm text-muted">Masih ada {sisaCek} item daftar periksa yang belum selesai.</p>}
+              {bisaReviseOwn && <form action={reviseOwn.bind(null, id)}><PendingButton className="btn btn-lg w-full" pendingText="Membuka…">Revisi</PendingButton></form>}
+              {canReview && <div className="grid grid-cols-2 gap-3">
+                <a href="#kirim-hasil" className="btn btn-lg">Minta revisi</a>
+                <form action={review.bind(null, id, pending!.id)}><input type="hidden" name="decision" value="approved" /><PendingButton className="btn btn-primary btn-lg w-full">Setujui</PendingButton></form></div>}
+            </div>)}
+          </div>
+        </div>
+        <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3 text-base">
+          <StatusBadge s={t.status} />
+          {t.due_at && <span className="text-muted">Tenggat <b className={`font-semibold ${telat ? 'text-bad' : 'text-ink'}`}>{tenggatPanjang(t.due_at)}</b>{telat && <span className="text-bad"> · Terlambat</span>}</span>}
+          {pics.length > 0 && <span className="flex items-center gap-3"><TumpukPic names={pics.map((p) => p.name)} /><b className="font-semibold text-ink">{picNames}</b></span>}
+        </div>
+        <div className="mt-6 max-w-3xl space-y-3">
+          <TaskStepper status={t.status} />
+          <p className="text-center text-sm leading-6 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
+        </div>
+      </header>
+      <div className="space-y-4">
+          {isAssignee && (
+            <>
+              <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
+              {ref?.avg_seconds ? <ReferensiWaktu tahap={ref.stage} n={ref.n} rata={ref.avg_seconds} /> : null}
+            </>)}
+      </div>
+      </div>
+      <hr className="border-ink" />
+
+      <div className="mt-4"><ErrorBanner msg={searchParams.error} /><NoticeBanner msg={searchParams.warn} /></div>
+      {archived && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-neutral-soft p-3 text-sm">
+        <span>Tugas ini diarsipkan ({fmt(t.archived_at)}) dan bersifat baca-saja.</span>
+        {mgr && <form action={setArchived.bind(null, id, false)}><PendingButton className="btn btn-sm">Kembalikan dari arsip</PendingButton></form>}</div>}
+
+      <div className="mt-6 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        {/* ════ Kolom kiri: Deskripsi · Daftar periksa · Berkas dan pengajuan · Komentar ════ */}
+        <TaskTabs kanan={<div className="shrink-0">
+              {adaMenu && (
+                <details className="group relative">
+                  <summary className={`btn ${SUMMARY}`} aria-label="Menu tugas">Aksi lain<Icon name="chevron" className="h-4 w-4" /></summary>
+                  <div className="absolute right-0 top-full w-64 z-20 mt-2 space-y-0.5 rounded-lg border border-line bg-surface p-2 shadow-pop">
+                    {menuStatus.map(({ to }) => (
+                      <form key={to} action={setStatus.bind(null, id, to)}><PendingButton className={`${MENU_ITEM} ${to === 'cancelled' ? '!text-bad' : ''}`}>
+                        {to === 'cancelled' ? 'Batalkan tugas' : to === 'todo' ? 'Kembalikan ke To do' : t.status === 'revision' ? 'Kembali ke Dikerjakan' : 'Mulai kerjakan'}</PendingButton></form>))}
+                    {bisaBukaLagi && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className={MENU_ITEM}>Buka kembali tugas</PendingButton></form>}
+                    {mgr && !archived && <form action={setArchived.bind(null, id, true)}><PendingButton className={MENU_ITEM}>Arsipkan tugas</PendingButton></form>}
+                    {bisaHapus && (
+                      <details className="rounded open:bg-bad-soft/60">
+                        <summary className={`${SUMMARY} flex min-h-9 items-center rounded px-3 text-sm font-medium text-bad hover:bg-bad-soft`}>Hapus tugas…</summary>
+                        <div className="space-y-3 px-3 pb-3 pt-1">
+                          <p className="text-xs leading-5 text-muted">Salah buat tugas? Hapus permanen beserta checklist, komentar, dan submission-nya. Tidak bisa dibatalkan. Untuk menyimpan riwayat, pakai <b>Arsipkan</b>.</p>
+                          <form action={deleteTask.bind(null, id)}><PendingButton className="btn btn-danger w-full" pendingText="Menghapus…">Ya, hapus tugas ini</PendingButton></form>
+                        </div>
+                      </details>)}
+                  </div>
+                </details>)}
+        </div>} tabs={[
+          { id: 'ringkasan', label: 'Ringkasan', isi: <div className="space-y-10">
+          <section aria-labelledby="h-desk">
+            {editable ? (
+              <details className="group">
+                <summary className={`${SUMMARY} flex items-baseline justify-between gap-4 border-b border-ink pb-3`}>
+                  <h2 id="h-desk" className="section-title">Deskripsi</h2>
+                  <span className="shrink-0 text-sm font-medium text-primary-dark underline underline-offset-4"><span className="group-open:hidden">Ubah</span><span className="hidden group-open:inline">Batal</span></span>
+                </summary>
+                <p className="mt-6 whitespace-pre-wrap text-lg leading-[30px] text-ink group-open:hidden">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p>
+                <form action={updateTask.bind(null, id)} className="mt-6 hidden space-y-4 group-open:block">
+                  {simpan('title', 'description')}
+                  <div><label className="label" htmlFor="e-title">Judul *</label><input id="e-title" name="title" defaultValue={t.title} required maxLength={200} className="input" /></div>
+                  <div><label className="label" htmlFor="e-desc">Deskripsi</label><textarea id="e-desc" name="description" defaultValue={t.description ?? ''} rows={5} className="input" /></div>
+                  <PendingButton className="btn btn-primary">Simpan perubahan</PendingButton>
+                </form>
+              </details>
+            ) : (<>
+              <Judul id="h-desk" title="Deskripsi" />
+              <p className="mt-6 whitespace-pre-wrap text-lg leading-[30px] text-ink">{t.description || <span className="text-muted">Belum ada deskripsi.</span>}</p></>)}
+          </section>
+
+          <section aria-labelledby="h-cek">
+            <Judul id="h-cek" title="Daftar periksa" count={items?.length ? `${doneCount} dari ${items.length} selesai` : undefined} />
+            {!!items?.length && <div className="h-0.5 bg-line" role="progressbar" aria-label="Progres daftar periksa" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((doneCount / items.length) * 100)}>
+              <div className="-mt-px h-[3px] bg-primary-deep" style={{ width: `${Math.round((doneCount / items.length) * 100)}%` }} /></div>}
+            {!items?.length && <p className="mt-5 text-base leading-6 text-muted">Belum ada langkah.{mgr && !archived ? ' Pecah tugas jadi langkah kecil agar mudah dipantau.' : ''}</p>}
+            {!!items?.length && <ul>
+              {items.map((i: any) => (
+                <li key={i.id} className="flex flex-wrap items-start gap-x-3 border-b border-line">
+                  <form action={toggleItem.bind(null, id, i.id, !i.done)} className="min-w-0 flex-1">
+                    <PendingButton disabled={archived || (!isAssignee && !mgr)} aria-pressed={i.done} className="flex min-h-14 w-full items-center gap-4 py-3 text-left text-base leading-6 disabled:opacity-60">
+                      <CheckMark on={i.done} /><span className={`min-w-0 ${i.done ? 'text-faint line-through' : 'text-ink'}`}>{i.title}</span></PendingButton></form>
+                  {mgr && !archived && (
+                    <details className="text-xs open:w-full"><summary className="flex min-h-14 cursor-pointer list-none items-center rounded px-2 text-sm text-muted hover:text-ink [&::-webkit-details-marker]:hidden">Ubah</summary>
+                      <div className="flex flex-wrap items-center gap-2 pb-3">
+                        <form action={renameItem.bind(null, id, i.id)} className="flex gap-2"><label className="sr-only" htmlFor={`ci-${i.id}`}>Judul item</label>
+                          <input id={`ci-${i.id}`} name="title" defaultValue={i.title} required maxLength={300} className="input !min-h-[32px]" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>
+                        <form action={deleteItem.bind(null, id, i.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
+                </li>))}
+            </ul>}
+            {mgr && !archived && <form action={addItem.bind(null, id)} className="flex items-center gap-4 border-b border-dashed border-line-strong py-4">
+              <span aria-hidden className="h-5 w-5 shrink-0 rounded border border-dashed border-line-strong" />
+              <label className="sr-only" htmlFor="new-item">Langkah baru</label>
+              <input id="new-item" name="title" required maxLength={300} placeholder="Tambah item daftar periksa" className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-faint" />
+              <kbd className="hidden rounded border border-line px-1.5 text-xs text-faint sm:block">Enter</kbd>
+              <PendingButton className="sr-only">Tambah</PendingButton></form>}
+          </section>
+
+          </div> },
+        ]} />
+
+        {/* ════ Kolom kanan: Rincian · aksi sesuai tahap · Riwayat ════ */}
+        <aside className="order-first space-y-6 lg:order-none" aria-label="Aksi dan rincian">
+
           {revisi && (
             <div role="note" className="rounded border border-bad-line bg-bad-soft p-5 text-sm leading-6 text-bad">
               <p className="font-semibold">Catatan revisi dari {revisi.profiles?.display_name ?? 'reviewer'}</p>
@@ -398,11 +412,6 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           {bisaTautSheet && <TautkanSheet action={linkSheet.bind(null, id)} docs={((sheetDocs ?? []) as any[]).map((d) => ({ id: d.id, title: d.title, docType: d.doc_type }))} driveConnected={driveReady} openAwal={!!searchParams.sheet} />}
 
 
-          {isAssignee && (
-            <>
-              <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
-              {ref?.avg_seconds ? <ReferensiWaktu tahap={ref.stage} n={ref.n} rata={ref.avg_seconds} /> : null}
-            </>)}
         </aside>
       </div>
     </>
