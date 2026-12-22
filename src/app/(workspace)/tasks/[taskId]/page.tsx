@@ -1,3 +1,4 @@
+import PopUp from '@/components/PopUp';
 import TaskTabs from '@/components/TaskTabs';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -253,58 +254,6 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           </section>
 
           </div> },
-          { id: 'pengajuan', label: 'Berkas', n: cards.length, isi: (
-          <section id="pengajuan" aria-labelledby="h-berkas" className="scroll-mt-6">
-            <Judul id="h-berkas" title="Berkas dan pengajuan" aksi={canSubmit ? <a href="#kirim-hasil">Unggah berkas</a> : undefined} />
-            {!cards.length && <p className="mt-5 text-base text-muted">Belum ada pengajuan.</p>}
-            {cards.map(({ s, vs, urls, rv }: any) => (
-              <article key={s.id} className="border-b border-line py-5">
-                <p className="text-sm text-muted"><b className="font-semibold text-ink">Pengajuan #{s.submission_number}</b> · {s.profiles?.display_name} · {fmt(s.submitted_at)}</p>
-                {s.message && <p className="mt-2 whitespace-pre-wrap text-base leading-7 text-ink/90">{s.message}</p>}
-                <div className="mt-1 divide-y divide-line">
-                  {vs.map((v: any, i: number) => v.text_content
-                    ? <p key={v.id} className="whitespace-pre-wrap py-3 text-base">{v.text_content}</p>
-                    : <div key={v.id}><FileRow v={v} url={urls[i]} by={s.profiles?.display_name} />
-                        {v.mime_type?.startsWith('image/') && urls[i] && <div className="pb-3"><Preview url={urls[i]} mime={v.mime_type} name={v.file_name} /></div>}</div>)}
-                </div>
-                {rv && <p className={`mt-3 rounded p-3.5 text-sm leading-6 ${rv.decision === 'approved' ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
-                  {rv.decision === 'approved' ? 'Disetujui' : 'Revisi diminta'} oleh {rv.profiles?.display_name} · {fmt(rv.reviewed_at)}{rv.feedback && <><br />{rv.feedback}</>}</p>}
-              </article>))}
-          </section>
-          ) },
-          { id: 'komentar', label: 'Komentar', n: comments?.length ?? 0, isi: (
-          <section id="komentar" aria-labelledby="h-kom" className="scroll-mt-6">
-            <Judul id="h-kom" title="Komentar" count={String(comments?.length ?? 0)} />
-            <div>{(comments ?? []).map((c: any) => {
-              const mine = c.author_id === user.id;
-              return <div key={c.id} className="flex gap-4 border-b border-line py-5"><Avatar name={c.profiles?.display_name} size="lg" />
-                <div className="min-w-0 flex-1"><p className="flex flex-wrap items-baseline gap-x-3"><span className="text-base font-semibold text-ink">{c.profiles?.display_name}</span>
-                  <span className="text-sm text-muted">{fmt(c.created_at)}{c.edited_at && ' · diedit'}</span></p>
-                  <p className="mt-1 whitespace-pre-wrap text-base leading-7 text-ink">{c.body}</p>
-                  {(mine || mgr) && (
-                    <details className="mt-1.5 text-xs"><summary className="cursor-pointer py-1 text-muted hover:text-ink">{mine ? 'Ubah / hapus' : 'Hapus'}</summary>
-                      <div className="mt-1 flex flex-wrap items-start gap-2">
-                        {mine && <form action={editComment.bind(null, id, c.id)} className="flex gap-2"><label className="sr-only" htmlFor={`cm-${c.id}`}>Isi komentar</label>
-                          <textarea id={`cm-${c.id}`} name="body" defaultValue={c.body} required maxLength={5000} rows={2} className="input py-2" /><PendingButton className="btn !min-h-[32px]">Simpan</PendingButton></form>}
-                        <form action={deleteComment.bind(null, id, c.id)}><PendingButton className="btn btn-danger !min-h-[32px]">Hapus</PendingButton></form></div></details>)}
-                </div></div>; })}
-              {!comments?.length && <p className="border-b border-line py-5 text-base text-muted">Belum ada komentar.</p>}</div>
-            <form action={addComment.bind(null, id)} className="mt-6 rounded border border-line-strong bg-surface focus-within:border-primary focus-within:outline focus-within:outline-2 focus-within:outline-primary/30">
-              <label className="sr-only" htmlFor="body">Komentar</label>
-              <textarea id="body" name="body" required rows={3} placeholder="Tulis komentar" className="block w-full resize-y rounded bg-transparent px-4 pt-4 text-base outline-none placeholder:text-faint" />
-              <div className="flex justify-end p-3"><PendingButton className="btn btn-sm">Kirim</PendingButton></div></form>
-          </section>
-          ) },
-          { id: 'riwayat', label: 'Riwayat', n: logs?.length ?? 0, isi: (
-          <section aria-labelledby="h-akt">
-            <h2 id="h-akt" className="section-title border-b border-ink pb-3">Riwayat</h2>
-            {!logs?.length ? <p className="mt-5 text-base text-muted">Belum ada aktivitas.</p> : (
-              <>
-                <ul>{(logs as any[]).slice(0, 3).map(baris)}</ul>
-                {logs.length > 3 && <details><summary className="cursor-pointer py-3 text-sm font-medium text-primary-dark underline underline-offset-4">Riwayat lainnya ({logs.length - 3})</summary><ul>{(logs as any[]).slice(3).map(baris)}</ul></details>}
-              </>)}
-          </section>
-          ) },
         ]} />
 
         {/* ════ Kolom kanan: Rincian · aksi sesuai tahap · Riwayat ════ */}
@@ -315,7 +264,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
               {canSubmit && sisaCek > 0 && <p className="text-sm text-muted">Masih ada {sisaCek} item daftar periksa yang belum selesai.</p>}
               {bisaReviseOwn && <form action={reviseOwn.bind(null, id)}><PendingButton className="btn btn-lg w-full" pendingText="Membuka…">Revisi</PendingButton></form>}
               {canReview && <div className="grid grid-cols-2 gap-3">
-                <a href="#feedback" className="btn btn-lg">Minta revisi</a>
+                <a href="#kirim-hasil" className="btn btn-lg">Minta revisi</a>
                 <form action={review.bind(null, id, pending!.id)}><input type="hidden" name="decision" value="approved" /><PendingButton className="btn btn-primary btn-lg w-full">Setujui</PendingButton></form></div>}
               {adaMenu && (
                 <details className="group relative">
@@ -338,14 +287,10 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                 </details>)}
             </div>)}
 
-          {revisi && (
-            <div role="note" className="rounded border border-bad-line bg-bad-soft p-5 text-sm leading-6 text-bad">
-              <p className="font-semibold">Catatan revisi dari {revisi.profiles?.display_name ?? 'reviewer'}</p>
-              <p className="mt-1 whitespace-pre-wrap">{revisi.feedback}</p>
-            </div>)}
-
           {canSubmit && (
-            <form id="kirim-hasil" action={submit.bind(null, id)} className="card scroll-mt-4 space-y-3">
+            <PopUp id="kirim-hasil" label={t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil'}>
+            <form action={submit.bind(null, id)} className="space-y-3 px-5 pb-5">
+              <ErrorBanner msg={searchParams.error} />
               <div>
                 <h2 className={H2}>{t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil kerja'}</h2>
                 <p className="mt-1 text-xs leading-5 text-muted">{t.status === 'revision' ? `Submission baru akan menjadi #${nextNo}.` : isLeader ? 'Sebagai Leader, hasil langsung disetujui tanpa review. Kamu tetap bisa membukanya lagi lewat tombol Revisi.' : 'Setelah dikirim, tugas masuk antrean review.'}</p>
@@ -362,7 +307,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                 <summary className="cursor-pointer text-sm font-medium text-primary-dark underline underline-offset-4">Tambah link atau catatan (opsional)</summary>
                 <div className="mt-3 space-y-3">
               <div>
-                <label className="label" htmlFor="link">Jika link cantumkan dibawah ini! <span className="font-normal text-faint">(opsional)</span></label>
+                <label className="label" htmlFor="link">Link desain <span className="font-normal text-faint">(opsional)</span></label>
                 <input id="link" name="link" type="url" placeholder="https://…" className="input !bg-sunken" />
               </div>
               <div>
@@ -373,10 +318,12 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
               </details>
               <SubmitButton label={isLeader ? (t.status === 'revision' ? 'Kirim ulang' : 'Kirim hasil') : t.status === 'revision' ? 'Kirim ulang untuk review' : 'Kirim untuk review'} className="btn btn-primary w-full" />
               {driveReady && <DriveFolderLink taskId={id} label={`${namaProject} › ${t.title}`} />}
-            </form>)}
-
+            </form>
+            </PopUp>)}
           {t.status === 'in_review' && pendingCard && (
-            <section className="card space-y-4" aria-labelledby="h-review">
+            <PopUp id="kirim-hasil" label={canReview ? 'Review hasil' : 'Lihat kiriman'}>
+            <section className="space-y-4 px-5 pb-5" aria-labelledby="h-review">
+              <ErrorBanner msg={searchParams.error} />
               <div>
                 <h2 id="h-review" className={H2}>{canReview ? `Review submission #${pendingCard.s.submission_number}` : `Submission #${pendingCard.s.submission_number}`}</h2>
                 {!canReview && <p className="mt-1 text-xs leading-5 text-muted">{mgr && pending?.submitted_by === user.id ? 'Kamu yang mengirim submission ini, jadi reviewer lain yang memutuskan.' : 'Menunggu keputusan reviewer.'}</p>}
@@ -396,18 +343,13 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                     <PendingButton name="decision" value="revision_requested" className="btn">Minta revisi</PendingButton>
                     <PendingButton name="decision" value="approved" className="btn btn-primary">Setujui</PendingButton></div>
                 </form>)}
-            </section>)}
-
-          {t.status === 'completed' && latest && (
-            <section className="card space-y-3" aria-labelledby="h-final">
-              <h2 id="h-final" className={H2}>Hasil akhir · Submission #{latest.s.submission_number}</h2>
-              {latest.vs.map((v: any, i: number) => v.text_content
-                ? <p key={v.id} className="whitespace-pre-wrap rounded bg-sunken p-3 text-sm">{v.text_content}</p>
-                : <FileRow key={v.id} v={v} url={latest.urls[i]} by={latest.s.profiles?.display_name} />)}
-              {latest.s.message && <p className="whitespace-pre-wrap text-sm italic leading-6 text-ink/80">“{latest.s.message}”</p>}
-            </section>)}
-
-
+            </section>
+            </PopUp>)}
+          {revisi && (
+            <div role="note" className="rounded border border-bad-line bg-bad-soft p-5 text-sm leading-6 text-bad">
+              <p className="font-semibold">Catatan revisi dari {revisi.profiles?.display_name ?? 'reviewer'}</p>
+              <p className="mt-1 whitespace-pre-wrap">{revisi.feedback}</p>
+            </div>)}
           <section aria-labelledby="h-rincian">
             <h2 id="h-rincian" className="section-title border-b border-ink pb-3">Rincian</h2>
             <dl>
@@ -455,12 +397,12 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
 
           {bisaTautSheet && <TautkanSheet action={linkSheet.bind(null, id)} docs={((sheetDocs ?? []) as any[]).map((d) => ({ id: d.id, title: d.title, docType: d.doc_type }))} driveConnected={driveReady} openAwal={!!searchParams.sheet} />}
 
+
           {isAssignee && (
             <>
               <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
               {ref?.avg_seconds ? <ReferensiWaktu tahap={ref.stage} n={ref.n} rata={ref.avg_seconds} /> : null}
             </>)}
-
         </aside>
       </div>
     </>
