@@ -170,10 +170,17 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
   const sisaCek = (items?.length ?? 0) - doneCount;
   const sheetDoc = sheetLink ? arr<any>((sheetLink as any).documents)[0] : null;
 
+  const baris = (l: any) => { const nama = arr<any>(l.profiles)[0]?.display_name ?? 'Sistem'; return (
+                  <li key={l.id} className="flex gap-4 border-b border-line py-4">
+                    <Avatar name={nama} size="md" />
+                    <div className="min-w-0"><p className="text-base leading-6 text-ink"><b className="font-semibold">{nama}</b> {shortActivity(l)}</p>
+                      <p className="mt-0.5 text-sm text-muted">{ago(l.created_at)}</p></div>
+                  </li>); };
+
   return (
     <>
       {/* ── Kepala: jalan setapak, judul serif, status · tenggat · PIC, tahap ── */}
-      <header className="mb-10">
+      <header className="mb-6">
         <p className="text-base text-muted"><Link href={mgr ? '/tasks' : '/my-tasks'} className="hover:text-ink">{mgr ? 'Semua Tugas' : 'Tugas Saya'}</Link> <span aria-hidden className="px-1.5">/</span> <span className="text-primary-dark">{namaProject}</span></p>
         <h1 className="page-title mt-5 max-w-4xl [overflow-wrap:anywhere]">{t.title}</h1>
         <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3 text-base">
@@ -181,7 +188,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           {t.due_at && <span className="text-muted">Tenggat <b className={`font-semibold ${telat ? 'text-bad' : 'text-ink'}`}>{tenggatPanjang(t.due_at)}</b>{telat && <span className="text-bad"> · Terlambat</span>}</span>}
           {pics.length > 0 && <span className="flex items-center gap-3"><TumpukPic names={pics.map((p) => p.name)} /><b className="font-semibold text-ink">{picNames}</b></span>}
         </div>
-        <div className="mt-10 max-w-3xl space-y-4">
+        <div className="mt-6 max-w-3xl space-y-3">
           <TaskStepper status={t.status} />
           <p className="text-center text-sm leading-6 text-muted"><b className="font-semibold text-ink">{catatTebal}</b>{catatLanjut && ` ${catatLanjut}`}</p>
         </div>
@@ -193,7 +200,7 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
         <span>Tugas ini diarsipkan ({fmt(t.archived_at)}) dan bersifat baca-saja.</span>
         {mgr && <form action={setArchived.bind(null, id, false)}><PendingButton className="btn btn-sm">Kembalikan dari arsip</PendingButton></form>}</div>}
 
-      <div className="mt-10 grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-6 grid items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* ════ Kolom kiri: Deskripsi · Daftar periksa · Berkas dan pengajuan · Komentar ════ */}
         <div className="min-w-0 space-y-16">
           <section aria-labelledby="h-desk">
@@ -285,58 +292,10 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
         </div>
 
         {/* ════ Kolom kanan: Rincian · aksi sesuai tahap · Riwayat ════ */}
-        <aside className="space-y-12" aria-label="Rincian, aksi, dan riwayat">
-          <section aria-labelledby="h-rincian">
-            <h2 id="h-rincian" className="section-title border-b border-ink pb-3">Rincian</h2>
-            <dl>
-              <Baris label="Status"><StatusBadge s={t.status} /></Baris>
-              <Baris label="PIC" wide edit={picEditable ? (
-                <form action={setAssignees.bind(null, id)} className="space-y-2"><fieldset><legend className="label">Pilih PIC</legend>
-                  <div className="max-h-56 space-y-1 overflow-y-auto">
-                    {[...assigneeOptions].map(([uid, name]) => <label key={uid} className="flex items-center gap-2.5 rounded px-1 py-1.5 text-sm"><input type="checkbox" name="assignees" value={uid} defaultChecked={currentAssignees.has(uid)} className="peer sr-only" /><PeerCheck /><Avatar name={name} size="sm" />{name}</label>)}</div>
-                  {!assigneeOptions.size && <p className="text-sm text-muted">Belum ada anggota aktif.</p>}</fieldset>
-                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan PIC</PendingButton></form>) : undefined}>
-                {pics.length ? <><TumpukPic names={pics.map((p) => p.name)} /><span className="min-w-0 truncate font-medium text-ink">{picNames}</span></> : <span className="text-faint">Belum ada PIC</span>}</Baris>
-              <Baris label="Tenggat" edit={editable ? (
-                <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('due')}
-                  <label className="label" htmlFor="c-due">Tenggat (WIB)</label>
-                  <input id="c-due" name="due" type="datetime-local" defaultValue={isoToInput(t.due_at)} className="input" />
-                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
-                {t.due_at ? <span className={`num font-medium ${telat ? 'text-bad' : 'text-ink'}`}>{tenggatPanjang(t.due_at)}</span> : <span className="text-faint">Atur tanggal</span>}</Baris>
-              <Baris label="Prioritas" edit={editable ? (
-                <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('priority')}
-                  <label className="label" htmlFor="c-priority">Prioritas</label>
-                  <select id="c-priority" name="priority" defaultValue={t.priority} className="input">{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
-                <span className={`font-medium ${t.priority === 'urgent' ? 'text-bad' : t.priority === 'high' ? 'text-warn' : 'text-ink'}`}>{PRIORITY[t.priority]}</span></Baris>
-              <Baris label="Project" edit={editable ? (
-                <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('project')}
-                  <label className="label" htmlFor="c-project">Pindahkan ke project</label>
-                  <select id="c-project" name="project" defaultValue={t.project_id ?? ''} className="input"><option value="">Tanpa project</option>
-                    {(projectRows ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
-                <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.project_id ? colorFor(t.project_id) : 'transparent', border: t.project_id ? undefined : '1px dashed rgb(var(--line-strong))' }} />
-                <span className="min-w-0 truncate font-medium text-ink">{namaProject}</span></Baris>
-              <Baris label="Spreadsheet">
-                {sheetLink
-                  ? (sheetDoc?.provider_file_id ? <a href={googleUrl('sheet', sheetDoc.provider_file_id)} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate font-medium text-ink underline underline-offset-4">{sheetDoc.title}</a> : <span className="min-w-0 truncate font-medium text-ink">{sheetDoc?.title}</span>)
-                  : <span className="text-faint">Belum ditautkan</span>}</Baris>
-              <Baris label="Dibuat"><span className="num text-ink">{tanggalPanjang(t.created_at)}</span></Baris>
-            </dl>
-            {sheetLink && (
-              <div className="mt-3 text-sm text-muted">
-                Tab {(sheetLink as any).tab_title}{(sheetLink as any).row_number ? <> · baris {(sheetLink as any).row_number}</> : ' · baris belum dibuat'}
-                {(sheetLink as any).last_error && <span className="mt-1 block text-xs text-warn">Sinkron terakhir gagal: {(sheetLink as any).last_error}</span>}
-                {mgr && !archived && <form action={resyncSheet.bind(null, id)} className="mt-2"><PendingButton className="btn btn-sm" pendingText="Menyinkronkan…">Sinkronkan ulang</PendingButton></form>}
-              </div>)}
-          </section>
-
-          {bisaTautSheet && <TautkanSheet action={linkSheet.bind(null, id)} docs={((sheetDocs ?? []) as any[]).map((d) => ({ id: d.id, title: d.title, docType: d.doc_type }))} driveConnected={driveReady} openAwal={!!searchParams.sheet} />}
-
+        <aside className="order-first space-y-8 lg:order-none" aria-label="Rincian, aksi, dan riwayat">
           {(bisaMulai || canSubmit || bisaReviseOwn || canReview || adaMenu) && (
             <div className="space-y-3">
               {bisaMulai && <form action={setStatus.bind(null, id, 'in_progress')}><PendingButton className="btn btn-primary btn-lg w-full">Mulai kerjakan</PendingButton></form>}
-              {canSubmit && <a href="#kirim-hasil" className="btn btn-primary btn-lg w-full">{t.status === 'revision' ? 'Kirim ulang' : isLeader ? 'Kirim hasil' : 'Ajukan untuk review'}</a>}
               {canSubmit && sisaCek > 0 && <p className="text-sm text-muted">Masih ada {sisaCek} item daftar periksa yang belum selesai.</p>}
               {bisaReviseOwn && <form action={reviseOwn.bind(null, id)}><PendingButton className="btn btn-lg w-full" pendingText="Membuka…">Revisi</PendingButton></form>}
               {canReview && <div className="grid grid-cols-2 gap-3">
@@ -362,12 +321,6 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
                   </div>
                 </details>)}
             </div>)}
-
-          {isAssignee && (
-            <>
-              <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
-              {ref?.avg_seconds ? <ReferensiWaktu tahap={ref.stage} n={ref.n} rata={ref.avg_seconds} /> : null}
-            </>)}
 
           {revisi && (
             <div role="note" className="rounded border border-bad-line bg-bad-soft p-5 text-sm leading-6 text-bad">
@@ -437,15 +390,64 @@ export default async function TaskDetail({ params, searchParams }: { params: { t
           <section aria-labelledby="h-akt">
             <h2 id="h-akt" className="section-title border-b border-ink pb-3">Riwayat</h2>
             {!logs?.length ? <p className="mt-5 text-base text-muted">Belum ada aktivitas.</p> : (
-              <ul>
-                {(logs as any[]).map((l) => { const nama = arr<any>(l.profiles)[0]?.display_name ?? 'Sistem'; return (
-                  <li key={l.id} className="flex gap-4 border-b border-line py-4">
-                    <Avatar name={nama} size="md" />
-                    <div className="min-w-0"><p className="text-base leading-6 text-ink"><b className="font-semibold">{nama}</b> {shortActivity(l)}</p>
-                      <p className="mt-0.5 text-sm text-muted">{ago(l.created_at)}</p></div>
-                  </li>); })}
-              </ul>)}
+              <>
+                <ul>{(logs as any[]).slice(0, 3).map(baris)}</ul>
+                {logs.length > 3 && <details><summary className="cursor-pointer py-3 text-sm font-medium text-primary-dark underline underline-offset-4">Riwayat lainnya ({logs.length - 3})</summary><ul>{(logs as any[]).slice(3).map(baris)}</ul></details>}
+              </>)}
           </section>
+          <section aria-labelledby="h-rincian">
+            <h2 id="h-rincian" className="section-title border-b border-ink pb-3">Rincian</h2>
+            <dl>
+              <Baris label="Status"><StatusBadge s={t.status} /></Baris>
+              <Baris label="PIC" wide edit={picEditable ? (
+                <form action={setAssignees.bind(null, id)} className="space-y-2"><fieldset><legend className="label">Pilih PIC</legend>
+                  <div className="max-h-56 space-y-1 overflow-y-auto">
+                    {[...assigneeOptions].map(([uid, name]) => <label key={uid} className="flex items-center gap-2.5 rounded px-1 py-1.5 text-sm"><input type="checkbox" name="assignees" value={uid} defaultChecked={currentAssignees.has(uid)} className="peer sr-only" /><PeerCheck /><Avatar name={name} size="sm" />{name}</label>)}</div>
+                  {!assigneeOptions.size && <p className="text-sm text-muted">Belum ada anggota aktif.</p>}</fieldset>
+                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan PIC</PendingButton></form>) : undefined}>
+                {pics.length ? <><TumpukPic names={pics.map((p) => p.name)} /><span className="min-w-0 truncate font-medium text-ink">{picNames}</span></> : <span className="text-faint">Belum ada PIC</span>}</Baris>
+              <Baris label="Tenggat" edit={editable ? (
+                <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('due')}
+                  <label className="label" htmlFor="c-due">Tenggat (WIB)</label>
+                  <input id="c-due" name="due" type="datetime-local" defaultValue={isoToInput(t.due_at)} className="input" />
+                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
+                {t.due_at ? <span className={`num font-medium ${telat ? 'text-bad' : 'text-ink'}`}>{tenggatPanjang(t.due_at)}</span> : <span className="text-faint">Atur tanggal</span>}</Baris>
+              <Baris label="Prioritas" edit={editable ? (
+                <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('priority')}
+                  <label className="label" htmlFor="c-priority">Prioritas</label>
+                  <select id="c-priority" name="priority" defaultValue={t.priority} className="input">{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
+                <span className={`font-medium ${t.priority === 'urgent' ? 'text-bad' : t.priority === 'high' ? 'text-warn' : 'text-ink'}`}>{PRIORITY[t.priority]}</span></Baris>
+              <Baris label="Project" edit={editable ? (
+                <form action={updateTask.bind(null, id)} className="space-y-2">{simpan('project')}
+                  <label className="label" htmlFor="c-project">Pindahkan ke project</label>
+                  <select id="c-project" name="project" defaultValue={t.project_id ?? ''} className="input"><option value="">Tanpa project</option>
+                    {(projectRows ?? []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                  <PendingButton className="btn btn-primary btn-sm w-full">Simpan</PendingButton></form>) : undefined}>
+                <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.project_id ? colorFor(t.project_id) : 'transparent', border: t.project_id ? undefined : '1px dashed rgb(var(--line-strong))' }} />
+                <span className="min-w-0 truncate font-medium text-ink">{namaProject}</span></Baris>
+              <Baris label="Spreadsheet">
+                {sheetLink
+                  ? (sheetDoc?.provider_file_id ? <a href={googleUrl('sheet', sheetDoc.provider_file_id)} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate font-medium text-ink underline underline-offset-4">{sheetDoc.title}</a> : <span className="min-w-0 truncate font-medium text-ink">{sheetDoc?.title}</span>)
+                  : <span className="text-faint">Belum ditautkan</span>}</Baris>
+              <Baris label="Dibuat"><span className="num text-ink">{tanggalPanjang(t.created_at)}</span></Baris>
+            </dl>
+            {sheetLink && (
+              <div className="mt-3 text-sm text-muted">
+                Tab {(sheetLink as any).tab_title}{(sheetLink as any).row_number ? <> · baris {(sheetLink as any).row_number}</> : ' · baris belum dibuat'}
+                {(sheetLink as any).last_error && <span className="mt-1 block text-xs text-warn">Sinkron terakhir gagal: {(sheetLink as any).last_error}</span>}
+                {mgr && !archived && <form action={resyncSheet.bind(null, id)} className="mt-2"><PendingButton className="btn btn-sm" pendingText="Menyinkronkan…">Sinkronkan ulang</PendingButton></form>}
+              </div>)}
+          </section>
+
+          {bisaTautSheet && <TautkanSheet action={linkSheet.bind(null, id)} docs={((sheetDocs ?? []) as any[]).map((d) => ({ id: d.id, title: d.title, docType: d.doc_type }))} driveConnected={driveReady} openAwal={!!searchParams.sheet} />}
+
+          {isAssignee && (
+            <>
+              <WaktuTugasCard taskId={id} sesiTugas={sesiTugas} aktif={sesiBerjalan ? { task_id: sesiBerjalan.task_id, kind: sesiBerjalan.kind } : null} bolehCatat={bolehCatat} back={`/tasks/${id}`} />
+              {ref?.avg_seconds ? <ReferensiWaktu tahap={ref.stage} n={ref.n} rata={ref.avg_seconds} /> : null}
+            </>)}
+
         </aside>
       </div>
     </>

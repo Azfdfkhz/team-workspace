@@ -309,3 +309,16 @@ body { @apply bg-canvas font-sans text-base text-ink antialiased; font-feature-s
     .input { font-size: 1rem; }
   }
 }
+
+/* Scrollbar senada tema: tipis, tanpa lintasan, warna mengikuti mode terang/gelap. */
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--line-strong) / 0.7);
+  border: 3px solid transparent; border-radius: 999px; background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--primary-deep)); border-width: 2px; }
+/* Firefox: tidak mengenal ::-webkit-scrollbar. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgb(var(--line-strong) / 0.7) transparent; }
+}
