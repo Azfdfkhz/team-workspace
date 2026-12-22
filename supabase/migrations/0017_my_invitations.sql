@@ -11,7 +11,7 @@ declare inv workspace_invitations; u record; rid uuid;
 begin
   select id, email, raw_user_meta_data into u from auth.users where id = auth.uid();
   insert into profiles (id, email, display_name) values (u.id, u.email, coalesce(u.raw_user_meta_data->>'full_name', split_part(u.email,'@',1)))
-    on con  flict (id) do nothing;
+    on conflict (id) do nothing;
   select * into inv from workspace_invitations where id = p_id for update;
   if not found or inv.status <> 'pending' or inv.expires_at < now() then raise exception 'Invalid or expired invitation'; end if;
   if lower(inv.email) <> lower(auth.jwt()->>'email') then raise exception 'Invitation was issued to a different email'; end if;

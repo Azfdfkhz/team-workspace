@@ -15,7 +15,7 @@ type Props = {
 };
 
 const tombolPil = 'inline-flex h-12 items-center justify-center rounded-full border-[1.5px] border-white/35 px-6 text-base font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-wait';
-const bulat = 'flex h-[88px] w-[88px] items-center justify-center rounded-full bg-white text-ink transition-transform hover:scale-[1.03] disabled:cursor-wait';
+const bulat = 'flex h-[88px] w-[88px] items-center justify-center rounded-full bg-white text-primary-deep transition-transform hover:scale-[1.03] disabled:cursor-wait';
 
 /** Kartu Fokus: stopwatch yang menghitung naik mengikuti lama kerja pengguna. */
 export default function FokusKartu({ tugas, lain, since, sebelumnya, back }: Props) {
