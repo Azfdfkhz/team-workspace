@@ -71,11 +71,10 @@ export default async function DocumentPage({ params, searchParams }: { params: {
 
   return (
     <>
-      <header className="mb-5 flex flex-wrap items-center gap-3 sm:gap-4">
-        <Link href="/documents" className="btn min-h-11 rounded-full px-5 font-semibold"><Icon name="left" className="h-4 w-4" />Dokumen</Link>
-        <span aria-hidden className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${isDoc ? 'bg-blue-soft text-blue' : 'bg-ok-soft text-ok'}`}>{KIND_BADGE[kind]}</span>
+      <header className="mb-8 flex flex-wrap items-end border-b border-ink pb-6 gap-3 sm:gap-4">
+        <nav aria-label="Posisi" className="w-full text-sm text-muted"><Link href="/documents" className="hover:underline">Dokumen</Link>{projectName ? <> / <span className="font-semibold text-primary">{projectName}</span></> : null}</nav>
         <div className="min-w-0 flex-1 basis-56">
-          <h1 className="page-title">{d.title}</h1>
+          <h1 className="font-serif text-4xl leading-tight text-ink sm:text-6xl">{d.title}</h1>
           <p className="mt-0.5 truncate text-sm text-muted">{sub}</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -90,6 +89,15 @@ export default async function DocumentPage({ params, searchParams }: { params: {
       </header>
 
       <ErrorBanner msg={searchParams.error} />
+      {ioView && io?.hasStatus && (
+        <section aria-label="Ringkasan" className="mb-6 flex flex-wrap items-end gap-x-10 gap-y-4">
+          {[{ label: noun, count: io.summary.total }, ...io.summary.counts.filter((c) => c.count > 0)].map((c) => (
+            <p key={c.label}><span className="block font-serif text-6xl text-ink">{c.count}</span><span className="text-muted">{c.label}</span></p>))}
+          <div className="min-w-[14rem] flex-1">
+            <p className="mb-2 text-sm text-muted">Kemajuan keseluruhan: {io.summary.percent}%</p>
+            <div className="h-2 bg-sunken"><div className="h-2 bg-primary" style={{ width: `${io.summary.percent}%` }} /></div>
+          </div>
+        </section>)}
       {failure && (
         <div role="alert" className="card rounded-3xl border-bad-line bg-bad-soft text-bad">
           <p className="font-semibold">Dokumen belum bisa ditampilkan</p>
@@ -110,15 +118,17 @@ export default async function DocumentPage({ params, searchParams }: { params: {
                   </Link>);
               })}
             </nav>)}
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid items-start gap-5 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_280px]">
+            <div className="lg:sticky lg:top-5">
+              {model.toc.length > 0 && <><h2 className="mb-3 text-sm text-muted">Isi dokumen</h2><div className="max-h-[70vh] overflow-y-auto"><DocToc key={docTab?.id} items={model.toc} /></div></>}
+            </div>
             <section className="doc-paper rounded-3xl border border-line" aria-label={`Isi dokumen${docTab && docTabs.length > 1 ? `: ${docTab.title}` : ''}`}>
               <div data-doc-scroll tabIndex={0} className="doc-scroll rounded-3xl px-6 py-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:px-12 sm:py-10">
                 {model.blocks.length ? <DocBody blocks={model.blocks} /> : <p className="py-10 text-center text-base text-doc-muted">{docTabs.length > 1 ? 'Tab ini masih kosong.' : 'Dokumen ini masih kosong.'}</p>}
                 {model.truncated && <p className="mx-auto mt-6 max-w-[46rem] rounded-xl bg-warn-soft p-3 text-sm text-warn">Tab ini sangat panjang, sebagian isi tidak ditampilkan. Buka di Google Docs untuk membaca semuanya.</p>}
               </div>
             </section>
-            <aside className="space-y-5 lg:sticky lg:top-5">
-              {model.toc.length > 0 && <section className="card rounded-3xl p-5"><h2 className="mb-3 px-1 text-lg font-bold text-ink">Daftar isi{docTabs.length > 1 && docTab ? <span className="mt-0.5 block text-sm font-medium text-muted">{docTab.title}</span> : null}</h2><div className="max-h-[38vh] overflow-y-auto"><DocToc key={docTab?.id} items={model.toc} /></div></section>}
+            <aside className="space-y-5 lg:col-start-2 xl:col-start-auto">
               {related && (
                 <Link href={`/documents/${related.id}?view=io`} className="card flex items-center gap-4 rounded-3xl p-5 transition-colors hover:bg-sunken/60">
                   <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ok-soft text-sm font-bold text-ok">XLS</span>
