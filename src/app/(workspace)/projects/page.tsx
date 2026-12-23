@@ -46,6 +46,7 @@ export default async function Projects({ searchParams }: { searchParams: { error
     <>
       <PageHeader title="Projects" sub={mgr ? 'Nama project harus unik. Project yang salah bisa dihapus.' : undefined} />
       <ErrorBanner msg={searchParams.error} />
+      <a href="/projects/map" className="btn btn-primary mb-4 inline-flex">Buka Peta Game (semua project)</a>
       {mgr && <form action={add} className="card mb-4 flex flex-wrap items-end gap-3">
         <div className="min-w-[200px] flex-1"><label className="label" htmlFor="name">Nama project *</label><input id="name" name="name" required maxLength={120} placeholder="Contoh: Redesign Website" className="input" /></div>
         <div className="min-w-[220px] flex-[2]"><label className="label" htmlFor="description">Deskripsi (opsional)</label><input id="description" name="description" placeholder="Ringkasan singkat" className="input" /></div>
@@ -56,11 +57,12 @@ export default async function Projects({ searchParams }: { searchParams: { error
         return (
           <div key={p.id} className="card flex flex-col gap-3">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0"><p className="truncate font-semibold text-ink">{p.name}</p>{p.description && <p className="mt-0.5 line-clamp-2 text-sm text-muted">{p.description}</p>}</div>
+              <div className="min-w-0"><a href={`/projects/${p.id}/map`} className="block truncate font-semibold text-ink underline-offset-2 hover:underline">{p.name}</a>{p.description && <p className="mt-0.5 line-clamp-2 text-sm text-muted">{p.description}</p>}</div>
               {kembar && <span className="badge shrink-0 bg-warn-soft text-warn">Nama dobel</span>}
             </div>
             <div><div className="h-1.5 overflow-hidden rounded-full bg-sunken"><div className="h-full rounded-full bg-primary-deep" style={{ width: `${ts.length ? Math.round((d / ts.length) * 100) : 0}%` }} /></div>
               <p className="mt-1.5 text-xs text-muted">{d}/{ts.length} tugas selesai</p></div>
+            <a href={`/projects/${p.id}/map`} className="btn btn-primary btn-sm self-start">Buka Peta Project</a>
             {mgr && (
               <details className="border-t border-line pt-3 text-sm">
                 <summary className="cursor-pointer text-xs font-medium text-bad">Hapus project…</summary>

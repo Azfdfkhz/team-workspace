@@ -75,6 +75,7 @@ export default function Nav({ workspace, roleLabel, memberCount, myCount, review
           <Link href="/projects" aria-current={p === '/projects' ? 'page' : undefined} className={`${head} hover:text-ink ${p === '/projects' ? '!text-primary-dark' : ''}`}>Project</Link>
           {mgr && <Link href="/projects" aria-label="Tambah project" className="flex h-6 w-6 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"><Icon name="plus" className="h-4 w-4" /></Link>}
         </div>
+        <Link href="/projects/map" className={`rounded px-3.5 py-2 text-sm ${p === '/projects/map' ? 'bg-primary-soft font-semibold text-ink' : 'text-muted hover:bg-sunken hover:text-ink'}`}>Peta Game</Link>
         <Suspense fallback={<ProjectLinks projects={projects} path={p} selected={null} />}><ProjectNav projects={projects} path={p} /></Suspense>
 
         <p className={`${head} mb-1 mt-5`}>Workspace</p>
@@ -114,13 +115,17 @@ function ProjectLinks({ projects, path, selected }: { projects: NavProject[]; pa
   return (
     <nav aria-label="Project" className="flex flex-col">
       {projects.map((pr) => {
-        const aktif = path === '/tasks' && selected === pr.id;
+        const diMap = path === `/projects/${pr.id}/map`;
+        const aktif = diMap || (path === '/tasks' && selected === pr.id);
         return (
-          <Link key={pr.id} href={pr.href} aria-current={aktif ? 'page' : undefined}
-            className={`relative flex h-[39px] items-center gap-3 rounded px-3.5 text-sm transition-colors ${aktif ? 'bg-primary-soft font-semibold text-ink before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-l before:bg-primary-deep' : 'text-muted hover:bg-sunken hover:text-ink'}`}>
+          <div key={pr.id} className="flex items-center gap-1">
+          <Link href={pr.href} aria-current={aktif ? 'page' : undefined}
+            className={`relative flex h-[39px] min-w-0 flex-1 items-center gap-3 rounded px-3.5 text-sm transition-colors ${aktif ? 'bg-primary-soft font-semibold text-ink before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:rounded-l before:bg-primary-deep' : 'text-muted hover:bg-sunken hover:text-ink'}`}>
             <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: pr.color }} /><span className="truncate">{pr.name}</span>
             <span className="ml-auto text-sm">{pr.count}</span>
-          </Link>);
+          </Link>
+          <Link href={`/projects/${pr.id}/map`} aria-label={`Peta ${pr.name}`} className={`rounded px-2 py-1 text-xs ${diMap ? 'font-semibold text-primary-dark' : 'text-muted hover:bg-sunken hover:text-ink'}`}>Peta</Link>
+          </div>);
       })}
       {!projects.length && <p className="px-3.5 py-1 text-sm text-muted">Belum ada project.</p>}
     </nav>
