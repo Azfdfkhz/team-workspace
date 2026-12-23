@@ -22,6 +22,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState<Record<string, { x: number; y: number }>>({});
   const drag = useRef<any>(null);
+  const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [wire, setWire] = useState<{ a: any; x: number; y: number } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -187,8 +188,16 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
         <div className="min-w-0 flex-1">
           {!items.length && <p className="p-8 text-center text-sm text-muted">Belum ada isi. Tambahkan ide, atau buat tugas di project ini.</p>}
           {view === 'outline' ? <ul>{tree(null, 0)}</ul> : (
-            <div className="relative h-[70vh] overflow-auto bg-canvas" style={{ backgroundImage: 'radial-gradient(rgb(var(--line-strong)) 1px, transparent 1px)', backgroundSize: '28px 28px' }}>
-              <div className="relative" style={{ width: Math.max(900, ...items.map((i) => i.x + 260)), height: Math.max(600, ...items.map((i) => i.y + 130)), zoom }}>
+            <div className="relative h-[70vh] cursor-grab select-none overflow-auto bg-canvas active:cursor-grabbing"
+              onPointerDown={(e) => {
+                if (e.pointerType !== 'mouse' || e.button !== 0 || (e.target as Element).closest('button,g')) return;
+                const el = e.currentTarget;
+                pan.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
+                el.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => { const p = pan.current; if (p) e.currentTarget.scrollTo(p.left - (e.clientX - p.x), p.top - (e.clientY - p.y)); }}
+              onPointerUp={() => { pan.current = null; }} onPointerCancel={() => { pan.current = null; }} style={{ backgroundImage: 'radial-gradient(rgb(var(--line-strong)) 1px, transparent 1px)', backgroundSize: '28px 28px' }}>
+              <div className="relative" style={{ width: Math.max(900, ...items.map((i) => i.x + 260)) + 800, height: Math.max(600, ...items.map((i) => i.y + 130)) + 500, zoom }}>
                 <svg ref={svg} className="pointer-events-none absolute inset-0 h-full w-full" fill="none">
                   {lines.map((l) => { const d = `M${l.a.x + 220} ${l.a.y + 40} C${l.a.x + 260} ${l.a.y + 40} ${l.b.x - 40} ${l.b.y + 40} ${l.b.x} ${l.b.y + 40}`; return (
                     <g key={l.id} onClick={() => cut(l)} className="cursor-pointer">
