@@ -218,11 +218,12 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
       return { error: res.find((r) => r.error)?.error ?? null };
     });
   }
-  // Klik dua kali: nyalakan atau matikan tanda hijau.
+  // Klik dua kali: kosong → dikerjakan → selesai → kosong.
   function mark(i: any) {
     if (!canEdit || (i.node_type !== 'task' && i.node_type !== 'step')) return;
+    if (i.task && ['in_progress', 'completed'].includes(i.task.status)) return setSave('Warna tugas ini mengikuti statusnya');
     run(async (ws) => {
-      try { const id = await ensure(i, ws); return await sb.from('project_map_nodes').update({ marked: !i.marked }).eq('id', id); }
+      try { const id = await ensure(i, ws); return await sb.from('project_map_nodes').update({ progress: !i.progress ? 'doing' : i.progress === 'doing' ? 'done' : null }).eq('id', id); }
       catch (error) { return { error }; }
     });
   }
@@ -280,10 +281,14 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
     });
   }
   const initials = (i: any) => who(i)?.split(', ')[0]?.slice(0, 2).toUpperCase();
+  // Status tugas menang; selain itu pakai penanda manual.
+  const state = (i: any): 'doing' | 'done' | null => (i.task?.status === 'completed' ? 'done' : i.task?.status === 'in_progress' ? 'doing' : i.progress ?? null);
   const badges = (i: any) => (
     <span className="flex flex-wrap gap-1 text-xs">
-      {i.task && <span className="badge bg-sunken text-muted">{STATUS[i.task.status] ?? i.task.status}</span>}
       {i.node_type === 'idea' && <span className="badge bg-primary-soft text-ink">{i.converted_task_id ? 'Sudah jadi tugas' : 'Ide'}</span>}
+      {state(i) === 'done' && <span className="badge bg-ok text-white">✓ Selesai</span>}
+      {state(i) === 'doing' && <span className="badge bg-warn text-white">● Dikerjakan</span>}
+      {i.task && !state(i) && <span className="badge bg-sunken text-muted">{STATUS[i.task.status] ?? i.task.status}</span>}
       {i.node_type === 'step' && <span className="badge bg-surface text-muted">Tahapan</span>}
       {i.node_type === 'group' && <span className="badge bg-sunken text-muted">Grup · {items.filter((x) => x.parent_id === i.id).length}</span>}
       {blocked(i) && <span className="badge bg-bad-soft text-bad">⏳ Menunggu</span>}
@@ -356,7 +361,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
                   <button key={i.key} data-key={i.key} style={{ left: i.x, top: i.y, width: 220, minHeight: 84 }} onPointerMove={move} onPointerUp={drop} onDoubleClick={() => mark(i)}
                     onClick={(e) => { if (e.shiftKey) setMulti((m) => (m.includes(i.key) ? m.filter((k) => k !== i.key) : [...m, i.key])); else pick(i); }}
                     onPointerDown={(e) => { if (canEdit && !from && !e.shiftKey && e.button === 0) { const together = multi.includes(i.key); if (!together) setMulti([]); drag.current = { group: together ? items.filter((x) => multi.includes(x.key)) : [i], cx: e.clientX, cy: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }}
-                    className={`absolute flex touch-none flex-col justify-between gap-2 border p-3 text-left shadow-sm transition-shadow hover:shadow-md ${i.node_type === 'step' ? 'bg-primary-soft' : 'bg-surface'} ${i.node_type === 'group' ? 'rounded-full px-5' : 'rounded-xl'} ${i.node_type === 'idea' ? 'border-dashed border-primary' : 'border-line-strong'} ${i.marked ? '!border-2 !border-solid !border-ok' : ''} ${sel === i.key || multi.includes(i.key) ? 'ring-2 ring-primary-deep' : ''}`}>
+                    className={`absolute flex touch-none flex-col justify-between gap-2 border p-3 text-left shadow-sm transition-shadow hover:shadow-md ${state(i) === 'done' ? '!border-2 !border-solid !border-ok bg-ok-soft' : state(i) === 'doing' ? '!border-2 !border-solid !border-warn bg-warn-soft' : 'bg-surface'} ${i.node_type === 'group' ? 'rounded-full px-5' : 'rounded-xl'} ${i.node_type === 'idea' ? 'border-dashed border-primary' : 'border-line-strong'} ${sel === i.key || multi.includes(i.key) ? 'ring-2 ring-primary-deep' : ''}`}>
                     <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{i.title}</span>
                     <span className="flex items-end justify-between gap-2">{badges(i)}{initials(i) && <span title={who(i)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-semibold text-ink">{initials(i)}</span>}</span>
                     {canEdit && <span aria-hidden title="Tarik ke kotak lain untuk menghubungkan" onPointerDown={(e) => pull(e, i)} onClick={(e) => e.stopPropagation()}
