@@ -7,8 +7,8 @@ import { createClient } from '@/lib/supabase/client';
 const STATUS: Record<string, string> = { not_started: 'Belum mulai', todo: 'To do', in_progress: 'Dikerjakan', in_review: 'Direview', revision: 'Revisi', completed: 'Selesai', cancelled: 'Dibatalkan' };
 const tgl = (d?: string | null) => (d ? new Date(d).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }) : '—');
 
-type Field = { name: string; label: string; type?: 'date' | 'area'; value?: string; hint?: string; required?: boolean };
-type Ask = { title: string; note?: string; ok: string; danger?: boolean; fields: Field[]; submit: (v: Record<string, string>) => Promise<boolean> };
+type Field = { name: string; label: string; type?: 'date' | 'area' | 'kind'; value?: string; hint?: string; required?: boolean };
+type Ask = { title: string; note?: string; ok: string; danger?: boolean; fields: Field[]; alt?: { label: string; run: () => Promise<boolean> }; submit: (v: Record<string, string>) => Promise<boolean> };
 
 export default function ProjectMap({ project, tasks, nodes, edges, milestones, links, people, canEdit }: any) {
   const router = useRouter();
@@ -70,6 +70,21 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
       fields: [{ name: 'title', label: idea ? 'Judul ide' : 'Nama grup', required: true }, ...(idea ? [{ name: 'description', label: 'Deskripsi', type: 'area' as const }] : [])],
       submit: (v) => run((ws) => sb.from('project_map_nodes').insert({ ...base, workspace_id: ws, node_type, title: v.title, description: v.description || null, x: 40, y: 40 + nodes.length * 30 })) });
   }
+  function addSteps() {
+    setAsk({ title: 'Buat tahapan', note: 'Satu baris satu tahap. Urutan dari atas ke bawah langsung disambung dengan panah.', ok: 'Buat tahapan',
+      fields: [{ name: 'list', label: 'Tahapan', type: 'area', value: 'Planning\nBlockout\nUV mapping\nTexturing\nOptimization\nExport final' }],
+      submit: (v) => {
+        const names = v.list.split('\n').map((t) => t.trim().slice(0, 200)).filter(Boolean);
+        if (!names.length) return Promise.resolve(false);
+        const y = items.length ? Math.max(...items.map((i) => i.y)) + 130 : 40;
+        return run(async (ws) => {
+          const { data, error } = await sb.from('project_map_nodes').insert(names.map((title, n) => ({ ...base, workspace_id: ws, node_type: 'step', title, x: 40 + n * 270, y }))).select('id,x');
+          if (error || names.length < 2) return { error };
+          const ids = [...data].sort((a, b) => a.x - b.x).map((d) => d.id);
+          return sb.from('project_map_edges').insert(ids.slice(1).map((target_id, n) => ({ ...base, workspace_id: ws, source_id: ids[n], target_id, edge_type: 'related' })));
+        });
+      } });
+  }
   function addMilestone() {
     setAsk({ title: 'Target baru', note: `Target waktu untuk project ${project.name}.`, ok: 'Buat target',
       fields: [{ name: 'name', label: 'Nama target', required: true, hint: 'Contoh: Prototype, Alpha' }, { name: 'target_at', label: 'Tenggat (opsional)', type: 'date' }],
@@ -124,8 +139,28 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   }
   function cut(l: any) {
     if (!canEdit) return;
-    setAsk({ title: 'Lepas garis?', note: `Hubungan “${l.a.title}” dan “${l.b.title}” akan dilepas. Kedua kotak tetap ada.`, ok: 'Lepas garis', danger: true, fields: [],
-      submit: () => run(() => (l.type === 'tree' ? sb.from('project_map_nodes').update({ parent_id: null }).eq('id', l.b.id) : sb.from('project_map_edges').delete().eq('id', l.id))) });
+    const lepas = () => run(() => (l.type === 'tree' ? sb.from('project_map_nodes').update({ parent_id: null }).eq('id', l.b.id) : sb.from('project_map_edges').delete().eq('id', l.id)));
+    if (l.type === 'tree') return setAsk({ title: 'Lepas garis?', note: `“${l.b.title}” akan keluar dari grup “${l.a.title}”.`, ok: 'Lepas garis', danger: true, fields: [], submit: lepas });
+    setAsk({ title: 'Sisipkan di tengah', note: `Urutannya menjadi: ${l.a.title} → kotak baru → ${l.b.title}.`, ok: 'Sisipkan', alt: { label: 'Lepas garis', run: lepas },
+      fields: [{ name: 'title', label: 'Nama kotak baru', required: true }, { name: 'kind', label: 'Jenis', type: 'kind' }],
+      submit: (v) => insertBetween(l, v.title, v.kind) });
+  }
+  function insertBetween(l: any, title: string, node_type: string) {
+    return run(async (ws) => {
+      const { data, error } = await sb.from('project_map_nodes').insert({ ...base, workspace_id: ws, node_type, title, x: l.a.x + 270, y: l.b.y }).select('id').single();
+      if (error) return { error };
+      const added = await sb.from('project_map_edges').insert([[l.a.id, data.id], [data.id, l.b.id]].map(([source_id, target_id]) => ({ ...base, workspace_id: ws, source_id, target_id, edge_type: 'related' })));
+      if (added.error) return added;
+      const removed = await sb.from('project_map_edges').delete().eq('id', l.id);
+      if (removed.error || l.b.x - l.a.x >= 540) return removed;
+      // Beri ruang: geser kotak tujuan dan semua lanjutannya ke kanan.
+      const after = new Set<string>([l.b.id]);
+      after.forEach((id) => edges.forEach((e: any) => { if (e.source_id === id) after.add(e.target_id); }));
+      const shift = l.a.x + 540 - l.b.x;
+      const moved = await Promise.all(items.filter((i) => after.has(i.id)).map((i) => sb.from('project_map_nodes').update({ x: i.x + shift }).eq('id', i.id)));
+      setPos({});
+      return { error: moved.find((m) => m.error)?.error ?? null };
+    });
   }
   function move(e: React.PointerEvent) {
     const d = drag.current;
@@ -152,6 +187,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
     <span className="flex flex-wrap gap-1 text-xs">
       {i.task && <span className="badge bg-sunken text-muted">{STATUS[i.task.status] ?? i.task.status}</span>}
       {i.node_type === 'idea' && <span className="badge bg-primary-soft text-ink">{i.converted_task_id ? 'Sudah jadi tugas' : 'Ide'}</span>}
+      {i.node_type === 'step' && <span className="badge bg-surface text-muted">Tahapan</span>}
       {i.node_type === 'group' && <span className="badge bg-sunken text-muted">Grup · {items.filter((x) => x.parent_id === i.id).length}</span>}
       {blocked(i) && <span className="badge bg-bad-soft text-bad">⏳ Menunggu</span>}
       {late(i) && <span className="badge bg-bad-soft text-bad">Terlambat</span>}
@@ -182,6 +218,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
         {canEdit && <span className="ml-auto flex gap-2">
           <button className="btn btn-sm" onClick={addMilestone}>+ Target</button>
           <button className="btn btn-sm" onClick={() => add('group')}>+ Grup</button>
+          <button className="btn btn-sm" onClick={addSteps}>+ Tahapan</button>
           <button className="btn btn-sm btn-primary" onClick={() => add('idea')}>+ Ide</button></span>}
       </div>
       <div className="flex flex-col lg:flex-row">
@@ -199,17 +236,18 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
               onPointerUp={() => { pan.current = null; }} onPointerCancel={() => { pan.current = null; }} style={{ backgroundImage: 'radial-gradient(rgb(var(--line-strong)) 1px, transparent 1px)', backgroundSize: '28px 28px' }}>
               <div className="relative" style={{ width: Math.max(900, ...items.map((i) => i.x + 260)) + 800, height: Math.max(600, ...items.map((i) => i.y + 130)) + 500, zoom }}>
                 <svg ref={svg} className="pointer-events-none absolute inset-0 h-full w-full" fill="none">
+                  <defs><marker id="panah" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" className="fill-primary-deep" /></marker></defs>
                   {lines.map((l) => { const d = `M${l.a.x + 220} ${l.a.y + 40} C${l.a.x + 260} ${l.a.y + 40} ${l.b.x - 40} ${l.b.y + 40} ${l.b.x} ${l.b.y + 40}`; return (
                     <g key={l.id} onClick={() => cut(l)} className="cursor-pointer">
                       <path d={d} stroke="transparent" strokeWidth="14" style={{ pointerEvents: 'stroke' }} />
-                      <path d={d} className={l.type === 'blocks' ? 'stroke-bad' : 'stroke-line-strong'} strokeWidth="1.5" strokeDasharray={l.type === 'tree' ? undefined : '6 4'} />
+                      <path d={d} className={l.type === 'blocks' ? 'stroke-bad' : 'stroke-line-strong'} strokeWidth="1.5" strokeDasharray={l.type === 'tree' || l.a.node_type === 'step' ? undefined : '6 4'} markerEnd={l.type === 'tree' ? undefined : 'url(#panah)'} />
                     </g>); })}
                   {wire && <path d={`M${wire.a.x + 220} ${wire.a.y + 40} L${wire.x} ${wire.y}`} className="stroke-primary-deep" strokeWidth="2" />}
                 </svg>
                 {shown.map((i) => (
                   <button key={i.key} data-key={i.key} style={{ left: i.x, top: i.y, width: 220 }} onClick={() => pick(i)} onPointerMove={move} onPointerUp={drop}
                     onPointerDown={(e) => { if (canEdit && !from) { drag.current = { i, cx: e.clientX, cy: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }}
-                    className={`absolute touch-none space-y-2 border bg-surface p-3 text-left ${i.node_type === 'group' ? 'rounded-full px-5' : 'rounded-xl'} ${i.node_type === 'idea' ? 'border-dashed border-primary' : 'border-line-strong'} ${sel === i.key ? 'ring-2 ring-primary-deep' : ''}`}>
+                    className={`absolute touch-none space-y-2 border p-3 text-left ${i.node_type === 'step' ? 'bg-primary-soft' : 'bg-surface'} ${i.node_type === 'group' ? 'rounded-full px-5' : 'rounded-xl'} ${i.node_type === 'idea' ? 'border-dashed border-primary' : 'border-line-strong'} ${sel === i.key ? 'ring-2 ring-primary-deep' : ''}`}>
                     <span className="block text-sm font-semibold text-ink">{i.title}</span>{badges(i)}
                     {canEdit && <span aria-hidden title="Tarik ke kotak lain untuk menghubungkan" onPointerDown={(e) => pull(e, i)} onClick={(e) => e.stopPropagation()}
                       className="absolute -right-3 top-7 !mt-0 h-6 w-6 cursor-crosshair touch-none rounded-full border-4 border-surface bg-primary-deep" />}
@@ -255,10 +293,12 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
         {ask && <form key={ask.title} onSubmit={send} className="space-y-4">
           <div><h2 className="font-display text-2xl">{ask.title}</h2>{ask.note && <p className="mt-1 text-sm text-muted">{ask.note}</p>}</div>
           {ask.fields.map((f) => <label key={f.name} className="label">{f.label}
-            {f.type === 'area' ? <textarea className="input mt-1.5" rows={3} name={f.name} defaultValue={f.value} />
+            {f.type === 'kind' ? <select className="input mt-1.5" name={f.name}><option value="step">Tahapan</option><option value="idea">Ide</option></select>
+              : f.type === 'area' ? <textarea className="input mt-1.5" rows={3} name={f.name} defaultValue={f.value} />
               : <input className="input mt-1.5" name={f.name} type={f.type ?? 'text'} defaultValue={f.value} placeholder={f.hint} required={f.required} pattern={f.required ? '.*\\S.*' : undefined} maxLength={120} />}</label>)}
           <p role="status" className="text-sm text-bad">{save.startsWith('Gagal') && save}</p>
-          <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={() => setAsk(null)}>Batal</button>
+          <div className="flex justify-end gap-2">{ask.alt && <button type="button" className="btn btn-danger mr-auto" onClick={async () => { if (await ask.alt!.run()) setAsk(null); }}>{ask.alt.label}</button>}
+            <button type="button" className="btn" onClick={() => setAsk(null)}>Batal</button>
             <button className={`btn ${ask.danger ? 'btn-danger' : 'btn-primary'}`} disabled={save === 'Menyimpan…'}>{ask.ok}</button></div>
         </form>}
       </dialog>
