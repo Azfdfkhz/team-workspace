@@ -22,6 +22,8 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState<Record<string, { x: number; y: number }>>({});
   const drag = useRef<any>(null);
+  const [multi, setMulti] = useState<string[]>([]);
+  const [box, setBox] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const frame = useRef<HTMLElement>(null);
   const [full, setFull] = useState(false);
   const board = useRef<HTMLDivElement>(null);
@@ -49,12 +51,12 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
     return () => { document.removeEventListener('fullscreenchange', change); document.removeEventListener('keydown', key); };
   }, []);
 
-  // Tahan klik kiri + scroll = zoom, berpusat di kursor.
+  // Tahan klik kanan + scroll = zoom, berpusat di kursor.
   useEffect(() => {
     const el = board.current;
     if (!el) return;
     const wheel = (e: WheelEvent) => {
-      if (!(e.buttons & 1) || drag.current) return;
+      if (!(e.buttons & 2) || drag.current) return;
       e.preventDefault();
       const next = Math.min(1.6, Math.max(0.4, Math.round((zoom + (e.deltaY < 0 ? 0.1 : -0.1)) * 10) / 10));
       if (next === zoom) return;
@@ -200,16 +202,41 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   }
   function move(e: React.PointerEvent) {
     const d = drag.current;
-    if (!d) return;
+    if (!d || (!d.moved && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 4)) return;
     d.moved = true;
-    setPos((p) => ({ ...p, [d.i.key]: { x: Math.round(d.i.x + (e.clientX - d.cx) / zoom), y: Math.round(d.i.y + (e.clientY - d.cy) / zoom) } }));
+    const dx = (e.clientX - d.cx) / zoom, dy = (e.clientY - d.cy) / zoom;
+    d.last = Object.fromEntries(d.group.map((i: any) => [i.key, { x: Math.round(i.x + dx), y: Math.round(i.y + dy) }]));
+    setPos((p) => ({ ...p, ...d.last }));
   }
   function drop() {
     const d = drag.current;
     drag.current = null;
     if (!d?.moved) return;
-    const i = { ...d.i, ...pos[d.i.key] };
-    run((ws) => (i.id ? sb.from('project_map_nodes').update({ x: i.x, y: i.y }).eq('id', i.id) : sb.from('project_map_nodes').upsert(taskRow(i, ws), { onConflict: 'project_id,task_id' })));
+    run(async (ws) => {
+      const res = await Promise.all(d.group.map((i: any) => (i.id ? sb.from('project_map_nodes').update(d.last[i.key]).eq('id', i.id)
+        : sb.from('project_map_nodes').upsert(taskRow({ ...i, ...d.last[i.key] }, ws), { onConflict: 'project_id,task_id' }))));
+      return { error: res.find((r) => r.error)?.error ?? null };
+    });
+  }
+  // Klik dua kali: nyalakan atau matikan tanda hijau.
+  function mark(i: any) {
+    if (!canEdit || (i.node_type !== 'task' && i.node_type !== 'step')) return;
+    run(async (ws) => {
+      try { const id = await ensure(i, ws); return await sb.from('project_map_nodes').update({ marked: !i.marked }).eq('id', id); }
+      catch (error) { return { error }; }
+    });
+  }
+  // Shift + tarik di area kosong: kotak pilihan.
+  function lasso(e: React.PointerEvent) {
+    const point = (ev: { clientX: number; clientY: number }) => { const r = svg.current!.getBoundingClientRect(); return { x: (ev.clientX - r.left) / zoom, y: (ev.clientY - r.top) / zoom }; };
+    const start = point(e);
+    const moving = (ev: PointerEvent) => {
+      const q2 = point(ev), r = { x1: Math.min(start.x, q2.x), y1: Math.min(start.y, q2.y), x2: Math.max(start.x, q2.x), y2: Math.max(start.y, q2.y) };
+      setBox(r);
+      setMulti(shown.filter((i) => i.x < r.x2 && i.x + 220 > r.x1 && i.y < r.y2 && i.y + 84 > r.y1).map((i) => i.key));
+    };
+    const end = () => { window.removeEventListener('pointermove', moving); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); setBox(null); };
+    window.addEventListener('pointermove', moving); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
   }
   async function convert(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -284,7 +311,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
         <div className="flex rounded-full bg-sunken p-1">{(['map', 'outline'] as const).map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)} className={`h-8 rounded-full px-4 text-sm ${view === v ? 'bg-surface font-semibold text-ink shadow-sm' : 'text-muted'}`}>{v === 'map' ? 'Peta' : 'Daftar'}</button>)}</div>
         <input className="input !w-48 !rounded-full" aria-label="Cari" placeholder="Cari" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className={`h-9 rounded-full border px-4 text-sm ${attn ? 'border-warn bg-warn-soft text-warn' : 'border-line text-muted'}`} aria-pressed={attn} onClick={() => setAttn(!attn)}>Perlu dicek ({items.filter((i) => blocked(i) || late(i)).length})</button>
-        <span role="status" className="text-xs text-muted">{from ? 'Klik kotak tujuan' : save}</span>
+        <span role="status" className="text-xs text-muted">{from ? 'Klik kotak tujuan' : multi.length > 1 ? `${multi.length} kotak dipilih` : save}</span>
         <div className="ml-auto flex items-center gap-2">
           {canEdit && view === 'map' && <button className="btn btn-sm" onClick={tidy}>Rapikan</button>}
           <button className="btn btn-sm" aria-pressed={full} onClick={toggleFull}>{full ? 'Keluar layar penuh' : 'Layar penuh'}</button>
@@ -303,9 +330,11 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
           {!items.length && <p className="p-8 text-center text-sm text-muted">Belum ada isi. Tambahkan ide, atau buat tugas di project ini.</p>}
           {view === 'outline' ? <ul>{tree(null, 0)}</ul> : (
             <div className="relative">
-            <div ref={board} className={`relative cursor-grab select-none overflow-auto bg-canvas active:cursor-grabbing ${full ? 'h-[calc(100dvh-64px)]' : 'h-[70vh]'}`}
+            <div ref={board} onContextMenu={(e) => e.preventDefault()} className={`relative cursor-grab select-none overflow-auto bg-canvas active:cursor-grabbing ${full ? 'h-[calc(100dvh-64px)]' : 'h-[70vh]'}`}
               onPointerDown={(e) => {
                 if (e.pointerType !== 'mouse' || e.button !== 0 || (e.target as Element).closest('button,g')) return;
+                if (e.shiftKey) return lasso(e);
+                setMulti([]);
                 const el = e.currentTarget;
                 pan.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
                 el.setPointerCapture(e.pointerId);
@@ -322,10 +351,12 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
                     </g>); })}
                   {wire && <path d={`M${wire.a.x + 220} ${wire.a.y + 40} L${wire.x} ${wire.y}`} className="stroke-primary-deep" strokeWidth="2" />}
                 </svg>
+                {box && <div aria-hidden className="pointer-events-none absolute z-10 border border-dashed border-primary-deep bg-primary-soft/40" style={{ left: box.x1, top: box.y1, width: box.x2 - box.x1, height: box.y2 - box.y1 }} />}
                 {shown.map((i) => (
-                  <button key={i.key} data-key={i.key} style={{ left: i.x, top: i.y, width: 220, minHeight: 84 }} onClick={() => pick(i)} onPointerMove={move} onPointerUp={drop}
-                    onPointerDown={(e) => { if (canEdit && !from) { drag.current = { i, cx: e.clientX, cy: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }}
-                    className={`absolute flex touch-none flex-col justify-between gap-2 border p-3 text-left shadow-sm transition-shadow hover:shadow-md ${i.node_type === 'step' ? 'bg-primary-soft' : 'bg-surface'} ${i.node_type === 'group' ? 'rounded-full px-5' : 'rounded-xl'} ${i.node_type === 'idea' ? 'border-dashed border-primary' : 'border-line-strong'} ${sel === i.key ? 'ring-2 ring-primary-deep' : ''}`}>
+                  <button key={i.key} data-key={i.key} style={{ left: i.x, top: i.y, width: 220, minHeight: 84 }} onPointerMove={move} onPointerUp={drop} onDoubleClick={() => mark(i)}
+                    onClick={(e) => { if (e.shiftKey) setMulti((m) => (m.includes(i.key) ? m.filter((k) => k !== i.key) : [...m, i.key])); else pick(i); }}
+                    onPointerDown={(e) => { if (canEdit && !from && !e.shiftKey && e.button === 0) { const together = multi.includes(i.key); if (!together) setMulti([]); drag.current = { group: together ? items.filter((x) => multi.includes(x.key)) : [i], cx: e.clientX, cy: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }}
+                    className={`absolute flex touch-none flex-col justify-between gap-2 border p-3 text-left shadow-sm transition-shadow hover:shadow-md ${i.node_type === 'step' ? 'bg-primary-soft' : 'bg-surface'} ${i.node_type === 'group' ? 'rounded-full px-5' : 'rounded-xl'} ${i.node_type === 'idea' ? 'border-dashed border-primary' : 'border-line-strong'} ${i.marked ? '!border-2 !border-solid !border-ok' : ''} ${sel === i.key || multi.includes(i.key) ? 'ring-2 ring-primary-deep' : ''}`}>
                     <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{i.title}</span>
                     <span className="flex items-end justify-between gap-2">{badges(i)}{initials(i) && <span title={who(i)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11px] font-semibold text-ink">{initials(i)}</span>}</span>
                     {canEdit && <span aria-hidden title="Tarik ke kotak lain untuk menghubungkan" onPointerDown={(e) => pull(e, i)} onClick={(e) => e.stopPropagation()}
