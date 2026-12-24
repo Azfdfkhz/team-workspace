@@ -62,7 +62,10 @@ const Terkunci = ({ judul, children }: { judul: string; children: React.ReactNod
   </>
 );
 
-export default async function Settings({ searchParams }: { searchParams: { tab?: string; error?: string; drive?: string; saved?: string } }) {
+export default async function Settings(
+  props: { searchParams: Promise<{ tab?: string; error?: string; drive?: string; saved?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { sb, user, member } = await requireMember();
   const role: string = member.role;
   const isLeader = role === 'leader';

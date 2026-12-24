@@ -46,9 +46,12 @@ async function tambah(fd: FormData) {
   return balik('dibuat=1');
 }
 
-export default async function Calendar({ searchParams }: { searchParams: { saya?: string; x?: string; v?: string; d?: string; p?: string; error?: string; dibuat?: string } }) {
+export default async function Calendar(
+  props: { searchParams: Promise<{ saya?: string; x?: string; v?: string; d?: string; p?: string; error?: string; dibuat?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { sb, user, member } = await requireMember();
-  const mgr = isMgr(member.role); const bisaTambah = perm(member, 'create');
+  const mgr = isMgr(member.role);const bisaTambah = perm(member, 'create');
   const hariIni = todayKey();
   const v = tampilanValid(searchParams.v);
   const d = keyValid(searchParams.d, hariIni);

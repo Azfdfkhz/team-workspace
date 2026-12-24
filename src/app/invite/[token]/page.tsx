@@ -2,7 +2,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { ErrorBanner } from '@/components/ui';
-export default async function Invite({ params, searchParams }: { params: { token: string }; searchParams: { error?: string } }) {
+export default async function Invite(
+  props: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { data: { user } } = await createClient().auth.getUser();
   async function accept() {
     'use server';

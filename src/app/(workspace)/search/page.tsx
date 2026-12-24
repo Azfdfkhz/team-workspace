@@ -5,7 +5,8 @@ import { initials, colorFor } from '@/lib/activity';
 
 // Pencarian dijalankan oleh database dengan RLS milik pengguna: Member hanya menemukan tugas/file yang boleh ia lihat.
 const clean = (s: string) => s.replace(/[%_,()\\*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-export default async function Search({ searchParams }: { searchParams: { q?: string } }) {
+export default async function Search(props: { searchParams: Promise<{ q?: string }> }) {
+  const searchParams = await props.searchParams;
   const { sb, member } = await requireMember();
   const q = clean(searchParams.q ?? '');
   if (q.length < 2) return <><PageHeader title="Pencarian" sub="Ketik minimal 2 karakter di kolom pencarian." /><Empty>Cari tugas, file, atau anggota.</Empty></>;
@@ -22,7 +23,7 @@ export default async function Search({ searchParams }: { searchParams: { q?: str
   const tIds = [...new Set([...taskOf.values()])];
   const { data: ft } = tIds.length ? await sb.from('tasks').select('id,title').in('id', tIds) : { data: [] as any[] };
   const title = new Map((ft ?? []).map((t: any) => [t.id, t.title as string]));
-  const tasks = (tasksQ.data ?? []) as any[]; const people = (peopleQ.data ?? []) as any[]; const docs = (docsQ.data ?? []) as any[];
+  const tasks = (tasksQ.data ?? []) as any[];const people = (peopleQ.data ?? []) as any[];const docs = (docsQ.data ?? []) as any[];
   const none = !tasks.length && !vers.length && !people.length && !docs.length;
   const h = 'mb-2 mt-6 text-sm font-semibold text-muted';
   return (

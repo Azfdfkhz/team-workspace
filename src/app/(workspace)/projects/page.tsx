@@ -35,7 +35,8 @@ async function hapus(id: string, denganTugas: boolean) {
   revalidatePath('/projects'); revalidatePath('/tasks'); revalidatePath('/');
 }
 
-export default async function Projects({ searchParams }: { searchParams: { error?: string } }) {
+export default async function Projects(props: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await props.searchParams;
   const { sb, member } = await requireMember();
   const mgr = isMgr(member.role);
   const { data } = await sb.from('projects').select('id,name,description,tasks(status)').order('name');

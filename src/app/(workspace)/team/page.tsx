@@ -64,9 +64,11 @@ async function removeRole(roleId: string) {
 const Cek = ({ name, label, on, disabled }: { name: string; label: string; on: boolean; disabled?: boolean }) => (
   <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" name={name} defaultChecked={on} disabled={disabled} className="h-4 w-4" />{label}</label>);
 
-export default async function Team({ searchParams }: { searchParams: { error?: string; link?: string } }) {
+export default async function Team(props: { searchParams: Promise<{ error?: string; link?: string }> }) {
+  const searchParams = await props.searchParams;
   const { sb, member, user } = await requireMember();
   if (!isMgr(member.role)) redirect('/');
+  const h = await headers();
   const leader = member.role === 'leader';
   const ws = member.workspace_id as string;
   const [{ data: members }, { data: invites }, { data: roles }] = await Promise.all([
@@ -85,7 +87,7 @@ export default async function Team({ searchParams }: { searchParams: { error?: s
       <PageHeader title="Team" sub={`${members?.length ?? 0} anggota`} />
       <ErrorBanner msg={searchParams.error} />
       {searchParams.link && (() => {
-        const h = headers(); const host = h.get('x-forwarded-host') ?? h.get('host') ?? '';
+        const host = h.get('x-forwarded-host') ?? h.get('host') ?? '';
         const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
         const url = `${proto}://${host}/invite/${searchParams.link}`;
         return <div role="status" className="card mb-4 space-y-3 border-primary text-sm">

@@ -26,7 +26,8 @@ const data: KartuTugas[] = [
 ];
 const KOLOM = [{ status: 'todo', statuses: ['not_started', 'todo'] }, { status: 'in_progress', statuses: ['in_progress'] }, { status: 'in_review', statuses: ['in_review'] }, { status: 'revision', statuses: ['revision'] }, { status: 'completed', statuses: ['completed'] }];
 
-export default function Phase03({ searchParams }: { searchParams: { v?: string; view?: string } }) {
+export default async function Phase03(props: { searchParams: Promise<{ v?: string; view?: string }> }) {
+  const searchParams = await props.searchParams;
   if (process.env.NODE_ENV === 'production') notFound();
   const chips = ['Semua', 'Menunggu review', 'Terlambat', 'Minggu ini', 'Tanpa PIC'].map((label, i) => ({ label, href: '#', active: i === 0 }));
   const projects = [{ id: '', label: 'Semua', count: 14, href: '#', active: true }, { id: 'Kampanye Q1', label: 'Kampanye Q1', count: 6, href: '#', active: false }, { id: 'Peluncuran', label: 'Peluncuran', count: 5, href: '#', active: false }, { id: 'Operasional', label: 'Operasional', count: 3, href: '#', active: false }];

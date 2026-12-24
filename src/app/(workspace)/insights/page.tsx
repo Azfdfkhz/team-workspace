@@ -27,10 +27,13 @@ const teksDelta = (d: Delta, satuan: string, pembanding: string): { d: Delta; te
   teks: d.arah === 'belum' ? 'Belum ada pembanding' : d.arah === 'sama' ? `Sama seperti ${pembanding}` : `${d.nilai}${satuan} dari ${pembanding}` });
 
 /** Insights (desain Phase 05): judul otomatis dari pola, KPI vs periode sebelumnya, jam fokus per pekan, peta panas, pembagian waktu. Hanya deskriptif — tanpa peringkat atau target. */
-export default async function Insights({ searchParams }: { searchParams: { r?: string; v?: string; error?: string } }) {
+export default async function Insights(
+  props: { searchParams: Promise<{ r?: string; v?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { sb, user, member } = await requireMember();
-  const r = periodeInsights(searchParams.r); const mgr = isMgr(member.role as string); const tim = mgr && searchParams.v === 'tim';
-  const rg = rentangHari(PERIODE_INSIGHTS.find((x) => x.key === r)!.hari); const label = `${rg.hari} hari terakhir`; const pembanding = `${rg.hari} hari sebelumnya`;
+  const r = periodeInsights(searchParams.r);const mgr = isMgr(member.role as string);const tim = mgr && searchParams.v === 'tim';
+  const rg = rentangHari(PERIODE_INSIGHTS.find((x) => x.key === r)!.hari);const label = `${rg.hari} hari terakhir`;const pembanding = `${rg.hari} hari sebelumnya`;
   const href = (rr: string, v = tim ? 'tim' : '') => `/insights?r=${rr}${v ? `&v=${v}` : ''}`;
   const kepala = (
     <div className="flex flex-wrap items-end justify-between gap-4">
@@ -44,14 +47,14 @@ export default async function Insights({ searchParams }: { searchParams: { r?: s
 
   if (tim) return <TimView kepala={kepala} sb={sb} rg={rg} pembanding={pembanding} error={searchParams.error} />;
 
-  const { dariIso, sampaiIso } = batasIso(rg.dari, rg.sampai); const prev = batasIso(rg.prevDari, rg.prevSampai);
+  const { dariIso, sampaiIso } = batasIso(rg.dari, rg.sampai);const prev = batasIso(rg.prevDari, rg.prevSampai);
   const [sesi, sesiLalu, tugas] = await Promise.all([sesiRentang(sb, dariIso, sampaiIso), sesiRentang(sb, prev.dariIso, prev.sampaiIso), tugasSaya(sb, user.id)]);
-  const now = Date.now(); const hari = perHari(sesi, rg.dari, rg.sampai, now); const st = statistik(hari); const stLalu = statistik(perHari(sesiLalu, rg.prevDari, rg.prevSampai, now));
-  const mt = metrikTugas(tugas, rg.dari, rg.sampai, now); const mtLalu = metrikTugas(tugas, rg.prevDari, rg.prevSampai, now);
-  const timer = (x: Sesi[]) => x.filter((s) => s.kind === 'focus' && s.source !== 'manual' && s.ended_at); const rata = (x: Sesi[]) => (timer(x).length ? Math.round(timer(x).reduce((a, s) => a + detik(s, now), 0) / timer(x).length) : 0);
-  const rataKini = rata(sesi), rataLalu = rata(sesiLalu); const selisihMenit = Math.round(rataKini / 60) - Math.round(rataLalu / 60);
-  const narasi = susunNarasi(sesi, hari, terlambatPerProject(tugas, now), now); const seri = seriFokus(hari); const ringkasanSeri = ringkasSeri(seri.titik, seri.mingguan);
-  const peta = petaFokus(sesi, now); const bagian = perProject(sesi, now); const ada = st.totalFokus > 0;
+  const now = Date.now();const hari = perHari(sesi, rg.dari, rg.sampai, now);const st = statistik(hari);const stLalu = statistik(perHari(sesiLalu, rg.prevDari, rg.prevSampai, now));
+  const mt = metrikTugas(tugas, rg.dari, rg.sampai, now);const mtLalu = metrikTugas(tugas, rg.prevDari, rg.prevSampai, now);
+  const timer = (x: Sesi[]) => x.filter((s) => s.kind === 'focus' && s.source !== 'manual' && s.ended_at);const rata = (x: Sesi[]) => (timer(x).length ? Math.round(timer(x).reduce((a, s) => a + detik(s, now), 0) / timer(x).length) : 0);
+  const rataKini = rata(sesi), rataLalu = rata(sesiLalu);const selisihMenit = Math.round(rataKini / 60) - Math.round(rataLalu / 60);
+  const narasi = susunNarasi(sesi, hari, terlambatPerProject(tugas, now), now);const seri = seriFokus(hari);const ringkasanSeri = ringkasSeri(seri.titik, seri.mingguan);
+  const peta = petaFokus(sesi, now);const bagian = perProject(sesi, now);const ada = st.totalFokus > 0;
 
   return (
     <div className="space-y-12 lg:pr-5">

@@ -10,7 +10,8 @@ import { tryDriveAccess, updatedLabel } from '@/lib/documents/server';
 export const dynamic = 'force-dynamic';
 type SP = { tag?: string; error?: string; ok?: string };
 
-export default async function Documents({ searchParams }: { searchParams: SP }) {
+export default async function Documents(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const { sb, member } = await requireMember();
 
   // 1) Sinkron: dokumen di folder Drive tim otomatis terdaftar. Gagal sinkron tidak menghalangi halaman.

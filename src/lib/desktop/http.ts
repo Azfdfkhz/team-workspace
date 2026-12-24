@@ -15,8 +15,8 @@ export function errorResponse(e: unknown) {
   console.error('[desktop-api]', e instanceof Error ? e.message : 'unknown error');
   return json({ error: { code: 'server', message: 'Terjadi kesalahan pada server.' } }, 500);
 }
-export const route = <C,>(fn: (req: Request, c: C) => Promise<Response>) => async (req: Request, c: C) => {
-  try { return await fn(req, c); } catch (e) { return errorResponse(e); }
+export const route = <C,>(fn: (req: Request, c: C) => Promise<Response>) => async (req: Request, c: { params: Promise<any> }) => {
+  try { return await fn(req, { params: await c?.params } as C); } catch (e) { return errorResponse(e); }
 };
 
 export const anonClient = (token?: string) => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {

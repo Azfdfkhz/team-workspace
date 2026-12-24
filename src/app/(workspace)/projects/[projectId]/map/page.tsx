@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { requireMember, perm } from '@/lib/auth/session';
 import ProjectMap from '@/components/project-map/ProjectMap';
 
-export default async function Page({ params }: { params: { projectId: string } }) {
+export default async function Page(props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const { sb, member, user } = await requireMember();
   const id = params.projectId, ws = member.workspace_id;
   const { data: project } = await sb.from('projects').select('id,name,workspace_id').eq('id', id).eq('workspace_id', ws).maybeSingle();

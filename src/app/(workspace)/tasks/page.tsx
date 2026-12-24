@@ -10,7 +10,8 @@ import { kapital, terbilang } from '@/lib/tugas-saya';
 type SP = Record<string, string | undefined>;
 const SELESAI = '(completed,cancelled)';
 
-export default async function AllTasks({ searchParams: q }: { searchParams: SP }) {
+export default async function AllTasks(props: { searchParams: Promise<SP> }) {
+  const q = await props.searchParams;
   const { sb, member } = await requireMember();
   if (!isMgr(member.role) && !MEMBER_LIHAT_SEMUA_TUGAS) redirect('/my-tasks');
 
@@ -58,7 +59,7 @@ export default async function AllTasks({ searchParams: q }: { searchParams: SP }
   ];
 
   // Baris filter project: jumlah dihitung dari tugas yang sedang tampil (sesuai filter lain), supaya jelas tugas milik project yang mana.
-  const per = new Map<string, number>(); for (const t of tugas) if (t.project_id) per.set(t.project_id, (per.get(t.project_id) ?? 0) + 1);
+  const per = new Map<string, number>();for (const t of tugas) if (t.project_id) per.set(t.project_id, (per.get(t.project_id) ?? 0) + 1);
   const projectChips: ProjectChip[] = (projects ?? []).length ? [
     { id: '', label: 'Semua', count: tugas.length, href: href({ project: undefined }), active: !q.project },
     ...(projects as any[]).map((p) => ({ id: p.id as string, label: p.name as string, count: per.get(p.id) ?? 0, href: href({ project: q.project === p.id ? undefined : p.id }), active: q.project === p.id })),

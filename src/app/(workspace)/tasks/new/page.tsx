@@ -105,17 +105,18 @@ async function create(fd: FormData) {
   redirect(`/tasks/${data}`);
 }
 
-export default async function NewTask({
-  searchParams: q,
-}: {
-  searchParams: {
-    error?: string;
-    dari?: string;
-    tgl?: string;
-    v?: string;
-    project?: string;
-  };
-}) {
+export default async function NewTask(
+  props: {
+    searchParams: Promise<{
+      error?: string;
+      dari?: string;
+      tgl?: string;
+      v?: string;
+      project?: string;
+    }>;
+  }
+) {
+  const q = await props.searchParams;
   const { sb, member } = await requireMember();
 
   if (!perm(member, 'create')) redirect('/my-tasks');

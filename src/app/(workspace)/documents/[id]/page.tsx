@@ -22,11 +22,13 @@ type SP = { view?: string; sheet?: string; table?: string; dtab?: string; error?
 /** Tanda isi sheet: berubah bila ada sel yang berubah, supaya form Input & Output dimuat ulang setelah disimpan. */
 function sig(io: IOModel): number { let h = 5381; for (const ch of io.rows.map((r) => `${r.row}\u0001${r.pic}\u0001${r.deadline}\u0001${r.status}\u0001${r.category}`).join('\u0002')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; return h; }
 
-export default async function DocumentPage({ params, searchParams }: { params: { id: string }; searchParams: SP }) {
+export default async function DocumentPage(props: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { sb, member, user } = await requireMember();
   const { data: d } = await sb.from('documents').select('id,title,kind,doc_type,view_mode,provider_file_id,project_id,added_by,projects(name)').eq('id', params.id).maybeSingle();
   if (!d) notFound();
-  const kind = d.kind as GoogleKind; const isDoc = kind === 'doc';
+  const kind = d.kind as GoogleKind;const isDoc = kind === 'doc';
   const projectName = arr<any>(d.projects)[0]?.name as string | undefined;
   const canRemove = d.added_by === user.id || isMgr(member.role as string);
   const external = googleUrl(kind, d.provider_file_id);
@@ -34,9 +36,9 @@ export default async function DocumentPage({ params, searchParams }: { params: {
 
   // ── Ambil isi dari Google (tiap kali dibuka, jadi selalu terkini) ──
   const { access, error: accessError } = await tryDriveAccess(sb);
-  let meta: DriveMeta | null = null; let failure: string | null = accessError ?? (access ? null : 'Google Drive belum terhubung. Minta Leader menghubungkannya di Settings.');
-  let model: DocModel | null = null; let docTabs: DocTab[] = []; let docTab: DocTab | null = null; let related: { id: string; type: string; done: number; total: number } | null = null;
-  let tabs: string[] = []; let tab = ''; let view: TableView | null = null; let io: IOModel | null = null; let ios: IOModel[] = []; let otherTables: string[] = [];
+  let meta: DriveMeta | null = null;let failure: string | null = accessError ?? (access ? null : 'Google Drive belum terhubung. Minta Leader menghubungkannya di Settings.');
+  let model: DocModel | null = null;let docTabs: DocTab[] = [];let docTab: DocTab | null = null;let related: { id: string; type: string; done: number; total: number } | null = null;
+  let tabs: string[] = [];let tab = '';let view: TableView | null = null;let io: IOModel | null = null;let ios: IOModel[] = [];let otherTables: string[] = [];
   if (access) {
     try {
       meta = await getDriveMeta(access.accessToken, d.provider_file_id);

@@ -12,7 +12,8 @@ const URUT = ['in_progress', 'revision', 'todo', 'not_started'];
 const H2 = 'font-serif text-[28px] font-normal leading-[34px] tracking-[-0.01em] text-ink';
 
 /** Fokus (desain Phase 05) — satu tugas dalam satu waktu. Stopwatch menghitung naik; waktu tetap dicatat per sesi dan bisa dijeda kapan pun. */
-export default async function Focus({ searchParams }: { searchParams: { error?: string; task?: string } }) {
+export default async function Focus(props: { searchParams: Promise<{ error?: string; task?: string }> }) {
+  const searchParams = await props.searchParams;
   const { sb, user } = await requireMember();
   const { data, error } = await sb.from('task_assignees')
     .select('tasks!inner(id,title,status,archived_at,project_id,projects(name))').eq('user_id', user.id);
@@ -22,7 +23,7 @@ export default async function Focus({ searchParams }: { searchParams: { error?: 
     .map((t: any) => ({ id: t.id as string, judul: t.title as string, projectId: (t.project_id ?? null) as string | null,
       project: ((Array.isArray(t.projects) ? t.projects[0]?.name : t.projects?.name) ?? null) as string | null }));
   const kandidat: Kandidat[] = tugas.map(({ id, judul, project }) => ({ id, judul, project }));
-  const hari = todayKey(); const { dariIso, sampaiIso } = batasIso(hari, hari);
+  const hari = todayKey();const { dariIso, sampaiIso } = batasIso(hari, hari);
   const [timer, terbuka, sesiHariIni] = await Promise.all([ambilTimer(sb, kandidat), sesiTerbuka(sb), sesiRentang(sb, dariIso, sampaiIso)]);
 
   // Tugas yang ditampilkan: yang sedang berjalan; bila diam → pilihan lewat ?task=, lalu saran timer (tugas dijeda / prioritas tertinggi).
@@ -30,7 +31,7 @@ export default async function Focus({ searchParams }: { searchParams: { error?: 
   const dasar: TugasPilihan | null = terbuka
     ? (tugas.find((t) => t.id === terbuka.task_id) ?? { id: terbuka.task_id, judul: terbuka.task_title ?? 'Tugas', project: terbuka.project_name ?? null, projectId: terbuka.project_id ?? null })
     : (pilihan ?? (timer.tugas ? (tugas.find((t) => t.id === timer.tugas!.id) ?? { ...timer.tugas, projectId: null }) : null));
-  const d = new Date(`${hari}T00:00:00Z`); const tanggal = `${DAYS_ID[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS_ID[d.getUTCMonth()]}`;
+  const d = new Date(`${hari}T00:00:00Z`);const tanggal = `${DAYS_ID[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS_ID[d.getUTCMonth()]}`;
 
   const kepala = (
     <div className="flex flex-wrap items-end justify-between gap-4">

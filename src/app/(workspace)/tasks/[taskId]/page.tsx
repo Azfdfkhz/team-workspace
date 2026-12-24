@@ -80,9 +80,13 @@ function TumpukPic({ names }: { names: (string | undefined)[] }) {
   );
 }
 
-export default async function TaskDetail({ params, searchParams }: { params: { taskId: string }; searchParams: { error?: string; warn?: string; tab?: string; sheet?: string } }) {
+export default async function TaskDetail(
+  props: { params: Promise<{ taskId: string }>; searchParams: Promise<{ error?: string; warn?: string; tab?: string; sheet?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { sb, user, member } = await requireMember();
-  const id = params.taskId; const role = member.role as Role; const mgr = isMgr(role); const bisaHapus = perm(member, 'delete');
+  const id = params.taskId;const role = member.role as Role;const mgr = isMgr(role);const bisaHapus = perm(member, 'delete');
   const { data: t, error: tErr } = await sb.from('tasks').select('*, projects(name), task_assignees(user_id,profiles!user_id(display_name))').eq('id', id).maybeSingle();
   if (tErr) throw new Error(`Gagal membaca tugas: ${tErr.message}`);   // error asli ditampilkan, bukan disamarkan jadi 404
   if (!t) notFound();   // RLS hides tasks the user may not see (AC-05)

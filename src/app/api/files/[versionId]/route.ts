@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic';
 // Hanya tipe ini yang boleh tampil langsung di halaman; sisanya diunduh.
 const INLINE = (m: string) => m === 'application/pdf' || /^image\/(png|jpeg|webp|gif)$/.test(m);
 
-export async function GET(_req: NextRequest, { params }: { params: { versionId: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ versionId: string }> }) {
+  const params = await props.params;
   const sb = createClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return new NextResponse('Silakan masuk dulu.', { status: 401 });
@@ -31,7 +32,7 @@ export async function GET(_req: NextRequest, { params }: { params: { versionId: 
   if (upstream.status === 404) return new NextResponse('File sudah tidak ada di Google Drive (mungkin dihapus).', { status: 404 });
   if (!upstream.ok || !upstream.body) return new NextResponse('Google Drive menolak permintaan.', { status: 502 });
 
-    // Tipe dari pengunggah tidak dipercaya: hanya PDF & gambar umum yang boleh tampil langsung.
+  // Tipe dari pengunggah tidak dipercaya: hanya PDF & gambar umum yang boleh tampil langsung.
   // Selain itu (model 3D, zip, html, dst.) SELALU diunduh sebagai file biasa.
   const claimed = v.mime_type ?? '';
   const inline = INLINE(claimed);

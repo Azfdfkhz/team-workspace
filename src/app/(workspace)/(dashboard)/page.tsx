@@ -30,9 +30,10 @@ function Kepala({ judul, href, label = 'Lihat semua' }: { judul: string; href?: 
 }
 const Kosong = ({ children }: { children: React.ReactNode }) => <p className="py-6 text-center text-sm text-muted">{children}</p>;
 
-export default async function Dashboard({ searchParams }: { searchParams: SP }) {
+export default async function Dashboard(props: { searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
   const { sb, user, member } = await requireMember();
-  const mgr = isMgr(member.role); const { name } = await getProfile();
+  const mgr = isMgr(member.role);const { name } = await getProfile();
   const first = name.split(/\s+/)[0];
 
   const { data } = await sb.from('tasks').select('id,title,status,priority,due_at,project_id,projects(name),task_assignees(user_id,profiles!user_id(display_name))')
@@ -58,7 +59,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const kandidat: Kandidat[] = active.filter((t) => isMine(t) && URUT.includes(t.status))
     .sort((a, b) => URUT.indexOf(a.status) - URUT.indexOf(b.status))
     .map((t) => ({ id: t.id, judul: t.title, project: t.project_name }));
-  const senin = awalPekan(hariIniKey); const minggu = tambahHari(senin, 6);
+  const senin = awalPekan(hariIniKey);const minggu = tambahHari(senin, 6);
   const { dariIso, sampaiIso } = batasIso(senin, minggu);
   const [timer, sesiPekan, { data: anggotaRaw }, { data: logRaw }] = await Promise.all([
     ambilTimer(sb, kandidat),
@@ -87,7 +88,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
 
   const t = timer.tugas;
   const dueFokus = all.find((x) => x.id === t?.id)?.due_at;
-  const telat = dueFokus && wibKey(dueFokus) < hariIniKey ? Math.round((Date.parse(hariIniKey) - Date.parse(wibKey(dueFokus))) / 86400000) : 0; const berjalan = !!timer.aktif; const istirahat = timer.aktif?.kind === 'break';
+  const telat = dueFokus && wibKey(dueFokus) < hariIniKey ? Math.round((Date.parse(hariIniKey) - Date.parse(wibKey(dueFokus))) / 86400000) : 0;const berjalan = !!timer.aktif;const istirahat = timer.aktif?.kind === 'break';
 
   return (
     <div className="space-y-8">

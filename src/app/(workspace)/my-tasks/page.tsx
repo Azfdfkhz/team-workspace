@@ -3,7 +3,10 @@ import MyTasksView from '@/components/MyTasksView';
 import type { Tugas } from '@/lib/tugas';
 import { bebanPekan, cocokTab, hariLengkap, hitungTab, kelompokWaktu, perProject, ringkasanTugasSaya, statusTabValid } from '@/lib/tugas-saya';
 
-export default async function MyTasks({ searchParams }: { searchParams: { status?: string; tab?: string; error?: string } }) {
+export default async function MyTasks(
+  props: { searchParams: Promise<{ status?: string; tab?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { sb, user, member } = await requireMember();
   const { data, error } = await sb.from('task_assignees')
     .select('tasks!inner(id,title,status,priority,due_at,archived_at,updated_at,project_id,projects(name),task_checklist_items(done),task_assignees(user_id,profiles!user_id(display_name)))').eq('user_id', user.id);

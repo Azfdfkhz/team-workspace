@@ -14,20 +14,23 @@ const H2 = 'font-serif text-[22px] font-normal leading-7 tracking-[-0.01em] text
 const fmtJam = (s: number) => jam(s);
 
 /** Riwayat Waktu (desain Phase 05) — semua sesi fokus, istirahat, dan catatan manual milikmu, per hari. Pribadi: hanya kamu yang melihatnya. */
-export default async function RiwayatWaktu({ searchParams }: { searchParams: { r?: string; p?: string; error?: string } }) {
+export default async function RiwayatWaktu(
+  props: { searchParams: Promise<{ r?: string; p?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const { sb, user } = await requireMember();
-  const r = periodeRiwayat(searchParams.r); const hari = todayKey();
-  const { dari, sampai } = rentangRiwayat(r); const { dariIso, sampaiIso } = batasIso(dari, sampai);
+  const r = periodeRiwayat(searchParams.r);const hari = todayKey();
+  const { dari, sampai } = rentangRiwayat(r);const { dariIso, sampaiIso } = batasIso(dari, sampai);
   const [semua, opsi] = await Promise.all([sesiRentang(sb, dariIso, sampaiIso), tugasUntukManual(sb, user.id)]);
-  const proyekAda = perProject(semua); const p = proyekAda.some((x) => x.id === searchParams.p) ? searchParams.p! : '';
+  const proyekAda = perProject(semua);const p = proyekAda.some((x) => x.id === searchParams.p) ? searchParams.p! : '';
   const sesi: Sesi[] = p ? semua.filter((s) => s.project_id === p) : semua;
-  const ring = ringkasRiwayat(sesi); const perProj = perProject(sesi);
+  const ring = ringkasRiwayat(sesi);const perProj = perProject(sesi);
   const tugas: OpsiTugas[] = opsi;
   const link = (rr: string, pp = '') => `/time?r=${rr}${pp ? `&p=${pp}` : ''}`;
 
   const batang = r === 'hari' ? batangPerJam(sesi) : batangPerHari(sesi, dari, sampai, r === '7');
-  const keys: string[] = []; for (let k = sampai; k >= dari && keys.length < 400; k = tambahHari(k, -1)) keys.push(k);
-  const perHari = new Map<string, Sesi[]>(); for (const s of sesi) { const k = wibKey(s.started_at); perHari.set(k, [...(perHari.get(k) ?? []), s]); }
+  const keys: string[] = [];for (let k = sampai; k >= dari && keys.length < 400; k = tambahHari(k, -1)) keys.push(k);
+  const perHari = new Map<string, Sesi[]>();for (const s of sesi) { const k = wibKey(s.started_at); perHari.set(k, [...(perHari.get(k) ?? []), s]); }
   const tampilKeys = r === 'bulan' ? keys.filter((k) => perHari.has(k)) : keys;
   const labelTotal = dari === sampai ? `total ${labelRentangPanjang(dari, sampai)}` : `total ${labelRentangPanjang(dari, sampai)}`;
   const Angka = ({ s, label }: { s: number; label: string }) => {
@@ -96,7 +99,8 @@ export default async function RiwayatWaktu({ searchParams }: { searchParams: { r
                             data={man ? { id: x.id, task: x.task_id, tanggal: wibKey(x.started_at), mulai: jamMenit(x.started_at).replace('.', ':'), selesai: x.ended_at ? jamMenit(x.ended_at).replace('.', ':') : '', catatan: x.note ?? '' } : undefined} />
                         </li>); })}
                   </ul>)}
-              </section>); })}
+              </section>
+            ); })}
           {semua.length >= 1000 && <p className="text-xs text-muted">Menampilkan 1000 sesi terbaru pada rentang ini.</p>}
         </div>
 
@@ -113,5 +117,6 @@ export default async function RiwayatWaktu({ searchParams }: { searchParams: { r
           <p className="mt-5 text-sm leading-6 text-muted">Catatan manual bisa diubah dan dihapus. Sesi fokus tercatat otomatis oleh timer: tambahkan catatan, atau hapus bila salah catat. Hanya kamu yang melihat riwayat ini.</p>
         </aside>
       </div>
-    </div>);
+    </div>
+  );
 }

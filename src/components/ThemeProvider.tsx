@@ -23,7 +23,7 @@ function terapkan(p: ThemePrefs) {
 export default function ThemeProvider({ initial, persist, children }: { initial: ThemePrefs; persist: (p: ThemePrefs) => Promise<{ ok: boolean }>; children: ReactNode }) {
   const [prefs, setPrefs] = useState<ThemePrefs>(initial);
   const [status, setStatus] = useState<SaveStatus>('idle');
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cur = useRef(prefs);
 
   // Hanya saat pertama dipasang: selaraskan cache dengan database. Render ulang layout tidak boleh menimpa pilihan yang baru diubah.

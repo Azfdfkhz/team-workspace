@@ -105,7 +105,7 @@ export function DaftarPeriksa({ item }: { item: { id: string; judul: string; sel
 
 /** Catatan untuk sesi yang sedang berjalan; tersimpan otomatis saat berhenti mengetik. */
 export function CatatanSesi({ sesiId, awal }: { sesiId: string | null; awal: string }) {
-  const [teks, setTeks] = useState(awal); const [status, setStatus] = useState<'' | 'menyimpan' | 'tersimpan' | 'gagal'>(''); const t = useRef<ReturnType<typeof setTimeout>>();
+  const [teks, setTeks] = useState(awal); const [status, setStatus] = useState<'' | 'menyimpan' | 'tersimpan' | 'gagal'>(''); const t = useRef<ReturnType<typeof setTimeout>>(undefined);
   const terakhir = useRef(awal);
   useEffect(() => { setTeks(awal); terakhir.current = awal; }, [sesiId, awal]);
   useEffect(() => () => clearTimeout(t.current), []);
