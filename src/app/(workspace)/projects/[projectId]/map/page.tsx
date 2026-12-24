@@ -6,7 +6,7 @@ import ProjectMap from '@/components/project-map/ProjectMap';
 export default async function Page({ params }: { params: { projectId: string } }) {
   const { sb, member } = await requireMember();
   const id = params.projectId, ws = member.workspace_id;
-  const { data: project } = await sb.from('projects').select('id,name').eq('id', id).eq('workspace_id', ws).maybeSingle();
+  const { data: project } = await sb.from('projects').select('id,name,workspace_id').eq('id', id).eq('workspace_id', ws).maybeSingle();
   if (!project) notFound();
   const [t, n, e, m, mt, w] = await Promise.all([
     sb.from('tasks').select('id,title,status,due_at,task_assignees(user_id)').eq('project_id', id),

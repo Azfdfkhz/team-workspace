@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { setStatus } from '@/app/(workspace)/tasks/[taskId]/actions';
 
 const STATUS: Record<string, string> = { not_started: 'Belum mulai', todo: 'To do', in_progress: 'Dikerjakan', in_review: 'Direview', revision: 'Revisi', completed: 'Selesai', cancelled: 'Dibatalkan' };
 const tgl = (d?: string | null) => (d ? new Date(d).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }) : '—');
@@ -22,6 +23,9 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState<Record<string, { x: number; y: number }>>({});
   const drag = useRef<any>(null);
+  const zoomed = useRef(false);
+  const [opt, setOpt] = useState<Record<string, 'doing' | 'done' | null>>({});
+  useEffect(() => { setOpt({}); }, [nodes, tasks]);
   const [multi, setMulti] = useState<string[]>([]);
   const [box, setBox] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const frame = useRef<HTMLElement>(null);
@@ -58,6 +62,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
     const wheel = (e: WheelEvent) => {
       if (!(e.buttons & 2) || drag.current) return;
       e.preventDefault();
+      zoomed.current = true;
       const next = Math.min(1.6, Math.max(0.4, Math.round((zoom + (e.deltaY < 0 ? 0.1 : -0.1)) * 10) / 10));
       if (next === zoom) return;
       const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -89,10 +94,10 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
 
   async function run(fn: (ws: string) => PromiseLike<{ error: any }>) {
     setSave('Menyimpan…');
-    const { data: p } = await sb.from('projects').select('workspace_id').eq('id', project.id).single();
-    const { error } = p ? await fn(p.workspace_id) : { error: { message: 'offline' } };
+    const { error } = await fn(project.workspace_id);
     setSave(error ? `Gagal menyimpan: ${error.message}` : 'Tersimpan');
-    if (!error) router.refresh();
+    if (error) setOpt({});
+    else router.refresh();
     return !error;
   }
   const taskRow = (i: any, ws: string) => ({ ...base, workspace_id: ws, node_type: 'task', task_id: i.task_id, x: i.x, y: i.y });
@@ -218,14 +223,20 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
       return { error: res.find((r) => r.error)?.error ?? null };
     });
   }
-  // Klik dua kali: kosong → dikerjakan → selesai → kosong.
-  function mark(i: any) {
-    if (!canEdit || (i.node_type !== 'task' && i.node_type !== 'step')) return;
-    if (i.task && ['in_progress', 'completed'].includes(i.task.status)) return setSave('Warna tugas ini mengikuti statusnya');
-    run(async (ws) => {
-      try { const id = await ensure(i, ws); return await sb.from('project_map_nodes').update({ progress: !i.progress ? 'doing' : i.progress === 'doing' ? 'done' : null }).eq('id', id); }
-      catch (error) { return { error }; }
-    });
+  // Klik kanan. Tugas: mulai dikerjakan, lalu buka halaman tugas untuk diselesaikan lewat review. Tahapan: kosong → dikerjakan → selesai.
+  async function mark(i: any) {
+    if (i.node_type === 'task') {
+      if (['in_progress', 'in_review', 'revision', 'completed'].includes(i.task.status)) return router.push(`/tasks/${i.task_id}`);
+      setOpt((o) => ({ ...o, [i.key]: 'doing' }));
+      setSave('Menyimpan…');
+      await setStatus(i.task_id, 'in_progress');
+      setSave('Tersimpan');
+      return router.refresh();
+    }
+    if (!canEdit || i.node_type !== 'step') return;
+    const progress = !state(i) ? 'doing' : state(i) === 'doing' ? 'done' : null;
+    setOpt((o) => ({ ...o, [i.key]: progress }));
+    run(() => sb.from('project_map_nodes').update({ progress }).eq('id', i.id));
   }
   // Shift + tarik di area kosong: kotak pilihan.
   function lasso(e: React.PointerEvent) {
@@ -282,7 +293,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   }
   const initials = (i: any) => who(i)?.split(', ')[0]?.slice(0, 2).toUpperCase();
   // Status tugas menang; selain itu pakai penanda manual.
-  const state = (i: any): 'doing' | 'done' | null => (i.task?.status === 'completed' ? 'done' : i.task?.status === 'in_progress' ? 'doing' : i.progress ?? null);
+  const state = (i: any): 'doing' | 'done' | null => (i.key in opt ? opt[i.key] : i.task?.status === 'completed' ? 'done' : i.task?.status === 'in_progress' ? 'doing' : i.progress ?? null);
   const badges = (i: any) => (
     <span className="flex flex-wrap gap-1 text-xs">
       {i.node_type === 'idea' && <span className="badge bg-primary-soft text-ink">{i.converted_task_id ? 'Sudah jadi tugas' : 'Ide'}</span>}
@@ -335,7 +346,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
           {!items.length && <p className="p-8 text-center text-sm text-muted">Belum ada isi. Tambahkan ide, atau buat tugas di project ini.</p>}
           {view === 'outline' ? <ul>{tree(null, 0)}</ul> : (
             <div className="relative">
-            <div ref={board} onContextMenu={(e) => e.preventDefault()} className={`relative cursor-grab select-none overflow-auto bg-canvas active:cursor-grabbing ${full ? 'h-[calc(100dvh-64px)]' : 'h-[70vh]'}`}
+            <div ref={board} onPointerDownCapture={(e) => { if (e.button === 2) zoomed.current = false; }} onContextMenu={(e) => e.preventDefault()} className={`relative cursor-grab select-none overflow-auto bg-canvas active:cursor-grabbing ${full ? 'h-[calc(100dvh-64px)]' : 'h-[70vh]'}`}
               onPointerDown={(e) => {
                 if (e.pointerType !== 'mouse' || e.button !== 0 || (e.target as Element).closest('button,g')) return;
                 if (e.shiftKey) return lasso(e);
@@ -358,7 +369,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
                 </svg>
                 {box && <div aria-hidden className="pointer-events-none absolute z-10 border border-dashed border-primary-deep bg-primary-soft/40" style={{ left: box.x1, top: box.y1, width: box.x2 - box.x1, height: box.y2 - box.y1 }} />}
                 {shown.map((i) => (
-                  <button key={i.key} data-key={i.key} style={{ left: i.x, top: i.y, width: 220, minHeight: 84 }} onPointerMove={move} onPointerUp={drop} onDoubleClick={() => mark(i)}
+                  <button key={i.key} data-key={i.key} style={{ left: i.x, top: i.y, width: 220, minHeight: 84 }} onPointerMove={move} onPointerUp={(e) => { if (e.button === 2) { if (!zoomed.current) mark(i); } else drop(); }}
                     onClick={(e) => { if (e.shiftKey) setMulti((m) => (m.includes(i.key) ? m.filter((k) => k !== i.key) : [...m, i.key])); else pick(i); }}
                     onPointerDown={(e) => { if (canEdit && !from && !e.shiftKey && e.button === 0) { const together = multi.includes(i.key); if (!together) setMulti([]); drag.current = { group: together ? items.filter((x) => multi.includes(x.key)) : [i], cx: e.clientX, cy: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }}
                     className={`absolute flex touch-none flex-col justify-between gap-2 border p-3 text-left shadow-sm transition-shadow hover:shadow-md ${state(i) === 'done' ? '!border-2 !border-solid !border-ok bg-ok-soft' : state(i) === 'doing' ? '!border-2 !border-solid !border-warn bg-warn-soft' : 'bg-surface'} ${i.node_type === 'group' ? 'rounded-full px-5' : 'rounded-xl'} ${i.node_type === 'idea' ? 'border-dashed border-primary' : 'border-line-strong'} ${sel === i.key || multi.includes(i.key) ? 'ring-2 ring-primary-deep' : ''}`}>
