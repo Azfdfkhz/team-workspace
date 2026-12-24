@@ -23,6 +23,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState<Record<string, { x: number; y: number }>>({});
   const drag = useRef<any>(null);
+  const [lama, setLama] = useState<Record<string, { x: number; y: number }> | null>(null);
   const zoomed = useRef(false);
   const [opt, setOpt] = useState<Record<string, 'doing' | 'done' | null>>({});
   useEffect(() => { setOpt({}); }, [nodes, tasks]);
@@ -284,9 +285,13 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
       else kids.forEach((c) => walk(c, col + 1));
     };
     [...items.filter((i) => !hasIn.has(i.key)), ...items].forEach((i) => walk(i, 0));
+    setLama(Object.fromEntries(items.map((i) => [i.key, { x: i.x, y: i.y }])));
+    susun(place);
+  }
+  function susun(place: Record<string, { x: number; y: number }>) {
     setPos(place);
     run(async (ws) => {
-      const res = await Promise.all(items.map((i) => (i.id ? sb.from('project_map_nodes').update(place[i.key]).eq('id', i.id)
+      const res = await Promise.all(items.filter((i) => place[i.key]).map((i) => (i.id ? sb.from('project_map_nodes').update(place[i.key]).eq('id', i.id)
         : sb.from('project_map_nodes').upsert(taskRow({ ...i, ...place[i.key] }, ws), { onConflict: 'project_id,task_id' }))));
       return { error: res.find((r) => r.error)?.error ?? null };
     });
@@ -330,6 +335,13 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
         <span role="status" className="text-xs text-muted">{from ? 'Klik kotak tujuan' : multi.length > 1 ? `${multi.length} kotak dipilih` : save}</span>
         <div className="ml-auto flex items-center gap-2">
           {canEdit && view === 'map' && <button className="btn btn-sm" onClick={tidy}>Rapikan</button>}
+          {lama && view === 'map' && <button className="btn btn-sm" onClick={() => { susun(lama); setLama(null); }}>Batalkan rapikan</button>}
+          <details className="relative">
+            <summary aria-label="Petunjuk" className="btn btn-sm cursor-pointer list-none">?</summary>
+            <dl className="absolute right-0 z-20 mt-2 w-72 space-y-2 rounded-2xl border border-line bg-surface p-4 text-sm shadow-lg">
+              {[['Pindah tampilan', 'Tahan klik kiri di area kosong, lalu geser'], ['Zoom', 'Tahan klik kanan + scroll, atau tombol − +'], ['Sambungkan', 'Tarik titik hijau ke kotak lain'], ['Sisipkan / lepas', 'Klik garisnya'], ['Ubah status', 'Klik kanan kotak, atau tombol di panel kanan'], ['Pilih banyak', 'Shift + klik, atau Shift + tarik']].map(([k, v]) => <div key={k}><dt className="font-semibold text-ink">{k}</dt><dd className="text-muted">{v}</dd></div>)}
+            </dl>
+          </details>
           <button className="btn btn-sm" aria-pressed={full} onClick={toggleFull}>{full ? 'Keluar layar penuh' : 'Layar penuh'}</button>
           {canEdit && <details className="relative">
             <summary className="btn btn-sm btn-primary cursor-pointer list-none">+ Tambah</summary>
@@ -401,6 +413,8 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
         {cur && <aside className="space-y-3 border-t border-line p-4 lg:w-80 lg:border-l lg:border-t-0 lg:p-6">
           <div className="flex justify-between gap-2"><h2 className="font-display text-2xl text-ink">{cur.title}</h2><button aria-label="Tutup" onClick={() => setSel(null)}>✕</button></div>
           {badges(cur)}
+          {cur.node_type === 'task' && !['in_review', 'completed'].includes(cur.task.status) && <button className="btn btn-primary w-full" onClick={() => mark(cur)}>{['in_progress', 'revision'].includes(cur.task.status) ? 'Kirim hasil ke review' : 'Mulai kerjakan'}</button>}
+          {cur.node_type === 'step' && canEdit && <button className="btn btn-primary w-full" onClick={() => mark(cur)}>{!state(cur) ? 'Tandai dikerjakan' : state(cur) === 'doing' ? 'Tandai selesai' : 'Kosongkan tanda'}</button>}
           {cur.description && <p className="text-sm text-muted">{cur.description}</p>}
           {cur.task && <><dl className="divide-y divide-line text-sm">{[['PIC', who(cur) || '—'], ['Tenggat', tgl(cur.task.due_at)], ['Target', msOf(cur.task_id)?.name ?? '—']].map(([k, v]) => <div key={k} className="flex justify-between gap-3 py-3"><dt className="text-muted">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}</dl>
             <Link className="btn btn-primary w-full" href={`/tasks/${cur.task_id}`}>Buka detail tugas</Link>
