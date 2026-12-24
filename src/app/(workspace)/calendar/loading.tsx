@@ -24,6 +24,9 @@ export default function Loading() {
           <Block className="mt-4 h-11 rounded-2xl" />
         </Box>
       </div>
+      <Box className="card mt-6"><Bar className="h-7 w-64 max-w-full" /><Bar className="mt-2 h-4 w-96 max-w-full" />
+        <div className="my-4 flex flex-wrap gap-2"><Block className="h-11 w-36 rounded-xl" /><Block className="h-11 w-44 rounded-xl" /><Block className="h-11 min-w-48 flex-1 rounded-xl" /><Pil h="h-11" w="w-24" /></div>
+        <Bar className="h-10 w-full" /></Box>
     </Shell>
   );
 }

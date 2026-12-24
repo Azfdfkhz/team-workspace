@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Icon from '@/components/Icon';
 import { jam } from '@/lib/waktu';
+import { useBeku } from './beku';
 import { simpanCatatan, ubahCek } from '@/app/(workspace)/time/actions';
 
 const JAM = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta', hourCycle: 'h23' });
@@ -13,9 +14,10 @@ const SUARA = 'ts-fokus-suara';
 
 /** Stopwatch: dihitung dari cap waktu, jadi tetap akurat setelah tab tertidur. */
 export function JamStopwatch({ since, sebelumnya }: { since: string | null; sebelumnya: number }) {
-  const hitung = () => sebelumnya + (since ? Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 1000)) : 0);
+  const beku = useBeku(since);
+  const hitung = () => sebelumnya + (since ? Math.max(0, Math.floor(((beku ?? Date.now()) - Date.parse(since)) / 1000)) : 0);
   const [d, setD] = useState(hitung);
-  useEffect(() => { setD(hitung()); if (!since) return; const id = setInterval(() => setD(hitung()), 1000); return () => clearInterval(id); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [since, sebelumnya]);
+  useEffect(() => { setD(hitung()); if (!since || beku) return; const id = setInterval(() => setD(hitung()), 1000); return () => clearInterval(id); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [since, sebelumnya, beku]);
   return (
     <>
       <p role="timer" suppressHydrationWarning className="num mt-10 text-center font-serif text-[64px] leading-none text-white sm:text-[112px]">{dua(Math.floor(d / 3600))}:{dua(Math.floor(d / 60) % 60)}:{dua(d % 60)}</p>
@@ -68,9 +70,10 @@ export function ChipFokus({ targetId }: { targetId: string }) {
 
 /** Kartu "Target hari ini": angka hidup (sesi fokus yang berjalan ikut dihitung). */
 export function TargetHarian({ dasar, since, target }: { dasar: number; since: string | null; target: number }) {
-  const hitung = () => dasar + (since ? Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 1000)) : 0);
+  const beku = useBeku(since);
+  const hitung = () => dasar + (since ? Math.max(0, Math.floor(((beku ?? Date.now()) - Date.parse(since)) / 1000)) : 0);
   const [d, setD] = useState(hitung);
-  useEffect(() => { setD(hitung()); if (!since) return; const id = setInterval(() => setD(hitung()), 15_000); return () => clearInterval(id); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [dasar, since]);
+  useEffect(() => { setD(hitung()); if (!since || beku) return; const id = setInterval(() => setD(hitung()), 15_000); return () => clearInterval(id); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [dasar, since, beku]);
   const menit = Math.floor(d / 60); const persen = Math.min(100, Math.round((d / target) * 100));
   return (
     <div>

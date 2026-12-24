@@ -2,6 +2,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import ConfirmAction from '@/components/ConfirmAction';
 import Icon from '@/components/Icon';
+import { bekukan } from './beku';
 import { hapusSesi, jedaTimer, mulaiFokus, mulaiIstirahat, selesaiTimer } from '@/app/(workspace)/time/actions';
 
 const DASAR = 'inline-flex items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-colors disabled:cursor-wait';
@@ -42,8 +43,9 @@ export default function TimerKontrol({ aktif: dariServer, taskId, back, ukuran =
   const tombol = (aksi: (...a: any[]) => Promise<void>, args: any[], cls: string, ikon: string, teks: string, _pending: string) => (
     <button key={teks} type="button" disabled={sibuk} className={`${DASAR} ${u} ${cls}`} onClick={() => {
       const id = taskId ?? aktif?.task_id;
+      bekukan(aksi === mulaiFokus ? null : Date.now());
       setAktif(aksi === mulaiFokus ? { task_id: args[0], kind: 'focus' } : aksi === mulaiIstirahat && id ? { task_id: id, kind: 'break' } : null);
-      jalankan(async () => { try { await aksi(...args); } catch (e) { setAktif(dariServer); throw e; } });
+      jalankan(async () => { try { await aksi(...args); } catch (e) { bekukan(null); setAktif(dariServer); throw e; } });
     }}><Icon name={ikon} className={ico} />{teks}</button>
   );
   if (diTugasIni && aktif!.kind === 'focus') return (

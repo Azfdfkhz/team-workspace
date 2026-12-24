@@ -1,20 +1,17 @@
-import { Bar, Block, Card, KepalaHalaman, Pil, Shell } from '@/components/Skeleton';
+import { Bar, Block, Pil, Shell } from '@/components/Skeleton';
 
-// Meniru Dokumen: kepala halaman + tombol, chip tag, grid kartu 28px (min-h 200px), kartu info bawah.
 export default function Loading() {
   return (
     <Shell>
-      <KepalaHalaman aksi />
-      <div className="mb-5 flex flex-wrap gap-2"><Pil w="w-24" /><Pil w="w-28" /><Pil w="w-24" /><Pil w="w-28" /></div>
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Card key={i} className="flex min-h-[200px] flex-col !rounded-3xl !p-6">
-            <div className="flex items-start gap-4"><Block className="h-14 w-14 shrink-0 rounded-2xl" /><div className="min-w-0 flex-1"><Bar className="h-[19px] w-4/5" /><Bar className="mt-2 h-[19px] w-3/5" /><Bar className="mt-2 h-4 w-24" /></div></div>
-            <div className="mt-4 flex flex-wrap gap-2"><Block className="h-[26px] w-24 rounded-full" /></div>
-            <Bar className="mt-auto h-4 w-44 !mt-auto" />
-          </Card>))}
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-6"><div><Bar className="h-12 w-60 sm:h-[72px]" /><Bar className="mt-4 h-7 w-96 max-w-full" /></div><Pil h="h-11" w="w-44" /></div>
+      <div className="flex gap-6 border-b border-line py-3"><Bar className="h-5 w-20" /><Bar className="h-5 w-36" /><Bar className="h-5 w-28" /></div>
+      <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div>{[0, 1, 2, 3].map((i) => (
+          <div key={i} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-5 border-b border-line py-5 md:grid-cols-[auto_minmax(0,1fr)_8rem_10rem_auto]">
+            <Block className="h-16 w-14 rounded" /><div><Bar className="h-7 w-3/4" /><Bar className="mt-2 h-4 w-1/2" /></div><Block className="h-6 w-24 rounded-full max-md:hidden" /><Bar className="h-4 w-32 max-md:hidden" /><Pil w="w-16" />
+          </div>))}</div>
+        <div className="pt-6"><Bar className="h-7 w-36" /><Bar className="mt-3 h-4 w-full" /><Bar className="mt-2 h-4 w-4/5" /><Bar className="mt-6 h-4 w-full" /></div>
       </div>
-      <Card className="mt-10 flex items-start gap-4 !rounded-3xl"><Block className="h-11 w-11 shrink-0 rounded-full" /><div className="flex-1"><Bar className="h-5 w-64 max-w-full" /><Bar className="mt-2 h-4 w-full max-w-lg" /></div></Card>
     </Shell>
   );
 }
