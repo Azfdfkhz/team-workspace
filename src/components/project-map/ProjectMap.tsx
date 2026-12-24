@@ -11,7 +11,7 @@ const tgl = (d?: string | null) => (d ? new Date(d).toLocaleDateString('id-ID', 
 type Field = { name: string; label: string; type?: 'date' | 'area' | 'kind'; value?: string; hint?: string; required?: boolean };
 type Ask = { title: string; note?: string; ok: string; danger?: boolean; fields: Field[]; alt?: { label: string; run: () => Promise<boolean> }; submit: (v: Record<string, string>) => Promise<boolean> };
 
-export default function ProjectMap({ project, tasks, nodes, edges, milestones, links, people, canEdit }: any) {
+export default function ProjectMap({ project, tasks, nodes, edges, milestones, links, people, canEdit, me }: any) {
   const router = useRouter();
   const sb = createClient();
   const [view, setView] = useState<'map' | 'outline'>('map');
@@ -296,6 +296,18 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
       return { error: res.find((r) => r.error)?.error ?? null };
     });
   }
+  // Ide → tugas untuk saya sendiri, sekali klik (tanpa tenggat, prioritas sedang).
+  const ideBaru = (list: any[]) => list.filter((i) => i?.node_type === 'idea' && !i.converted_task_id);
+  function jadikanSaya(list: any[]) {
+    run(async () => {
+      for (const i of ideBaru(list)) {
+        const { error } = await sb.rpc('convert_idea_to_task', { p_node: i.id, p_title: i.title.slice(0, 200), p_description: i.description ?? null, p_priority: 'medium', p_due: null, p_assignee: me, p_milestone: null });
+        if (error) return { error };
+      }
+      setMulti([]);
+      return { error: null };
+    });
+  }
   const initials = (i: any) => who(i)?.split(', ')[0]?.slice(0, 2).toUpperCase();
   // Status tugas menang; selain itu pakai penanda manual.
   const state = (i: any): 'doing' | 'done' | null => (i.key in opt ? opt[i.key] : i.task?.status === 'completed' ? 'done' : i.task?.status === 'in_progress' ? 'doing' : i.progress ?? null);
@@ -334,6 +346,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
         <button className={`h-9 rounded-full border px-4 text-sm ${attn ? 'border-warn bg-warn-soft text-warn' : 'border-line text-muted'}`} aria-pressed={attn} onClick={() => setAttn(!attn)}>Perlu dicek ({items.filter((i) => blocked(i) || late(i)).length})</button>
         <span role="status" className="text-xs text-muted">{from ? 'Klik kotak tujuan' : multi.length > 1 ? `${multi.length} kotak dipilih` : save}</span>
         <div className="ml-auto flex items-center gap-2">
+          {canEdit && ideBaru(items.filter((i) => multi.includes(i.key))).length > 0 && <button className="btn btn-sm btn-primary" disabled={save === 'Menyimpan…'} onClick={() => jadikanSaya(items.filter((i) => multi.includes(i.key)))}>Jadikan to-do saya ({ideBaru(items.filter((i) => multi.includes(i.key))).length})</button>}
           {canEdit && view === 'map' && <button className="btn btn-sm" onClick={tidy}>Rapikan</button>}
           {lama && view === 'map' && <button className="btn btn-sm" onClick={() => { susun(lama); setLama(null); }}>Batalkan rapikan</button>}
           <details className="relative">
@@ -423,7 +436,8 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
               : sb.from('milestone_tasks').delete().eq('task_id', cur.task_id))}><option value="">Tanpa target</option>{milestones.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}</>}
           {cur.converted_task_id && <Link className="btn w-full" href={`/tasks/${cur.converted_task_id}`}>Buka tugasnya</Link>}
           {canEdit && <div className="flex flex-wrap gap-2">
-            {cur.node_type === 'idea' && !cur.converted_task_id && <button className="btn btn-primary w-full" onClick={() => dialog.current?.showModal()}>Jadikan tugas</button>}
+            {ideBaru([cur]).length > 0 && <button className="btn btn-primary w-full" disabled={save === 'Menyimpan…'} onClick={() => jadikanSaya([cur])}>Jadikan to-do saya</button>}
+            {cur.node_type === 'idea' && !cur.converted_task_id && <button className="btn btn-primary w-full" onClick={() => dialog.current?.showModal()}>Atur dulu (PIC, tenggat)…</button>}
             {([['related', 'Sambungkan'], ['blocks', 'Harus selesai sebelum…'], ['parent', 'Masukkan ke grup…']] as const).map(([type, label]) => <button key={type} className="btn btn-sm" onClick={() => setFrom({ id: cur.key, type })}>{label}</button>)}
             {edges.filter((e: any) => e.source_id === cur.id).map((e: any) => <button key={e.id} className="btn btn-sm" onClick={() => run(() => sb.from('project_map_edges').delete().eq('id', e.id))}>Lepas → {at(e.target_id)?.title}</button>)}
             {!cur.task && <>

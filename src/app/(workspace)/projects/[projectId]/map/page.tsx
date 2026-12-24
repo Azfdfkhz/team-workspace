@@ -4,7 +4,7 @@ import { requireMember, perm } from '@/lib/auth/session';
 import ProjectMap from '@/components/project-map/ProjectMap';
 
 export default async function Page({ params }: { params: { projectId: string } }) {
-  const { sb, member } = await requireMember();
+  const { sb, member, user } = await requireMember();
   const id = params.projectId, ws = member.workspace_id;
   const { data: project } = await sb.from('projects').select('id,name,workspace_id').eq('id', id).eq('workspace_id', ws).maybeSingle();
   if (!project) notFound();
@@ -24,7 +24,7 @@ export default async function Page({ params }: { params: { projectId: string } }
       <p className="text-sm text-muted"><Link href="/projects">Project</Link> / {project.name}</p>
       <h1 className="mb-4 font-display text-4xl text-ink">Peta Project</h1>
       <ProjectMap project={project} tasks={(t.data ?? []) as any} nodes={n.data ?? []} edges={e.data ?? []}
-        milestones={m.data ?? []} links={mt.data ?? []} people={people ?? []} canEdit={perm(member, 'create')} />
+        milestones={m.data ?? []} links={mt.data ?? []} people={people ?? []} canEdit={perm(member, 'create')} me={user.id} />
     </>
   );
 }
