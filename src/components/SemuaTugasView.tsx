@@ -55,7 +55,6 @@ export default function SemuaTugasView({ eyebrow, lead, bisaBuat, total, totalAl
             <Link href={viewHref.board} aria-current={view === 'board' ? 'true' : undefined} className={seg(view === 'board')}>Papan</Link>
             <Link href={viewHref.list} aria-current={view === 'list' ? 'true' : undefined} className={seg(view === 'list')}>Daftar</Link>
           </div>
-          {bisaBuat && <Link href="/tasks/new" className="btn btn-primary btn-lg">Buat tugas</Link>}
         </>} />
 
       <div className="relative flex flex-wrap items-center justify-between gap-3 pb-6">

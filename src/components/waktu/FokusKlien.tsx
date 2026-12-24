@@ -23,26 +23,45 @@ export function JamStopwatch({ since, sebelumnya }: { since: string | null; sebe
     </>);
 }
 
-/** Tiga chip bawah kartu: suara latar (hujan ringan, dibuat dengan WebAudio), layar penuh, bisukan notifikasi. */
+/** Tiga chip bawah kartu: suara latar alam, layar penuh, bisukan notifikasi. */
 export function ChipFokus({ targetId }: { targetId: string }) {
   const [suara, setSuara] = useState(false); const [penuh, setPenuh] = useState(false);
-  const ctx = useRef<{ c: AudioContext; g: GainNode } | null>(null);
-  useEffect(() => { const f = () => setPenuh(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => { document.removeEventListener('fullscreenchange', f); ctx.current?.c.close().catch(() => {}); }; }, []);
-  const nyalakan = () => {
-    try {
-      const AC = window.AudioContext ?? (window as any).webkitAudioContext; const c: AudioContext = new AC();
-      const len = c.sampleRate * 2; const buf = c.createBuffer(1, len, c.sampleRate); const d = buf.getChannelData(0); let last = 0;
-      for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.04 * w) / 1.04; d[i] = last * 6; }   // derau cokelat → mirip hujan jauh
-      const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
-      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.4; const g = c.createGain(); g.gain.value = 0.35;
-      src.connect(f).connect(g).connect(c.destination); src.start(); ctx.current = { c, g }; setSuara(true); tulis(SUARA, '1');
-    } catch { setSuara(false); }
+  const henti = useRef<() => void>(() => {});
+  useEffect(() => { const f = () => setPenuh(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f); return () => { document.removeEventListener('fullscreenchange', f); henti.current(); }; }, []);
+  // Suara alam: rekaman public/audio/alam.mp3 bila ada; kalau tidak, angin lembut + kicau burung sesekali (WebAudio).
+  const sintetis = () => {
+    const AC = window.AudioContext ?? (window as any).webkitAudioContext; const c: AudioContext = new AC();
+    const buf = c.createBuffer(1, c.sampleRate * 8, c.sampleRate); const d = buf.getChannelData(0); let last = 0;
+    for (let i = 0; i < d.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 2.5; }
+    const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+    const g = c.createGain(); g.gain.value = 0.12;
+    const lfo = c.createOscillator(); const dalam = c.createGain(); lfo.frequency.value = 0.08; dalam.gain.value = 0.05; lfo.connect(dalam).connect(g.gain);
+    src.connect(f).connect(g).connect(c.destination); src.start(); lfo.start();
+    const kicau = () => {
+      const dasar = 2200 + Math.random() * 900;
+      for (let n = 0; n < 2 + Math.floor(Math.random() * 3); n++) {
+        const t = c.currentTime + n * 0.18; const o = c.createOscillator(); const v = c.createGain();
+        o.frequency.setValueAtTime(dasar, t); o.frequency.exponentialRampToValueAtTime(dasar * 1.25, t + 0.09);
+        v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.025, t + 0.03); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+        o.connect(v).connect(c.destination); o.start(t); o.stop(t + 0.15);
+      }
+    };
+    const id = setInterval(() => { if (Math.random() < 0.6) kicau(); }, 4000);
+    return () => { clearInterval(id); c.close().catch(() => {}); };
   };
-  const matikan = () => { ctx.current?.c.close().catch(() => {}); ctx.current = null; setSuara(false); tulis(SUARA, '0'); };
+  const nyalakan = async () => {
+    henti.current(); setSuara(true); tulis(SUARA, '1');
+    const rekaman = new Audio('/audio/alam.mp3'); rekaman.loop = true; rekaman.volume = 0.4;
+    henti.current = () => rekaman.pause();
+    try { await rekaman.play(); }
+    catch { try { henti.current = sintetis(); } catch { setSuara(false); } }
+  };
+  const matikan = () => { henti.current(); henti.current = () => {}; setSuara(false); tulis(SUARA, '0'); };
   const cls = 'inline-flex h-10 items-center gap-2 rounded-full bg-white/15 px-4 text-sm font-medium text-white transition-colors hover:bg-white/25 focus-visible:outline-white';
   return (
     <div className="mt-auto flex flex-wrap items-center justify-center gap-2.5 pt-10">
-      <button type="button" aria-pressed={suara} className={cls} onClick={suara ? matikan : nyalakan}><Icon name="activity" className="h-4 w-4" />Suara latar: {suara ? 'hujan ringan' : 'mati'}</button>
+      <button type="button" aria-pressed={suara} className={cls} onClick={suara ? matikan : nyalakan}><Icon name="activity" className="h-4 w-4" />Suara latar: {suara ? 'alam' : 'mati'}</button>
       <button type="button" aria-pressed={penuh} className={cls} onClick={() => { const el = document.getElementById(targetId); if (document.fullscreenElement) void document.exitFullscreen(); else void el?.requestFullscreen?.().catch(() => {}); }}>{penuh ? 'Keluar layar penuh' : 'Mode layar penuh'}</button>
     </div>);
 }

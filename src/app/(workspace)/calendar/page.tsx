@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireMember, isMgr, perm } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import KalenderView from '@/components/KalenderView';
+import Kesibukan from '@/components/Kesibukan';
 import { inputToIso, todayKey } from '@/lib/datetime';
 import { awalBulan, awalPekan, awalWibIso, kisiBulan, keyValid, tambahHari, tampilanValid } from '@/lib/kalender';
 import { bagiTugas, type Tugas } from '@/lib/tugas';
@@ -80,11 +81,11 @@ export default async function Calendar({ searchParams }: { searchParams: { saya?
     return { id: x.id as string, taskId: x.task_id as string, judul: (t?.title ?? 'Tugas') as string, projectId: (t?.project_id ?? null) as string | null,
       project: (arr<any>(t?.projects)[0]?.name ?? null) as string | null, mulai: x.started_at as string, selesai: x.ended_at as string | null };
   }).filter((f) => !f.projectId || !sembunyi.includes(f.projectId));
-  return <KalenderView v={v} d={d} hariIni={hariIni} pilih={pilih} tugas={((data ?? []) as any[]).filter(lolos).map(ke)} fokus={fokus} sembunyi={sembunyi} saya={saya}
+  return <><KalenderView v={v} d={d} hariIni={hariIni} pilih={pilih} tugas={((data ?? []) as any[]).filter(lolos).map(ke)} fokus={fokus} sembunyi={sembunyi} saya={saya}
     daftarProyek={((proyekSemua ?? []) as any[]).map((p) => ({ id: p.id as string, nama: p.name as string }))} panel={panel} error={searchParams.error}
     notice={searchParams.dibuat ? 'Tugas berhasil dibuat.' : undefined}
     form={bisaTambah ? { action: tambah, anggota: ((anggota ?? []) as any[]).map((m) => ({ id: m.user_id as string, nama: (arr<any>(m.profiles)[0]?.display_name ?? '—') as string })),
       proyek: ((proyek ?? []) as any[]).map((p) => ({ id: p.id as string, nama: p.name as string })),
       sheets: ((sheets ?? []) as any[]).map((d) => ({ id: d.id as string, title: d.title as string, docType: d.doc_type as string })),
-      driveConnected: !!arr<any>(drive)[0]?.connected } : undefined} />;
+      driveConnected: !!arr<any>(drive)[0]?.connected } : undefined} /><Kesibukan tanggal={pilih} /></>;
 }

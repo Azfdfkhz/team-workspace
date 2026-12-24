@@ -1,5 +1,6 @@
+'use client';
+import { useEffect, useState, useTransition } from 'react';
 import ConfirmAction from '@/components/ConfirmAction';
-import PendingButton from '@/components/PendingButton';
 import Icon from '@/components/Icon';
 import { hapusSesi, jedaTimer, mulaiFokus, mulaiIstirahat, selesaiTimer } from '@/app/(workspace)/time/actions';
 
@@ -30,12 +31,20 @@ type Props = {
 };
 
 /** Tombol timer sesuai keadaan: Jeda · Istirahat · Selesai (fokus berjalan) / Lanjut fokus · Selesai (istirahat) / Mulai fokus. */
-export default function TimerKontrol({ aktif, taskId, back, ukuran = 'besar', labelMulai, gelap = false }: Props) {
+export default function TimerKontrol({ aktif: dariServer, taskId, back, ukuran = 'besar', labelMulai, gelap = false }: Props) {
+  const [aktif, setAktif] = useState(dariServer);
+  const [sibuk, jalankan] = useTransition();
+  useEffect(() => { setAktif(dariServer); }, [dariServer?.task_id, dariServer?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const GAYA = gelap ? GAYA_GELAP : GAYA_TERANG;
   const u = UKURAN[ukuran]; const ico = ukuran === 'besar' ? 'h-4 w-4' : 'h-3.5 w-3.5';
   const diTugasIni = !!aktif && (!taskId || aktif.task_id === taskId);
-  const tombol = (aksi: (...a: any[]) => Promise<void>, args: any[], cls: string, ikon: string, teks: string, pending: string) => (
-    <form key={teks} action={aksi.bind(null, ...args)}><PendingButton pendingText={pending} className={`${DASAR} ${u} ${cls}`}><Icon name={ikon} className={ico} />{teks}</PendingButton></form>
+  // Tombol berganti seketika; penyimpanan berjalan di belakang.
+  const tombol = (aksi: (...a: any[]) => Promise<void>, args: any[], cls: string, ikon: string, teks: string, _pending: string) => (
+    <button key={teks} type="button" disabled={sibuk} className={`${DASAR} ${u} ${cls}`} onClick={() => {
+      const id = taskId ?? aktif?.task_id;
+      setAktif(aksi === mulaiFokus ? { task_id: args[0], kind: 'focus' } : aksi === mulaiIstirahat && id ? { task_id: id, kind: 'break' } : null);
+      jalankan(async () => { try { await aksi(...args); } catch (e) { setAktif(dariServer); throw e; } });
+    }}><Icon name={ikon} className={ico} />{teks}</button>
   );
   if (diTugasIni && aktif!.kind === 'focus') return (
     <div className="flex flex-wrap gap-2.5">

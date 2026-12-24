@@ -1,4 +1,5 @@
 import Icon from './Icon';
+import TombolPindah from './TombolPindah';
 import { switchWorkspace, buatWorkspaceBaru } from '@/app/(workspace)/actions';
 
 export type WsItem = { id: string; name: string; role_name: string | null; is_leader: boolean; is_active: boolean };
@@ -18,11 +19,11 @@ export default function WorkspaceSwitcher({ items, canCreate, summary, up = fals
           {items.map((w) => (
             <li key={w.id}>
               <form action={switchWorkspace.bind(null, w.id)}>
-                <button disabled={w.is_active} aria-current={w.is_active ? 'true' : undefined}
+                <TombolPindah active={w.is_active}
                   className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ${w.is_active ? 'bg-primary-soft font-semibold text-primary-dark' : 'text-ink hover:bg-sunken'}`}>
                   <span className="min-w-0 flex-1"><span className="block truncate">{w.name}</span><span className="block truncate text-xs font-normal text-muted">{w.role_name ?? '—'}</span></span>
                   {w.is_active && <span className="text-xs">Aktif</span>}
-                </button>
+                </TombolPindah>
               </form>
             </li>))}
         </ul>

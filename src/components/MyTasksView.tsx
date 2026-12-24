@@ -12,8 +12,7 @@ export default function MyTasksView({ tab, jumlahTab, kelompok, beban, project, 
   return (
     <>
       <ErrorBanner msg={error} />
-      <PageHero id="judul" eyebrow={tanggal} title="Tugas saya" lead={ringkasan}
-        action={bisaBuat ? <Link href="/tasks/new" className="btn btn-primary btn-lg">Buat tugas</Link> : undefined} />
+      <PageHero id="judul" eyebrow={tanggal} title="Tugas saya" lead={ringkasan} />
 
       <nav aria-label="Filter status" className="mb-10 flex items-baseline justify-between gap-6 border-b border-line">
         <ul className="flex gap-7 overflow-x-auto">

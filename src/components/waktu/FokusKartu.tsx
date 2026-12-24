@@ -1,3 +1,4 @@
+import Stopwatch from './Stopwatch';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import PendingButton from '@/components/PendingButton';
@@ -44,14 +45,9 @@ export default function FokusKartu({ tugas, lain, since, sebelumnya, back }: Pro
           </div>)}
       </details>
 
-      <JamStopwatch since={since} sebelumnya={sebelumnya} />
-
-      <div className="mt-9 flex flex-wrap items-center justify-center gap-5">
+      <Stopwatch taskId={tugas.id} back={back} since={since} sebelumnya={sebelumnya} bulat={bulat}>
         <form action={selesaikanTugas.bind(null, tugas.id)}><PendingButton pendingText="Menyimpan…" className={tombolPil} title="Hentikan stopwatch dan buka tugas untuk dikirim ke review">Selesaikan tugas</PendingButton></form>
-        {berjalan
-          ? <form action={jedaTimer.bind(null, back)}><PendingButton aria-label="Jeda stopwatch" className={bulat}><Icon name="pause" className="h-9 w-9 fill-current" /></PendingButton></form>
-          : <form action={mulai()}><PendingButton aria-label={sebelumnya ? 'Lanjutkan fokus' : 'Mulai fokus'} className={bulat}><Icon name="play" className="ml-1 h-9 w-9 fill-current" /></PendingButton></form>}
-      </div>
+      </Stopwatch>
 
       <ChipFokus targetId="fokus-kartu" />
     </section>);

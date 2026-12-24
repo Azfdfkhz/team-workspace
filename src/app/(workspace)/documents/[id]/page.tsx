@@ -118,7 +118,7 @@ export default async function DocumentPage({ params, searchParams }: { params: {
                   </Link>);
               })}
             </nav>)}
-          <div className="grid items-start gap-5 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_280px]">
+          <div className="grid items-start gap-5 lg:grid-cols-[200px_minmax(0,1fr)] 2xl:grid-cols-[200px_minmax(0,1fr)_260px]">
             <div className="lg:sticky lg:top-5">
               {model.toc.length > 0 && <><h2 className="mb-3 text-sm text-muted">Isi dokumen</h2><div className="max-h-[70vh] overflow-y-auto"><DocToc key={docTab?.id} items={model.toc} /></div></>}
             </div>
@@ -128,7 +128,7 @@ export default async function DocumentPage({ params, searchParams }: { params: {
                 {model.truncated && <p className="mx-auto mt-6 max-w-[46rem] rounded-xl bg-warn-soft p-3 text-sm text-warn">Tab ini sangat panjang, sebagian isi tidak ditampilkan. Buka di Google Docs untuk membaca semuanya.</p>}
               </div>
             </section>
-            <aside className="space-y-5 lg:col-start-2 xl:col-start-auto">
+            <aside className="space-y-5 lg:col-start-2 2xl:col-start-auto">
               {related && (
                 <Link href={`/documents/${related.id}?view=io`} className="card flex items-center gap-4 rounded-3xl p-5 transition-colors hover:bg-sunken/60">
                   <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ok-soft text-sm font-bold text-ok">XLS</span>

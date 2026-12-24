@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { getCtx, getProfile, isMgr, perm, roleLabel as labelRole } from '@/lib/auth/session';
+import PindahInfo from '@/components/PindahInfo';
 import { signOut, tandaiTutorialSelesai } from './actions';
 import TopBar from '@/components/TopBar';
 import Icon from '@/components/Icon';
@@ -70,6 +72,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
       <main id="konten" tabIndex={-1} className="min-h-screen px-4 pb-28 pt-4 focus:outline-none sm:px-6 lg:ml-[304px] lg:px-0 lg:pb-5 lg:pr-5 lg:pt-5">
         <TopBar unread={unreadQ.count ?? 0} initials={ini(name)} canCreate={perm(member, 'create')} />
         <UndanganMasuk />
+        <Suspense><PindahInfo nama={wsName} /></Suspense>
         {children}
         {timer && <TimerGuard key={timer.id} kind={timer.kind} confirmedAt={timer.confirmed_at} judul={(Array.isArray(timer.tasks) ? timer.tasks[0]?.title : timer.tasks?.title) ?? null} />}
       </main>

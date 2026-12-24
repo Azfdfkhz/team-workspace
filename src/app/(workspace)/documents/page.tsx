@@ -67,15 +67,15 @@ export default async function Documents({ searchParams }: { searchParams: SP }) 
           <ul>
             {shown.map((d) => (
               <li key={d.id} className="border-b border-line">
-                <Link href={`/documents/${d.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-5 hover:bg-sunken/60">
-                  <span aria-hidden className={`flex h-16 w-14 shrink-0 items-end justify-center rounded border border-line-strong bg-surface pb-2 text-sm font-bold ${d.kind === 'doc' ? 'text-primary' : 'text-blue'}`}>{KIND_BADGE[d.kind as 'doc' | 'sheet']}</span>
-                  <span className="min-w-0 flex-1 basis-56">
-                    <span className="block font-serif text-2xl leading-snug text-ink">{d.title}</span>
+                <Link href={`/documents/${d.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 py-5 hover:bg-sunken/60 md:grid-cols-[auto_minmax(0,1fr)_8rem_10rem_auto]">
+                  <span aria-hidden className={`flex h-16 w-14 shrink-0 max-md:row-span-2 items-end justify-center rounded border border-line-strong bg-surface pb-2 text-sm font-bold ${d.kind === 'doc' ? 'text-primary' : 'text-blue'}`}>{KIND_BADGE[d.kind as 'doc' | 'sheet']}</span>
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 break-words font-serif text-2xl leading-snug text-ink">{d.title}</span>
                     <span className="mt-1 block text-sm text-muted">{[arr<any>(d.projects)[0]?.name, KIND_LABEL[d.kind as 'doc' | 'sheet'], d.doc_type].filter(Boolean).join(', ')}</span>
                   </span>
-                  <span className={`badge ${d.view_mode === 'input_output' ? 'bg-primary-light text-primary' : 'bg-sunken text-muted'}`}>{d.view_mode === 'input_output' ? 'Input dan output' : 'Hanya baca'}</span>
-                  <span className="w-44 text-sm text-muted">{updatedLabel(d.modified_at)}{d.modified_by ? ` oleh ${d.modified_by}` : ''}</span>
-                  <span className="font-semibold text-primary underline">Buka</span>
+                  <span className={`badge justify-self-start max-md:hidden ${d.view_mode === 'input_output' ? 'bg-primary-light text-primary' : 'bg-sunken text-muted'}`}>{d.view_mode === 'input_output' ? 'Input dan output' : 'Hanya baca'}</span>
+                  <span className="text-sm text-muted max-md:hidden">{updatedLabel(d.modified_at)}{d.modified_by ? ` oleh ${d.modified_by}` : ''}</span>
+                  <span className="btn btn-primary btn-sm whitespace-nowrap">Buka</span>
                 </Link>
               </li>))}
           </ul>)}

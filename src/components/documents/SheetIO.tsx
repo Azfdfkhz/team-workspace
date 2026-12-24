@@ -112,7 +112,7 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-[680px] text-sm">
-            <thead><tr><th className="w-10">No</th><th>{io.nameLabel}</th><th>PIC</th><th>Deadline</th><th>{io.hasStatus ? 'Status' : 'Kategori'}</th></tr></thead>
+            <thead><tr><th className="w-10">No</th><th>{io.nameLabel}</th><th>Link</th><th>PIC</th><th>Deadline</th><th>{io.hasStatus ? 'Status' : 'Kategori'}</th></tr></thead>
             <tbody>
               {slice.map((r, i) => {
                 const st = val(r, 'status'); const tone = st ? statusTone(st) : 'unset';
@@ -124,11 +124,12 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
                       <span className="font-semibold text-ink">{r.name}</span>
                       {r.details.length > 0 && (
                         <dl className="mt-1.5 space-y-1 text-sm leading-5 text-muted">
-                          {r.details.map((d) => (
-                            <div key={d.label}><dt className="inline font-medium text-ink/70">{d.label}: </dt>
-                              <dd className="inline whitespace-pre-wrap">{/^https?:\/\//i.test(d.value) ? <a href={d.value.split('\n')[0]} target="_blank" rel="noopener noreferrer" className="text-blue underline-offset-2 hover:underline">Buka link</a> : d.value}</dd></div>))}
+                          {r.details.filter((d) => !/^https?:\/\//i.test(d.value)).map((d) => (
+                            <div key={d.label} className="line-clamp-2 break-words" title={d.value}><dt className="inline font-medium text-ink/70">{d.label}: </dt><dd className="inline">{d.value}</dd></div>))}
                         </dl>)}
                     </td>
+                    <td><div className="flex flex-col items-start gap-1">{r.details.filter((d) => /^https?:\/\//i.test(d.value)).map((d) => (
+                      <a key={d.label} href={d.value.split('\n')[0]} target="_blank" rel="noopener noreferrer" className="btn btn-sm whitespace-nowrap" title={d.label}>Buka link</a>))}</div></td>
                     <td><Select label={`PIC ${r.name}`} value={val(r, 'pic')} options={io.picOptions} onChange={(v) => set(r, 'pic', v)} cls={edits[key(r.row, 'pic')] !== undefined ? 'border-primary' : ''} /></td>
                     <td><DateField label={`Deadline ${r.name}`} value={val(r, 'deadline')} onChange={(v) => set(r, 'deadline', v)} /></td>
                     <td>{io.hasStatus
@@ -139,7 +140,7 @@ export default function SheetIO({ docId, tab, io, noun }: { docId: string; tab: 
                         : <TextField label={`Kategori ${r.name}`} value={val(r, 'category')} onChange={(v) => set(r, 'category', v)} cls={edits[key(r.row, 'category')] !== undefined ? 'border-primary' : ''} />}</td>
                   </tr>);
               })}
-              {!slice.length && <tr><td colSpan={5} className="py-10 text-center text-muted">Belum ada baris data di bawah judul kolom.</td></tr>}
+              {!slice.length && <tr><td colSpan={6} className="py-10 text-center text-muted">Belum ada baris data di bawah judul kolom.</td></tr>}
             </tbody>
           </table>
         </div>
