@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
+import { safeNext } from '@/lib/safe-next';
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -8,8 +9,7 @@ export async function GET(req: Request) {
   const tokenHash = url.searchParams.get('token_hash');
   const type = url.searchParams.get('type') as EmailOtpType | null;
   const errDesc = url.searchParams.get('error_description') ?? url.searchParams.get('error');
-  const nextParam = url.searchParams.get('next') ?? '/';
-  const safeNext = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/';
+  const next = safeNext(url.searchParams.get('next'), url.origin);
 
   if (errDesc) {
     return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(errDesc)}`, url.origin));
@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     if (error) {
       return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(error.message)}`, url.origin));
     }
-    return NextResponse.redirect(new URL(safeNext, url.origin));
+    return NextResponse.redirect(new URL(next, url.origin));
   }
 
   if (tokenHash && type) {
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
     if (error) {
       return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(error.message)}`, url.origin));
     }
-    return NextResponse.redirect(new URL(safeNext, url.origin));
+    return NextResponse.redirect(new URL(next, url.origin));
   }
 
   return NextResponse.redirect(

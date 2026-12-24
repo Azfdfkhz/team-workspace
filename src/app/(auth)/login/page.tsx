@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { safeNext } from '@/lib/safe-next';
 import HeroArt from '@/components/HeroArt';
 import Icon from '@/components/Icon';
 
@@ -57,7 +58,7 @@ export default function Login() {
     if (params.get('mode') === 'daftar') setTab('daftar');
   }, []);
 
-  const getNext = () => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') ?? '/' : '/');
+  const getNext = () => (typeof window !== 'undefined' ? safeNext(new URLSearchParams(window.location.search).get('next'), window.location.origin) : '/');
   const redirectTo = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(getNext())}`;
   const reset = () => { setErr(''); setInfo(''); };
   const ganti = (t: Tab) => { setTab(t); setVia('password'); setOtpSent(false); setOtpCode(''); setPassword(''); setPassword2(''); setLihat(false); reset(); };

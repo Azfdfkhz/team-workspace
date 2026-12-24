@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireMember } from '@/lib/auth/session';
 import { unseal } from '@/lib/google/seal';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { inputToIso } from '@/lib/datetime';
 import { syncTaskToSheet, warningOf } from '@/lib/documents/task-sync';
 import type { TaskField } from '@/lib/documents/task-sheet';
@@ -99,7 +100,9 @@ export async function submit(id: string, fd: FormData) {
   const addVersion = async (source: string, v: Record<string, unknown>): Promise<string | null> => {
     const a = await sb.from('task_attachments').insert({ workspace_id: ws, task_id: id, uploaded_by: user.id, source_type: source }).select('id').single();
     if (a.error) return a.error.message;
-    const r = await sb.from('attachment_versions').insert({ workspace_id: ws, attachment_id: a.data.id, version_number: 1, created_by: user.id, ...v }).select('id').single();
+    // Baris Drive ditulis server (RLS menolaknya dari pengguna); ID file sudah dibuktikan lewat "bukti upload".
+    const db = source === 'google_drive' ? createAdminClient() : sb;
+    const r = await db.from('attachment_versions').insert({ workspace_id: ws, attachment_id: a.data.id, version_number: 1, created_by: user.id, ...v }).select('id').single();
     if (r.error) return r.error.message;
     versions.push(r.data.id);
     return null;
