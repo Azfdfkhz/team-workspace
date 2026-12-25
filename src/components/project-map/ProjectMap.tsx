@@ -11,7 +11,7 @@ const tgl = (d?: string | null) => (d ? new Date(d).toLocaleDateString('id-ID', 
 type Field = { name: string; label: string; type?: 'date' | 'area' | 'kind'; value?: string; hint?: string; required?: boolean };
 type Ask = { title: string; note?: string; ok: string; danger?: boolean; fields: Field[]; alt?: { label: string; run: () => Promise<boolean> }; submit: (v: Record<string, string>) => Promise<boolean> };
 
-export default function ProjectMap({ project, tasks, nodes, edges, milestones, links, people, canEdit, me }: any) {
+export default function ProjectMap({ project, tasks, nodes: serverNodes, edges: serverEdges, milestones, links, people, canEdit, me }: any) {
   const router = useRouter();
   const sb = createClient();
   const [view, setView] = useState<'map' | 'outline'>('map');
@@ -23,10 +23,22 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState<Record<string, { x: number; y: number }>>({});
   const drag = useRef<any>(null);
+  // Optimistis: peta berubah dulu, simpan berjalan di belakang secara berurutan.
+  const [local, setLocal] = useState<{ nodes: any[]; edges: any[] }>({ nodes: serverNodes, edges: serverEdges });
+  const { nodes, edges } = local;
+  const antre = useRef<Promise<unknown>>(Promise.resolve());
+  const tertunda = useRef(0);
+  const gagal = useRef('');
+  useEffect(() => { if (!tertunda.current) setLocal({ nodes: serverNodes, edges: serverEdges }); }, [serverNodes, serverEdges]);
+  useEffect(() => {
+    const tahan = (e: BeforeUnloadEvent) => { if (tertunda.current) e.preventDefault(); };
+    window.addEventListener('beforeunload', tahan);
+    return () => window.removeEventListener('beforeunload', tahan);
+  }, []);
   const [lama, setLama] = useState<Record<string, { x: number; y: number }> | null>(null);
   const zoomed = useRef(false);
   const [opt, setOpt] = useState<Record<string, 'doing' | 'done' | null>>({});
-  useEffect(() => { setOpt({}); }, [nodes, tasks]);
+  useEffect(() => { setOpt({}); }, [serverNodes, tasks]);
   const [multi, setMulti] = useState<string[]>([]);
   const [box, setBox] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const frame = useRef<HTMLElement>(null);
@@ -93,26 +105,39 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   const msOf = (taskId: string) => milestones.find((m: any) => m.id === links.find((l: any) => l.task_id === taskId)?.milestone_id);
   const base = { workspace_id: '', project_id: project.id };
 
-  async function run(fn: (ws: string) => PromiseLike<{ error: any }>) {
+  type Patch = (l: { nodes: any[]; edges: any[] }) => { nodes: any[]; edges: any[] };
+  // Dengan patch: langsung dianggap berhasil (dialog tertutup seketika). Tanpa patch: tunggu server.
+  function run(fn: (ws: string) => PromiseLike<{ error: any }>, patch?: Patch): Promise<boolean> {
+    if (patch) setLocal(patch);
+    tertunda.current++;
     setSave('Menyimpan…');
-    const { error } = await fn(project.workspace_id);
-    setSave(error ? `Gagal menyimpan: ${error.message}` : 'Tersimpan');
-    if (error) setOpt({});
-    else router.refresh();
-    return !error;
+    const job = antre.current.then(async () => {
+      let error: any;
+      try { ({ error } = await fn(project.workspace_id)); } catch (e) { error = e; }
+      if (error) gagal.current = `Gagal menyimpan: ${error.message ?? 'koneksi terputus'}`;
+      if (--tertunda.current === 0) {
+        setSave(gagal.current || 'Tersimpan');
+        if (gagal.current) { setLocal({ nodes: serverNodes, edges: serverEdges }); setPos({}); setOpt({}); gagal.current = ''; }
+        router.refresh();
+      }
+      return !error;
+    });
+    antre.current = job;
+    return patch ? Promise.resolve(true) : job;
   }
+  // id dibuat di browser supaya kotak baru bisa langsung dipakai sebelum tersimpan.
+  const uid = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16));
+  const addNodes = (list: any[], links: any[] = []): Patch => (l) => ({ nodes: [...l.nodes, ...list], edges: [...l.edges, ...links] });
+  const editNode = (id: string, v: any): Patch => (l) => ({ ...l, nodes: l.nodes.map((n) => (n.id === id ? { ...n, ...v } : n)) });
   const taskRow = (i: any, ws: string) => ({ ...base, workspace_id: ws, node_type: 'task', task_id: i.task_id, x: i.x, y: i.y });
-  async function ensure(i: any, ws: string) {
-    if (i.id) return i.id as string;
-    const { data, error } = await sb.from('project_map_nodes').upsert(taskRow(i, ws), { onConflict: 'project_id,task_id' }).select('id').single();
-    if (error) throw error;
-    return data.id as string;
-  }
   function add(node_type: 'idea' | 'group') {
     const idea = node_type === 'idea';
     setAsk({ title: idea ? 'Ide baru' : 'Grup baru', note: idea ? 'Ide belum menjadi tugas sampai kamu mengubahnya.' : 'Grup dipakai untuk mengelompokkan kotak di peta.', ok: idea ? 'Tambah ide' : 'Buat grup',
       fields: [{ name: 'title', label: idea ? 'Judul ide' : 'Nama grup', required: true }, ...(idea ? [{ name: 'description', label: 'Deskripsi', type: 'area' as const }] : [])],
-      submit: (v) => run((ws) => sb.from('project_map_nodes').insert({ ...base, workspace_id: ws, node_type, title: v.title, description: v.description || null, x: 40, y: 40 + nodes.length * 30 })) });
+      submit: (v) => {
+        const row = { ...base, id: uid(), workspace_id: project.workspace_id, node_type, title: v.title, description: v.description || null, x: 40, y: 40 + nodes.length * 30 };
+        return run(() => sb.from('project_map_nodes').insert(row), addNodes([row]));
+      } });
   }
   function addSteps() {
     setAsk({ title: 'Buat tahapan', note: 'Satu baris satu tahap. Urutan dari atas ke bawah langsung disambung dengan panah.', ok: 'Buat tahapan',
@@ -121,12 +146,12 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
         const names = v.list.split('\n').map((t) => t.trim().slice(0, 200)).filter(Boolean);
         if (!names.length) return Promise.resolve(false);
         const y = items.length ? Math.max(...items.map((i) => i.y)) + 130 : 40;
-        return run(async (ws) => {
-          const { data, error } = await sb.from('project_map_nodes').insert(names.map((title, n) => ({ ...base, workspace_id: ws, node_type: 'step', title, x: 40 + n * 270, y }))).select('id,x');
-          if (error || names.length < 2) return { error };
-          const ids = [...data].sort((a, b) => a.x - b.x).map((d) => d.id);
-          return sb.from('project_map_edges').insert(ids.slice(1).map((target_id, n) => ({ ...base, workspace_id: ws, source_id: ids[n], target_id, edge_type: 'related' })));
-        });
+        const rows = names.map((title, n) => ({ ...base, id: uid(), workspace_id: project.workspace_id, node_type: 'step', title, x: 40 + n * 270, y }));
+        const garis = rows.slice(1).map((r, n) => ({ ...base, id: uid(), workspace_id: project.workspace_id, source_id: rows[n].id, target_id: r.id, edge_type: 'related' }));
+        return run(async () => {
+          const added = await sb.from('project_map_nodes').insert(rows);
+          return added.error || !garis.length ? added : sb.from('project_map_edges').insert(garis);
+        }, addNodes(rows, garis));
       } });
   }
   function addMilestone() {
@@ -136,11 +161,13 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   }
   function edit(n: any) {
     setAsk({ title: 'Ubah', ok: 'Simpan', fields: [{ name: 'title', label: 'Judul', required: true, value: n.title }, { name: 'description', label: 'Deskripsi', type: 'area', value: n.description ?? '' }],
-      submit: (v) => run(() => sb.from('project_map_nodes').update({ title: v.title, description: v.description || null }).eq('id', n.id)) });
+      submit: (v) => { const u = { title: v.title, description: v.description || null }; return run(() => sb.from('project_map_nodes').update(u).eq('id', n.id), editNode(n.id, u)); } });
   }
   function remove(n: any) {
     setAsk({ title: 'Hapus kotak?', note: `“${n.title}” dan garis hubungannya akan dihapus dari peta.`, ok: 'Hapus', danger: true, fields: [],
-      submit: async () => { const ok = await run(() => sb.from('project_map_nodes').delete().eq('id', n.id)); if (ok) setSel(null); return ok; } });
+      submit: () => { setSel(null); return run(() => sb.from('project_map_nodes').delete().eq('id', n.id), (l) => ({
+        nodes: l.nodes.filter((x) => x.id !== n.id).map((x) => (x.parent_id === n.id ? { ...x, parent_id: null } : x)),
+        edges: l.edges.filter((e) => e.source_id !== n.id && e.target_id !== n.id) })); } });
   }
   async function send(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -155,13 +182,25 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
     link(a, i, from.type);
   }
   function link(a: any, i: any, type: string) {
-    run(async (ws) => {
-      try {
-        const source_id = await ensure(a, ws), target_id = await ensure(i, ws);
-        if (type === 'parent') return await sb.from('project_map_nodes').update({ parent_id: target_id }).eq('id', source_id);
-        return await sb.from('project_map_edges').insert({ ...base, workspace_id: ws, source_id, target_id, edge_type: type });
-      } catch (error) { return { error }; }
-    });
+    const baru: any[] = [];
+    const ensure = (x: any) => {
+      if (x.id) return x.id as string;
+      const row = { ...taskRow(x, project.workspace_id), id: uid() };
+      baru.push(row);
+      return row.id;
+    };
+    const source_id = ensure(a), target_id = ensure(i);
+    const edge = { ...base, id: uid(), workspace_id: project.workspace_id, source_id, target_id, edge_type: type };
+    run(async () => {
+      for (const row of baru) {
+        const r = await sb.from('project_map_nodes').upsert(row, { onConflict: 'project_id,task_id' });
+        if (r.error) return r;
+      }
+      return type === 'parent' ? sb.from('project_map_nodes').update({ parent_id: target_id }).eq('id', source_id) : sb.from('project_map_edges').insert(edge);
+    }, (l) => ({
+      nodes: [...l.nodes, ...baru].map((n) => (type === 'parent' && n.id === source_id ? { ...n, parent_id: target_id } : n)),
+      edges: type === 'parent' ? l.edges : [...l.edges, edge],
+    }));
   }
   // Tarik dari titik di sisi kanan node. Jenis hubungan mengikuti node yang dihubungkan.
   function pull(e: React.PointerEvent, a: any) {
@@ -183,28 +222,33 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
   }
   function cut(l: any) {
     if (!canEdit) return;
-    const lepas = () => run(() => (l.type === 'tree' ? sb.from('project_map_nodes').update({ parent_id: null }).eq('id', l.b.id) : sb.from('project_map_edges').delete().eq('id', l.id)));
+    const lepas = () => run(() => (l.type === 'tree' ? sb.from('project_map_nodes').update({ parent_id: null }).eq('id', l.b.id) : sb.from('project_map_edges').delete().eq('id', l.id)),
+      l.type === 'tree' ? editNode(l.b.id, { parent_id: null }) : (s) => ({ ...s, edges: s.edges.filter((e) => e.id !== l.id) }));
     if (l.type === 'tree') return setAsk({ title: 'Lepas garis?', note: `“${l.b.title}” akan keluar dari grup “${l.a.title}”.`, ok: 'Lepas garis', danger: true, fields: [], submit: lepas });
     setAsk({ title: 'Sisipkan di tengah', note: `Urutannya menjadi: ${l.a.title} → kotak baru → ${l.b.title}.`, ok: 'Sisipkan', alt: { label: 'Lepas garis', run: lepas },
       fields: [{ name: 'title', label: 'Nama kotak baru', required: true }, { name: 'kind', label: 'Jenis', type: 'kind' }],
       submit: (v) => insertBetween(l, v.title, v.kind) });
   }
   function insertBetween(l: any, title: string, node_type: string) {
-    return run(async (ws) => {
-      const { data, error } = await sb.from('project_map_nodes').insert({ ...base, workspace_id: ws, node_type, title, x: l.a.x + 270, y: l.b.y }).select('id').single();
-      if (error) return { error };
-      const added = await sb.from('project_map_edges').insert([[l.a.id, data.id], [data.id, l.b.id]].map(([source_id, target_id]) => ({ ...base, workspace_id: ws, source_id, target_id, edge_type: 'related' })));
+    const ws = project.workspace_id;
+    const node = { ...base, id: uid(), workspace_id: ws, node_type, title, x: l.a.x + 270, y: l.b.y };
+    const garis = [[l.a.id, node.id], [node.id, l.b.id]].map(([source_id, target_id]) => ({ ...base, id: uid(), workspace_id: ws, source_id, target_id, edge_type: 'related' }));
+    // Beri ruang: geser kotak tujuan dan semua lanjutannya ke kanan.
+    const after = new Set<string>(l.b.x - l.a.x >= 540 ? [] : [l.b.id]);
+    after.forEach((id) => edges.forEach((e: any) => { if (e.source_id === id) after.add(e.target_id); }));
+    const shift = l.a.x + 540 - l.b.x;
+    const geser = items.filter((i) => after.has(i.id)).map((i) => ({ id: i.id, key: i.key, x: i.x + shift }));
+    setPos((p) => ({ ...p, ...Object.fromEntries(geser.map((g) => [g.key, { x: g.x, y: items.find((i) => i.key === g.key)!.y }])) }));
+    return run(async () => {
+      const made = await sb.from('project_map_nodes').insert(node);
+      if (made.error) return made;
+      const added = await sb.from('project_map_edges').insert(garis);
       if (added.error) return added;
       const removed = await sb.from('project_map_edges').delete().eq('id', l.id);
-      if (removed.error || l.b.x - l.a.x >= 540) return removed;
-      // Beri ruang: geser kotak tujuan dan semua lanjutannya ke kanan.
-      const after = new Set<string>([l.b.id]);
-      after.forEach((id) => edges.forEach((e: any) => { if (e.source_id === id) after.add(e.target_id); }));
-      const shift = l.a.x + 540 - l.b.x;
-      const moved = await Promise.all(items.filter((i) => after.has(i.id)).map((i) => sb.from('project_map_nodes').update({ x: i.x + shift }).eq('id', i.id)));
-      setPos({});
+      if (removed.error) return removed;
+      const moved = await Promise.all(geser.map((g) => sb.from('project_map_nodes').update({ x: g.x }).eq('id', g.id)));
       return { error: moved.find((m) => m.error)?.error ?? null };
-    });
+    }, (s) => ({ nodes: [...s.nodes, node], edges: [...s.edges.filter((e) => e.id !== l.id), ...garis] }));
   }
   function move(e: React.PointerEvent) {
     const d = drag.current;
@@ -237,7 +281,7 @@ export default function ProjectMap({ project, tasks, nodes, edges, milestones, l
     if (!canEdit || i.node_type !== 'step') return;
     const progress = !state(i) ? 'doing' : state(i) === 'doing' ? 'done' : null;
     setOpt((o) => ({ ...o, [i.key]: progress }));
-    run(() => sb.from('project_map_nodes').update({ progress }).eq('id', i.id));
+    run(() => sb.from('project_map_nodes').update({ progress }).eq('id', i.id), editNode(i.id, { progress }));
   }
   // Shift + tarik di area kosong: kotak pilihan.
   function lasso(e: React.PointerEvent) {
