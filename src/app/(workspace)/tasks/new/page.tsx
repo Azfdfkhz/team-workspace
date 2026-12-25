@@ -188,7 +188,10 @@ export default async function NewTask(
           <Link href={dariKalender ? batal : '/my-tasks'} className="hover:text-ink hover:underline">{dariKalender ? 'Kalender' : 'Tugas Saya'}</Link>
           <span aria-hidden>/</span><span className="text-ink">Buat tugas</span>
         </nav>
-        <h1 className="page-title mt-3">Tugas baru</h1>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+          <h1 className="page-title">Tugas baru</h1>
+          <Link href="/import" className="btn"><Icon name="upload" className="h-4 w-4" /> Import banyak tugas</Link>
+        </div>
         {tgl && <p className="page-sub mt-2">Tenggat sudah diisi dari tanggal yang Anda pilih di Kalender. Bisa diubah.</p>}
       </header>
 
