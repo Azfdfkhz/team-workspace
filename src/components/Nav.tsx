@@ -21,6 +21,7 @@ export default function Nav({ workspace, roleLabel, memberCount, myCount, review
     { href: '/my-tasks', label: 'Tugas Saya', icon: 'tasks', badge: myCount },
     ...(showAllTasks ? [{ href: '/tasks', label: 'Semua Tugas', icon: 'board', badge: reviewCount }] : []),
     { href: '/calendar', label: 'Kalender', icon: 'calendar' },
+    { href: '/import', label: 'Import Tugas', icon: 'file' },
     { href: '/documents', label: 'Dokumen', icon: 'file' },
   ];
   // Calm Productivity: pencatatan waktu pribadi (tanpa lencana angka — tidak ada yang perlu "dikejar").
