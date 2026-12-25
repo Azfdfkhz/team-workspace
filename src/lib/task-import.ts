@@ -40,11 +40,15 @@ export function parseImport(text: string): ImportTask[] {
   const depth = new Map<string, number>(), visiting = new Set<string>(), rows: number[] = [];
   const level = (id: string): number => {
     if (depth.has(id)) return depth.get(id)!;
-    if (visiting.has(id)) throw new Error(`Dependency melingkar di ${id}.`);
+    if (visiting.has(id)) {
+      const path = [...visiting], loop = [...path.slice(path.indexOf(id)), id];
+      throw new Error(`Dependency melingkar di ${id}. ${loop.slice(0, -1).map((x, i) => `${x} menunggu ${loop[i + 1]}`).join(', ')}, jadi tidak ada yang bisa dimulai.`);
+    }
     const t = byId.get(id);
     if (!t) throw new Error(`"after" menunjuk id yang tidak ada: ${id}.`);
     visiting.add(id);
     const d = t.after.length ? Math.max(...t.after.map(level)) + 1 : 0;
+    visiting.delete(id);
     depth.set(id, d);
     return d;
   };
